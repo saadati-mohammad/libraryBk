@@ -27,12 +27,12 @@ API و منطق سمت سرور برای [رابط وب LibraryUI](https://githu
 
 ## وضعیت واقعی و نکات مهم
 
-- CI فعلی `./mvnw -B clean verify` را با Java 21 اجرا می‌کند. اسکن OWASP dependency-check در workflow با `continue-on-error: true` اجرا می‌شود؛ بنابراین سبز بودن job CI به‌تنهایی به معنی نبود آسیب‌پذیری وابستگی نیست و گزارش آن باید جداگانه بررسی شود.
-- تغییرات کد باید با وضعیت واقعی مخزن و قرارداد فرانت هم‌خوان باشند؛ فایل‌های tracking/docs به‌تنهایی اثبات پیاده‌سازی کامل محصول نیستند.
-- پیکربندی production، مهاجرت Flyway، backup/restore و SMTP را پیش از استقرار روی محیط آزمایشی شبیه production تأیید کنید. H2 حافظه‌ای جایگزین آزمون MySQL/عملیات واقعی نیست.
-- بازیابی گذرواژه و ثبت‌نام عمومی در پروفایل production به‌صورت پیش‌فرض غیرفعال‌اند (`PASSWORD_RESET_ENABLED=false`، `MEMBER_REGISTRATION_ENABLED=false`). قبل از فعال‌سازی عمومی باید ریسک abuse، مالکیت ایمیل/هویت، SMTP، نرخ درخواست، حریم خصوصی و اثرات امنیتی بررسی شوند.
-- تغییراتی که در کد این مخزن اعمال می‌شوند تا وقتی در Render مستقر نشده‌اند، در production فعال نیستند. تنظیم واقعی Render/Vercel و وضعیت deploy را باید جداگانه و با شواهد مشاهده کرد؛ این README وضعیت deploy را حدس نمی‌زند.
-- تست‌های تغییردهنده یا مخرب را روی production یا preview متصل به دیتابیس واقعی اجرا نکنید.
+- **CI:** workflow فعلی `./mvnw -B clean verify` را با Java 21 اجرا می‌کند. آخرین mergeهای `master` در GitHub Actions سبز بوده‌اند؛ اما اسکن OWASP dependency-check با `continue-on-error: true` اجرا می‌شود، بنابراین سبز بودن CI به‌تنهایی به معنی «بدون آسیب‌پذیری وابستگی» نیست.
+- **Deploy:** merge به `master` به معنی deploy خودکار/فعال روی Render نیست. وضعیت واقعی Render (env، DB، SMTP، نسخه مستقر) باید جداگانه بررسی شود.
+- **قرارداد فرانت:** flag مربوط به `scannerIdempotency` در فرانت تا deploy واقعی بک‌اند سازگار و تست integration روشن نشود باید `false` بماند.
+- **Production safety:** تست تغییردهنده/مخرب را روی production یا preview متصل به دیتابیس واقعی اجرا نکنید. migration/backup/restore/rollback را قبل از اعمال روی داده واقعی در staging بررسی کنید.
+- **پیش‌فرض‌های امن production:** ثبت‌نام عمومی و بازیابی گذرواژه در production پیش‌فرض خاموش‌اند (`MEMBER_REGISTRATION_ENABLED=false`, `PASSWORD_RESET_ENABLED=false`). قبل از فعال‌سازی عمومی: مالکیت ایمیل/هویت، anti-abuse، نرخ‌محدودسازی لبه، SMTP، و حریم خصوصی باید حل شوند.
+- **محدودیت محیط اجرا:** برخی تغییرات این شاخه/PRها در محیطی بدون JDK/Maven محلی اعمال شده‌اند؛ معیار پذیرش نهایی باید نتیجه CI و تست staging باشد، نه اجرای محلیِ در دسترس‌نبودن ابزار.
 
 ## قابلیت‌ها و ارتباط با رابط
 
@@ -253,13 +253,23 @@ curl -X POST http://localhost:8079/api/auth/login \\
 - ثبت‌نام عمومی در وضعیت فعلی فقط یک endpoint ساده است (بدون OTP/CAPTCHA/تأیید مالکیت ایمیل). قبل از فعال‌سازی عمومی باید این ریسک‌ها حل شوند.
 - Swagger/H2 را در production عمومی نگذارید مگر با سیاست دسترسی مشخص.
 
-## محدودیت‌ها و کارهای باقی‌مانده
+## محدودیت‌ها و کارهای باقی‌مانده (شفاف)
 
-- مدل دامنه هنوز نسخهٔ قدیمی title-level است (نه Work/Edition/Item کامل مطابق spec تحول).
-- hold queue واقعی، fines/payments کامل، گزارش‌های پیشرفته، چندمستاجری، مجوزدهی SaaS/on-prem کامل، SSO/SIS، MARC/Z39.50/SIP2/RFID و بخش بزرگی از فازهای 2-5 spec پیاده نشده‌اند.
-- OTP/CAPTCHA/تأیید ایمیل/جریان تأیید عضویت برای ثبت‌نام عمومی پیاده نشده است.
-- exactly-once اسکنر بین restart/replica تضمین نمی‌شود.
-- تست MySQL واقعی، SMTP واقعی، استقرار Render، و ماتریس کامل قرارداد فرانت/بک‌اند در این مرحله اجرا نشده‌اند.
+این مخزن backend محصول کامل نهایی نیست؛ وضعیت زیر واقعی است:
+
+### پیاده‌شده/پایه (در کد)
+- Auth/JWT، نقش‌های پایه، reset password hardening، throttling عمومی auth، قراردادهای اصلی کاتالوگ/loan/reservation.
+- پایه additive برای تمدید امانت، fines/payments، membership plan، book item، notification، app setting، audit event، role-permission store، گزارش خلاصه و سرچ ساده.
+
+### هنوز کامل نشده (باید ادامه یابد)
+- **Domain/Migration:** تبدیل کامل به Work/Edition/Item با مهاجرت امن داده تاریخی و تخصیص قطعی loan/copy.
+- **Circulation کامل:** hold queue واقعی (صف/انتساب خودکار/hold shelf/انقضا/اعلان)، renewal policy مبتنی بر plan، overdue/fine policy کامل، رسید.
+- **RBAC کامل:** permission enforcement سراسری، نقش سفارشی، scope شعبه/tenant، UI/قرارداد مدیریت.
+- **Multi-tenant/Commercial:** ایزولاسیون tenant در همه جدول‌ها، branding/license/billing/plan limits واقعی.
+- **University/Enterprise:** SSO (OIDC/SAML/LDAP/CAS)، SIS sync، course reserves، thesis repo، room booking، multi-branch transit.
+- **Standards/Integrations:** MARC21/UNIMARC، Z39.50/SRU، OAI-PMH، SIP2، NCIP، webhooks/API keys.
+- **Differentiators:** RFID، offline-first sync/conflict، self-checkout kiosk، acquisitions/serials، ILL، bots، migration wizards.
+- **Operational proof:** deploy واقعی Render، smoke/integration روی staging، MySQL/SMTP واقعی، ماتریس کامل فرانت-بک‌اند، و بسته شواهد تست.
 
 ## رفع اشکال
 
