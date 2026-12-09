@@ -36,4 +36,9 @@ public class BookLoanController {
         BookLoanDto updatedLoan = loanService.returnBook(id);
         return ResponseEntity.ok(updatedLoan);
     }
+
+    @PutMapping("/{id}/renew")
+    public ResponseEntity<BookLoanDto> renewLoan(@PathVariable Long id) {
+        return ResponseEntity.ok(loanService.renewLoan(id));
+    }
 }

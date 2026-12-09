@@ -201,6 +201,8 @@ curl -X POST http://localhost:8079/api/auth/login \\
 | Member account | `/api/account/**` | پروفایل/امانت/رزرو عضو احراز هویت‌شده |
 | Dashboard/import | `/api/dashboard/**`, `/api/excel-import/**` | preview/import کتاب و اعضا |
 | Devices/scanner | `/api/admin/input-devices/**`, `/api/device-inputs/{id}/heartbeat`, `/api/book/scanner-sessions/**`, `/api/phone-scanner/sessions/{id}/scans` | دستگاه/heartbeat و جلسهٔ موقت اسکن |
+| Renew/fines/plans/items/reports | `/api/loan/{id}/renew`, `/api/fines/**`, `/api/admin/membership-plans/**`, `/api/book-items/**`, `/api/reports/summary` | پایهٔ additive برای تمدید، جریمه/پرداخت، پلن عضویت، نسخهٔ فیزیکی، گزارش خلاصه |
+| Notifications/settings/audit/RBAC | `/api/notifications/**`, `/api/admin/settings/**`, `/api/admin/audit-events/**`, `/api/admin/role-permissions/**`, `/api/search` | اعلان کاربر، تنظیمات کلید/مقدار، لاگ audit، نگاشت permission، جست‌وجوی ساده کارکنان |
 
 ### قراردادهای مورد استفادهٔ فرانت
 

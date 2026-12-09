@@ -130,6 +130,32 @@ public class BookLoanService {
      * Maps a loan entity to its read model. Public because the dashboard summary reuses it
      * for its "recent loans" list: keeping one mapping avoids the two drifting apart.
      */
+    public BookLoanDto renewLoan(Long loanId, int maxRenewals, int renewalDays) {
+        BookLoan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
+        if (loan.getStatus() == LoanStatus.RETURNED) {
+            throw new IllegalStateException("Returned loans cannot be renewed.");
+        }
+        if (loan.getStatus() == LoanStatus.OVERDUE) {
+            throw new IllegalStateException("Overdue loans must be returned or resolved before renewal.");
+        }
+        int current = loan.getRenewalCount() == null ? 0 : loan.getRenewalCount();
+        if (current >= Math.max(0, maxRenewals)) {
+            throw new IllegalStateException("Renewal limit reached for this loan.");
+        }
+        LocalDate today = LocalDate.now(clock);
+        LocalDate base = loan.getDueDate() != null && loan.getDueDate().isAfter(today) ? loan.getDueDate() : today;
+        loan.setDueDate(base.plusDays(Math.max(1, renewalDays)));
+        loan.setRenewalCount(current + 1);
+        loan.setLastRenewedAt(today);
+        loan.setStatus(LoanStatus.ON_LOAN);
+        return convertToDto(loanRepository.save(loan));
+    }
+
+    public BookLoanDto renewLoan(Long loanId) {
+        return renewLoan(loanId, 2, LOAN_DURATION_DAYS);
+    }
+
     public BookLoanDto convertToDto(BookLoan loan) {
         return BookLoanDto.builder()
                 .id(loan.getId())
@@ -143,6 +169,8 @@ public class BookLoanService {
                 .personLastName(loan.getPerson().getLastName())
                 .bookId(loan.getBook().getId())
                 .bookTitle(loan.getBook().getTitle())
+                .renewalCount(loan.getRenewalCount() == null ? 0 : loan.getRenewalCount())
+                .lastRenewedAt(loan.getLastRenewedAt())
                 .build();
     }
 }
