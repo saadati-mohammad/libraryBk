@@ -16,5 +16,5 @@ public interface BookItemRepository extends JpaRepository<BookItem, Long> {
     long countByBookIdAndStatus(Long bookId, BookItemStatus status);
 
     @Query("SELECT bi FROM BookItem bi WHERE bi.book.work.id = :workId ORDER BY bi.id ASC")
-    List<BookItem> findItemsByWorkId(@Param("workId") Long workId);
+    List<BookItem> findByBook_Work_IdOrderByIdAsc(@Param("workId") Long workId);
 }

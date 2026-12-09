@@ -24,7 +24,7 @@ ALTER TABLE works ADD COLUMN legacy_book_id BIGINT NULL;
 INSERT INTO works (title, normalized_title, description, subject, created_at, updated_at, legacy_book_id)
 SELECT COALESCE(NULLIF(TRIM(b.title), ''), 'Untitled work'),
        LOWER(TRIM(COALESCE(NULLIF(TRIM(b.title), ''), 'Untitled work'))),
-       b.description,
+       SUBSTRING(b.description, 1, 2000),
        b.subject,
        NOW(),
        NOW(),
