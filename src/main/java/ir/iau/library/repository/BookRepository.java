@@ -47,7 +47,7 @@ public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificat
     List<Book> findByIsbn10In(Collection<String> isbn10Values);
     List<Book> findByIsbn13In(Collection<String> isbn13Values);
 
-    List<Book> findByWorkId(Long workId);
-    Page<Book> findByWorkId(Long workId, Pageable pageable);
-    long countByWorkId(Long workId);
+    List<Book> findByWork_Id(Long workId);
+    Page<Book> findByWork_Id(Long workId, Pageable pageable);
+    long countByWork_Id(Long workId);
 }

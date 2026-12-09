@@ -63,7 +63,7 @@ public class WorkService {
     public void delete(Long id) {
         Work work = getEntity(id);
         // Detach editions first; keep editions/items/loans intact.
-        for (Book book : bookRepository.findByWorkId(id)) {
+        for (Book book : bookRepository.findByWork_Id(id)) {
             book.setWork(null);
             bookRepository.save(book);
         }
@@ -72,12 +72,12 @@ public class WorkService {
 
     public Page<Book> editions(Long workId, Pageable pageable) {
         getEntity(workId); // ensure exists
-        return bookRepository.findByWorkId(workId, pageable);
+        return bookRepository.findByWork_Id(workId, pageable);
     }
 
     public java.util.List<BookItemDto> items(Long workId) {
         getEntity(workId); // ensure exists
-        return bookItemRepository.findByBook_WorkIdOrderByIdAsc(workId)
+        return bookItemRepository.findItemsByWorkId(workId)
                 .stream().map(BookItemDto::from).toList();
     }
 
@@ -93,7 +93,7 @@ public class WorkService {
     }
 
     private WorkDto toDto(Work work) {
-        long count = bookRepository.countByWorkId(work.getId());
+        long count = bookRepository.countByWork_Id(work.getId());
         return WorkDto.builder()
                 .id(work.getId())
                 .title(work.getTitle())
