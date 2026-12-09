@@ -1,6 +1,6 @@
 package ir.iau.library.controller;
 
-import ir.iau.library.entity.BookItem;
+import ir.iau.library.dto.BookItemDto;
 import ir.iau.library.entity.BookItemStatus;
 import ir.iau.library.service.BookItemService;
 import lombok.RequiredArgsConstructor;
@@ -18,10 +18,17 @@ public class BookItemController {
     private final BookItemService service;
 
     @GetMapping("/book/{bookId}")
-    public List<BookItem> listForBook(@PathVariable Long bookId) { return service.listForBook(bookId); }
+    public List<BookItemDto> listForBook(@PathVariable Long bookId) {
+        return service.listForBook(bookId);
+    }
+
+    @GetMapping("/barcode/{barcode}")
+    public BookItemDto getByBarcode(@PathVariable String barcode) {
+        return service.getByBarcode(barcode);
+    }
 
     @PostMapping
-    public ResponseEntity<BookItem> create(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<BookItemDto> create(@RequestBody Map<String, Object> body) {
         Long bookId = body.get("bookId") == null ? null : ((Number) body.get("bookId")).longValue();
         String barcode = body.get("barcode") == null ? null : String.valueOf(body.get("barcode"));
         String locationCode = body.get("locationCode") == null ? null : String.valueOf(body.get("locationCode"));
@@ -30,7 +37,7 @@ public class BookItemController {
     }
 
     @PatchMapping("/{id}/status")
-    public BookItem updateStatus(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+    public BookItemDto updateStatus(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         BookItemStatus status = body.get("status") == null ? null : BookItemStatus.valueOf(String.valueOf(body.get("status")).trim().toUpperCase());
         String conditionNote = body.get("conditionNote") == null ? null : String.valueOf(body.get("conditionNote"));
         return service.updateStatus(id, status, conditionNote);
@@ -43,7 +50,7 @@ public class BookItemController {
     }
 
     @PostMapping("/book/{bookId}/reconcile")
-    public List<BookItem> reconcile(@PathVariable Long bookId) {
+    public List<BookItemDto> reconcile(@PathVariable Long bookId) {
         return service.reconcileForBook(bookId);
     }
 }

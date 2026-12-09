@@ -1,7 +1,7 @@
 package ir.iau.library.controller;
 
-import ir.iau.library.entity.Fine;
-import ir.iau.library.entity.Payment;
+import ir.iau.library.dto.FineDto;
+import ir.iau.library.dto.PaymentDto;
 import ir.iau.library.service.FineService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -20,19 +20,19 @@ public class FineController {
     private final FineService service;
 
     @GetMapping
-    public Page<Fine> list(@RequestParam(required = false) String status,
-                           @RequestParam(defaultValue = "0") int page,
-                           @RequestParam(defaultValue = "20") int size) {
+    public Page<FineDto> list(@RequestParam(required = false) String status,
+                              @RequestParam(defaultValue = "0") int page,
+                              @RequestParam(defaultValue = "20") int size) {
         return service.list(status, page, size);
     }
 
     @GetMapping("/person/{personId}")
-    public List<Fine> listForPerson(@PathVariable Long personId) {
+    public List<FineDto> listForPerson(@PathVariable Long personId) {
         return service.listForPerson(personId);
     }
 
     @PostMapping
-    public ResponseEntity<Fine> create(@RequestBody Map<String, Object> body) {
+    public ResponseEntity<FineDto> create(@RequestBody Map<String, Object> body) {
         Long personId = body.get("personId") == null ? null : ((Number) body.get("personId")).longValue();
         Long loanId = body.get("loanId") == null ? null : ((Number) body.get("loanId")).longValue();
         Integer amount = body.get("amount") == null ? null : ((Number) body.get("amount")).intValue();
@@ -42,7 +42,7 @@ public class FineController {
     }
 
     @PostMapping("/{id}/pay")
-    public Fine pay(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body, Authentication auth) {
+    public FineDto pay(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body, Authentication auth) {
         Map<String, Object> b = body == null ? Map.of() : body;
         Integer amount = b.get("amount") == null ? null : ((Number) b.get("amount")).intValue();
         String method = b.get("method") == null ? null : String.valueOf(b.get("method"));
@@ -53,11 +53,13 @@ public class FineController {
     }
 
     @PostMapping("/{id}/waive")
-    public Fine waive(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
+    public FineDto waive(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
         String reason = body == null || body.get("reason") == null ? null : String.valueOf(body.get("reason"));
         return service.waive(id, reason);
     }
 
     @GetMapping("/{id}/payments")
-    public List<Payment> payments(@PathVariable Long id) { return service.paymentsForFine(id); }
+    public List<PaymentDto> payments(@PathVariable Long id) {
+        return service.paymentsForFine(id);
+    }
 }
