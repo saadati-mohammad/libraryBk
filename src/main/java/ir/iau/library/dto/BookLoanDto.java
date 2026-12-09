@@ -32,4 +32,8 @@ public class BookLoanDto {
     // Optional copy-level fields (null for legacy title-level loans)
     private Long bookItemId;
     private String bookItemBarcode;
+
+    // Work/Edition/Item model (edition = Book, item = BookItem)
+    private Long workId;
+    private String workTitle;
 }

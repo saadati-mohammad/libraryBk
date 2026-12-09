@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/book-items")
+@RequestMapping({"/api/book-items", "/api/items"})
 @RequiredArgsConstructor
 public class BookItemController {
     private final BookItemService service;

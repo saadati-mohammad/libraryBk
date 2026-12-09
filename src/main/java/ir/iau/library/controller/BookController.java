@@ -22,7 +22,7 @@ import java.io.IOException;
 import java.util.Set;
 
 @RestController
-@RequestMapping("/api/book")
+@RequestMapping({"/api/book", "/api/editions"})
 public class BookController {
 
     /**
@@ -87,9 +87,11 @@ public class BookController {
     @PostMapping(consumes = {"multipart/form-data"})
     public ResponseEntity<BookDto> createBook(
             @Valid @RequestPart("book") Book book,
-            @RequestPart(value = "bookCoverFile", required = false) MultipartFile bookCoverFile
+            @RequestPart(value = "bookCoverFile", required = false) MultipartFile bookCoverFile,
+            @RequestParam(value = "workId", required = false) Long workId
     ) throws IOException {
-        Book created = bookService.createBook(book, bookCoverFile);
+        Long resolvedWorkId = workId != null ? workId : book.getWorkId();
+        Book created = bookService.createBook(book, bookCoverFile, resolvedWorkId);
         return ResponseEntity.status(HttpStatus.CREATED).body(entityMapper.toDto(created));
     }
 
@@ -97,10 +99,29 @@ public class BookController {
     public ResponseEntity<BookDto> updateBook(
             @PathVariable Long id,
             @Valid @RequestPart("book") Book book,
-            @RequestPart(value = "bookCoverFile", required = false) MultipartFile bookCoverFile
+            @RequestPart(value = "bookCoverFile", required = false) MultipartFile bookCoverFile,
+            @RequestParam(value = "workId", required = false) Long workId,
+            org.springframework.web.context.request.WebRequest webRequest
     ) throws IOException {
-        Book updated = bookService.updateBook(id, book, bookCoverFile);
+        boolean workIdProvided = webRequest.getParameterMap().containsKey("workId");
+        Long resolvedWorkId = workId;
+        if (!workIdProvided && book.getWorkId() != null) {
+            // Backward-compatible convenience: allow workId in the JSON book part.
+            workIdProvided = true;
+            resolvedWorkId = book.getWorkId();
+        }
+        Book updated = bookService.updateBook(id, book, bookCoverFile, resolvedWorkId, workIdProvided);
         return ResponseEntity.ok(entityMapper.toDto(updated));
+    }
+
+    @PutMapping("/{id}/work/{workId}")
+    public ResponseEntity<BookDto> linkWork(@PathVariable Long id, @PathVariable Long workId) {
+        return ResponseEntity.ok(entityMapper.toDto(bookService.linkWork(id, workId)));
+    }
+
+    @DeleteMapping("/{id}/work")
+    public ResponseEntity<BookDto> unlinkWork(@PathVariable Long id) {
+        return ResponseEntity.ok(entityMapper.toDto(bookService.linkWork(id, null)));
     }
 
     @DeleteMapping("/{id}")

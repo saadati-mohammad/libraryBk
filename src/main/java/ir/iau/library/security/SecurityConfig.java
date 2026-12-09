@@ -98,9 +98,9 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // Global storage statistics are operational data, not a member message resource.
                         .requestMatchers("/api/v1/files/stats").hasAnyRole("ADMIN", "LIBRARIAN")
-                        .requestMatchers("/api/book/**", "/api/person/**", "/api/loan/**",
+                        .requestMatchers("/api/book/**", "/api/editions/**", "/api/person/**", "/api/loan/**",
                                 "/api/reservations/**", "/api/dashboard/**", "/api/excel-import/**",
-                                "/api/fines/**", "/api/book-items/**", "/api/reports/**", "/api/search/**")
+                                "/api/fines/**", "/api/book-items/**", "/api/items/**", "/api/works/**", "/api/reports/**", "/api/search/**")
                                 .hasAnyRole("ADMIN", "LIBRARIAN")
                         // Everything else under the API requires a valid token.
                         .requestMatchers("/api/**").authenticated()

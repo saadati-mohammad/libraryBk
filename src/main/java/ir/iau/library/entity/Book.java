@@ -1,6 +1,7 @@
 package ir.iau.library.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import ir.iau.library.dto.BookFilterDto;
 import ir.iau.library.service.Isbn;
 import jakarta.persistence.*;
@@ -12,6 +13,7 @@ import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.envers.Audited;
 import org.hibernate.envers.NotAudited;
+import org.hibernate.envers.RelationTargetAuditMode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDate;
@@ -103,6 +105,21 @@ public class Book {
     @Column(length = 2000)
     private String positionNote;   // توضیح اضافی درباره مکان یا شرایط خاص نگهداری
     private Boolean active; // soft delete flag
+
+    /**
+     * Optional link to the intellectual work (Work/Edition/Item model).
+     * Book acts as the Edition/manifestation; BookItem is the physical copy.
+     */
+    @JsonIgnore
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "work_id")
+    private Work work;
+
+    /** Optional input-only hint for create/update requests (use request param or this field). */
+    @Transient
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private Long workId;
 
     @Builder.Default
     @OneToMany(mappedBy = "book", cascade = CascadeType.ALL, orphanRemoval = true)

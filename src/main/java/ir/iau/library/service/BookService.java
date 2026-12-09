@@ -3,7 +3,9 @@ package ir.iau.library.service;
 import ir.iau.library.dto.BookFilterDto;
 import ir.iau.library.dto.PublicCategoryDto;
 import ir.iau.library.entity.Book;
+import ir.iau.library.entity.Work;
 import ir.iau.library.repository.BookRepository;
+import ir.iau.library.repository.WorkRepository;
 import ir.iau.library.specification.BookSpecification;
 import ir.iau.library.util.PersianSearchNormalizer;
 import jakarta.persistence.EntityNotFoundException;
@@ -17,6 +19,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.List;
 
@@ -26,6 +30,9 @@ public class BookService {
 
     @Autowired
     private BookRepository bookRepository;
+
+    @Autowired
+    private WorkRepository workRepository;
 
     public Page<Book> findAllFiltered(BookFilterDto filter, Pageable pageable) { // تغییر نوع فیلتر
         return bookRepository.findAll(BookSpecification.filter(filter), pageable);
@@ -99,6 +106,10 @@ public class BookService {
     }
 
     public Book updateBook(Long id, Book bookDetails, MultipartFile bookCoverFile) throws IOException {
+        return updateBook(id, bookDetails, bookCoverFile, null, false);
+    }
+
+    public Book updateBook(Long id, Book bookDetails, MultipartFile bookCoverFile, Long workId, boolean workIdProvided) throws IOException {
         Book book = bookRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Book not found with id " + id));
 
@@ -138,6 +149,12 @@ public class BookService {
         }
         // اگر bookDetails.getBookCoverFile() مقداری داشت و فایل جدیدی هم آپلود نشده بود، جلد قبلی باقی می‌ماند
 
+        if (workIdProvided) {
+            attachWork(book, workId, false);
+        } else if (book.getWork() == null) {
+            // Keep existing records/model consistent: an edited legacy book with no work gets one.
+            attachWork(book, null, true);
+        }
         return bookRepository.save(book);
     }
 
@@ -191,5 +208,60 @@ public class BookService {
         }
         book.setIsbn10(isbn10.isEmpty() ? null : isbn10);
         book.setIsbn13(isbn13.isEmpty() ? null : isbn13);
+    }
+
+    /**
+     * Attaches a Work (intellectual work) to the given Book (edition/manifestation).
+     * When {@code workId} is provided, it must exist. When {@code workId} is null and
+     * {@code createIfMissing} is true, a Work is auto-created from the book's metadata
+     * so every edition participates in the Work/Edition/Item model deterministically.
+     */
+    public void attachWork(Book book, Long workId, boolean createIfMissing) {
+        if (workId != null) {
+            if (workRepository == null) {
+                throw new EntityNotFoundException("Work repository is not available");
+            }
+            Work work = workRepository.findById(workId)
+                    .orElseThrow(() -> new EntityNotFoundException("Work not found with id " + workId));
+            book.setWork(work);
+            return;
+        }
+        if (!createIfMissing) {
+            book.setWork(null);
+            return;
+        }
+        if (workRepository == null) {
+            return; // defensive for lightweight unit tests without Spring context
+        }
+        Work work = newWorkFromBook(book);
+        Work saved = workRepository.save(work);
+        book.setWork(saved != null ? saved : work);
+    }
+
+    public Work newWorkFromBook(Book book) {
+        String title = book.getTitle() == null ? "Untitled work" : book.getTitle().trim();
+        if (title.isEmpty()) title = "Untitled work";
+        Instant now = Instant.now();
+        return Work.builder()
+                .title(title)
+                .normalizedTitle(normalizeWorkTitle(title))
+                .description(book.getDescription())
+                .subject(book.getSubject())
+                .createdAt(now)
+                .updatedAt(now)
+                .build();
+    }
+
+    public static String normalizeWorkTitle(String title) {
+        if (title == null) return "";
+        return title.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    }
+
+    /** Explicit link/unlink endpoint support. */
+    public Book linkWork(Long bookId, Long workId) {
+        Book book = bookRepository.findById(bookId)
+                .orElseThrow(() -> new EntityNotFoundException("Book not found with id " + bookId));
+        attachWork(book, workId, false);
+        return bookRepository.save(book);
     }
 }

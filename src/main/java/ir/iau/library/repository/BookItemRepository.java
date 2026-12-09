@@ -12,4 +12,5 @@ public interface BookItemRepository extends JpaRepository<BookItem, Long> {
     Optional<BookItem> findByBarcode(String barcode);
     boolean existsByBarcode(String barcode);
     long countByBookIdAndStatus(Long bookId, BookItemStatus status);
+    List<BookItem> findByBook_WorkIdOrderByIdAsc(Long workId);
 }

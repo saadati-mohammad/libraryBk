@@ -46,4 +46,8 @@ public interface BookRepository extends JpaRepository<Book, Long>, JpaSpecificat
     /** Batch-load existing catalog matches for safe spreadsheet deduplication. */
     List<Book> findByIsbn10In(Collection<String> isbn10Values);
     List<Book> findByIsbn13In(Collection<String> isbn13Values);
+
+    List<Book> findByWorkId(Long workId);
+    Page<Book> findByWorkId(Long workId, Pageable pageable);
+    long countByWorkId(Long workId);
 }
