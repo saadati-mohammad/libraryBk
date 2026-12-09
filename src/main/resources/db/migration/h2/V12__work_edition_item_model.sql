@@ -37,4 +37,4 @@ SET work_id = (SELECT w.id FROM works w WHERE w.legacy_book_id = books.id)
 WHERE work_id IS NULL
   AND EXISTS (SELECT 1 FROM works w WHERE w.legacy_book_id = books.id);
 
-ALTER TABLE works DROP COLUMN IF EXISTS legacy_book_id;
+-- legacy_book_id kept as harmless nullable trace column (drop is not required)
