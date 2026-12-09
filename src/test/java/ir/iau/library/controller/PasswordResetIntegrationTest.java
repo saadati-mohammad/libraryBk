@@ -91,6 +91,25 @@ class PasswordResetIntegrationTest {
     }
 
     @Test
+    void deliveryFailureDoesNotRevealAccountExistenceOrCreateToken() throws Exception {
+        String email = "smtp-fail-" + System.nanoTime() + "@example.test";
+        String nationalId = String.format("%010d", Math.abs(System.nanoTime() % 1_000_000_000L));
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("firstName", "Mail", "lastName", "Failure",
+                                "email", email, "nationalId", nationalId, "password", "old-member-password-123"))))
+                .andExpect(status().isCreated());
+        doThrow(new org.springframework.mail.MailSendException("offline")).when(mailSender).send(any(SimpleMailMessage.class));
+        MvcResult existing = mvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("email", email))))
+                .andExpect(status().isAccepted()).andReturn();
+        MvcResult unknown = mvc.perform(post("/api/auth/forgot-password").contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsString(Map.of("email", "unknown-" + System.nanoTime() + "@example.test"))))
+                .andExpect(status().isAccepted()).andReturn();
+        assertThat(existing.getResponse().getContentAsString()).isEqualTo(unknown.getResponse().getContentAsString());
+        assertThat(resetTokens.findAllByUsernameIgnoreCase(email)).isEmpty();
+    }
+
+    @Test
     void staffCanResetTheirPasswordThroughTheSameEmailFlow() throws Exception {
         String suffix = Long.toString(System.nanoTime());
         String username = "reset-staff-" + suffix;

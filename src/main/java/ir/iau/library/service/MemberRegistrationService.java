@@ -37,15 +37,13 @@ public class MemberRegistrationService {
         }
         String email = request.email().strip().toLowerCase(Locale.ROOT);
         String nationalId = request.nationalId().strip();
-        if (people.existsByEmailIgnoreCase(email)) {
-            throw new IllegalStateException("این ایمیل قبلاً ثبت شده است.");
-        }
-        if (staffAccounts.existsByUsernameIgnoreCase(email) || staffAccounts.existsByEmailIgnoreCase(email)
-                || adminCredentials.isBootstrapUsername(email)) {
-            throw new IllegalStateException("این نام کاربری قبلاً برای حساب کارکنان استفاده شده است.");
-        }
-        if (people.existsByNationalId(nationalId)) {
-            throw new IllegalStateException("این کد ملی قبلاً ثبت شده است.");
+        // Keep the response generic to avoid account/identity enumeration.
+        if (people.existsByEmailIgnoreCase(email)
+                || staffAccounts.existsByUsernameIgnoreCase(email) || staffAccounts.existsByEmailIgnoreCase(email)
+                || adminCredentials.isBootstrapUsername(email)
+                || people.existsByNationalId(nationalId)
+                || accounts.existsByUsernameIgnoreCase(email)) {
+            throw new IllegalStateException("امکان ثبت‌نام با اطلاعات واردشده وجود ندارد. اگر قبلاً حساب ساخته‌اید، از ورود یا بازیابی رمز استفاده کنید.");
         }
         Person person = Person.builder()
                 .firstName(request.firstName().strip())

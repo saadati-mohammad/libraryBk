@@ -4,24 +4,35 @@
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1-green?logo=springboot&logoColor=white)
 [![CI](https://github.com/saadati-mohammad/libraryBk/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/saadati-mohammad/libraryBk/actions/workflows/ci.yml)
 
-API و منطق سمت سرور برای [رابط وب LibraryUI](https://github.com/saadati-mohammad/LibraryUI). سرویس، ورود و نقش‌ها، کتاب‌ها، اعضا، امانت، رزرو، گفت‌وگو، پیوست فایل، ورود Excel، جست‌وجوی اطلاعات کتاب و ارتباط موقت اسکنر موبایل را مدیریت می‌کند.
+API و منطق سمت سرور برای [رابط وب LibraryUI](https://github.com/saadati-mohammad/LibraryUI). این سرویس احراز هویت و نقش‌ها، کتاب‌ها، اعضا، امانت، رزرو، گفت‌وگو، پیوست فایل، ورود Excel، جست‌وجوی metadata کتاب و جلسهٔ موقت اسکنر موبایل را مدیریت می‌کند.
 
 > **شروع سریع توسعه:** JDK 21 را نصب کنید، `mvnw` را اجرا کنید؛ API روی `http://localhost:8079` و مستندات OpenAPI در `/swagger-ui.html` در دسترس است. پروفایل توسعه از H2 حافظه‌ای و Flyway استفاده می‌کند.
 
 ## فهرست
 
+- [وضعیت واقعی و نکات مهم](#وضعیت-واقعی-و-نکات-مهم)
 - [قابلیت‌ها و ارتباط با رابط](#قابلیت‌ها-و-ارتباط-با-رابط)
 - [پیش‌نیازها و اجرای محلی](#پیش‌نیازها-و-اجرای-محلی)
 - [راه‌اندازی و تنظیمات](#راه‌اندازی-و-تنظیمات)
 - [پروفایل‌ها و دیتابیس](#پروفایل‌ها-و-دیتابیس)
 - [حساب، نقش و احراز هویت](#حساب-نقش-و-احراز-هویت)
 - [بازیابی گذرواژه](#بازیابی-گذرواژه)
-- [API و اتصال فرانت‌اند](#api-و-اتصال-فرانت‌اند)
+- [API و قراردادهای کلیدی](#api-و-قراردادهای-کلیدی)
 - [اسکن کتاب و جفت‌سازی موبایل](#اسکن-کتاب-و-جفت‌سازی-موبایل)
 - [فایل‌ها، پشتیبان‌گیری و نگهداری](#فایلها-پشتیبانگیری-و-نگهداری)
-- [توسعه و آزمون](#توسعه-و-آزمون)
+- [توسعه، CI و آزمون](#توسعه-ci-و-آزمون)
 - [امنیت و نکات عملیاتی](#امنیت-و-نکات-عملیاتی)
+- [محدودیت‌ها و کارهای باقی‌مانده](#محدودیتها-و-کارهای-باقی‌مانده)
 - [رفع اشکال](#رفع-اشکال)
+
+## وضعیت واقعی و نکات مهم
+
+- CI فعلی `./mvnw -B clean verify` را با Java 21 اجرا می‌کند. اسکن OWASP dependency-check در workflow با `continue-on-error: true` اجرا می‌شود؛ بنابراین سبز بودن job CI به‌تنهایی به معنی نبود آسیب‌پذیری وابستگی نیست و گزارش آن باید جداگانه بررسی شود.
+- تغییرات کد باید با وضعیت واقعی مخزن و قرارداد فرانت هم‌خوان باشند؛ فایل‌های tracking/docs به‌تنهایی اثبات پیاده‌سازی کامل محصول نیستند.
+- پیکربندی production، مهاجرت Flyway، backup/restore و SMTP را پیش از استقرار روی محیط آزمایشی شبیه production تأیید کنید. H2 حافظه‌ای جایگزین آزمون MySQL/عملیات واقعی نیست.
+- بازیابی گذرواژه و ثبت‌نام عمومی در پروفایل production به‌صورت پیش‌فرض غیرفعال‌اند (`PASSWORD_RESET_ENABLED=false`، `MEMBER_REGISTRATION_ENABLED=false`). قبل از فعال‌سازی عمومی باید ریسک abuse، مالکیت ایمیل/هویت، SMTP، نرخ درخواست، حریم خصوصی و اثرات امنیتی بررسی شوند.
+- تغییراتی که در کد این مخزن اعمال می‌شوند تا وقتی در Render مستقر نشده‌اند، در production فعال نیستند. تنظیم واقعی Render/Vercel و وضعیت deploy را باید جداگانه و با شواهد مشاهده کرد؛ این README وضعیت deploy را حدس نمی‌زند.
+- تست‌های تغییردهنده یا مخرب را روی production یا preview متصل به دیتابیس واقعی اجرا نکنید.
 
 ## قابلیت‌ها و ارتباط با رابط
 
@@ -35,18 +46,25 @@ flowchart LR
   API --> Mail[SMTP برای بازیابی رمز]
 ```
 
-ماژول‌های اصلی: حساب عضو و کارکنان، مجوزدهی، کتاب و دسته‌بندی، اعضا، گردش امانت و رزرو، داشبورد، کاتالوگ عمومی، جست‌وجوی metadata از Open Library/Google Books، پیام‌رسانی STOMP، فایل‌های پیوست و واردسازی Excel. جزئیات کاربری و مسیرهای رابط در [README فرانت‌اند](https://github.com/saadati-mohammad/LibraryUI#قابلیت‌ها-و-راهنمای-استفاده) است.
+ماژول‌های اصلی:
+- احراز هویت JWT، نقش‌های `ADMIN`/`LIBRARIAN`/`MEMBER`، ثبت‌نام عضو (در صورت فعال‌سازی)، بازیابی گذرواژه.
+- کتاب و کاتالوگ عمومی فقط‌خواندنی (`/api/public/**`)، جزئیات/کاور کتاب، دسته‌بندی‌های عمومی.
+- اعضا، گردش امانت و رزرو (کارمند و پنل عضو).
+- داشبورد، فایل/پیام، واردسازی Excel (preview/import)، جست‌وجوی metadata کتاب.
+- مدیریت دستگاه‌های ورودی و جلسهٔ کوتاه‌مدت اسکنر موبایل.
+
+جزئیات UI/UX و مسیرهای رابط در [README فرانت‌اند](https://github.com/saadati-mohammad/LibraryUI) و سندهای محصول است.
 
 ## پیش‌نیازها و اجرای محلی
 
 - JDK 21.
-- Maven لازم نیست؛ Maven Wrapper پروژه موجود است. بار اول ممکن است برای دریافت Maven/dependency به اینترنت نیاز باشد.
+- Maven Wrapper پروژه موجود است (`mvnw`/`mvnw.cmd`). بار اول ممکن است برای دریافت Maven/dependency به اینترنت نیاز باشد.
 
 ### Windows PowerShell
 
 ```powershell
 cd C:\path\to\libraryBk
-.\mvnw.cmd spring-boot:run
+.\\mvnw.cmd spring-boot:run
 ```
 
 ### Linux / macOS
@@ -60,179 +78,199 @@ chmod +x mvnw  # در صورت نیاز، فقط بار اول
 - API: `http://localhost:8079` (تغییر با `SERVER_PORT`).
 - Swagger UI: `http://localhost:8079/swagger-ui.html`.
 - OpenAPI JSON: `http://localhost:8079/v3/api-docs`.
-- H2 Console: `http://localhost:8079/h2-console`؛ فقط برای توسعه محلی است. در پروفایل development فعال می‌شود و آدرس/اعتبار دیتابیس را از تنظیمات همان محیط بگیرید.
+- H2 Console: `http://localhost:8079/h2-console`؛ فقط برای توسعه محلی و وقتی `H2_CONSOLE_ENABLED=true` است. در production خاموش نگه دارید.
 - اجرای فرانت‌اند: مخزن [LibraryUI](https://github.com/saadati-mohammad/LibraryUI) را روی پورت `4200` اجرا کنید. proxy توسعه، `/api` و `/ws-chat` را به این سرویس می‌فرستد.
 
-اطلاعات H2 پیش‌فرض `jdbc:h2:mem:librarydb;` حافظه‌ای است و با توقف برنامه از بین می‌رود؛ از آن برای داده واقعی استفاده نکنید.
+دیتابیس H2 پیش‌فرض (`jdbc:h2:mem:librarydb;`) حافظه‌ای است و با توقف برنامه از بین می‌رود؛ از آن برای داده واقعی استفاده نکنید.
 
 ## راه‌اندازی و تنظیمات
 
-تنظیمات از متغیرهای محیطی خوانده می‌شوند. فهرست کامل و قالب قابل‌کپی در [`.env.example`](.env.example) قرار دارد؛ فایل را به‌عنوان راهنما نگه دارید و secret واقعی را در secret manager محیط اجرا وارد کنید. خود Spring Boot فایل `.env` را به‌صورت خودکار بارگذاری نمی‌کند.
+تنظیمات از متغیرهای محیطی خوانده می‌شوند. قالب کامل در [`.env.example`](.env.example) قرار دارد؛ secret واقعی را فقط در secret manager/متغیر محیطی اجرا قرار دهید. Spring Boot فایل `.env` را خودکار بارگذاری نمی‌کند.
 
-### اجرای نمونه با مقادیر محیطی در PowerShell
+### نمونه اجرای محلی (PowerShell)
 
 ```powershell
 $env:SPRING_PROFILES_ACTIVE = 'development'
 $env:APP_ADMIN_USERNAME = 'admin'
 $env:APP_ADMIN_PASSWORD = 'Choose-a-unique-long-password'
 $env:APP_ADMIN_EMAIL = 'admin@example.org'
-.\mvnw.cmd spring-boot:run
+.\\mvnw.cmd spring-boot:run
 ```
 
-تغییر رمز seed از طریق متغیر محیطی فقط وقتی مدیر اولیه ساخته نشده اعمال می‌شود؛ برای حسابی که از قبل در دیتابیس است، از مدیریت حساب‌ها یا فرایند بازیابی استفاده کنید. `JWT_SECRET` در توسعه مقدار آزمایشی دارد و باید در هر استقرار واقعی با مقدار تصادفی و حداقل ۳۲ بایت جایگزین شود.
+تغییر رمز seed از طریق متغیر محیطی فقط وقتی مدیر اولیه ساخته نشده اعمال می‌شود. برای حساب موجود از مدیریت حساب‌ها یا فرایند بازیابی استفاده کنید.
 
 | متغیر | کاربرد | پیش‌فرض/نکته |
 | --- | --- | --- |
 | `SERVER_PORT` | پورت HTTP | `8079` |
 | `SPRING_PROFILES_ACTIVE` | پروفایل فعال | `development` |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | اتصال دیتابیس | H2 حافظه‌ای در توسعه؛ هر سه مقدار MySQL در production لازم‌اند |
-| `JPA_DDL_AUTO`, `JPA_DIALECT`, `FLYWAY_ENABLED` | اعتبارسنجی schema و مهاجرت | `validate`، dialect متناسب با DB، `true` |
-| `JWT_SECRET`, `JWT_EXPIRATION` | امضای JWT و مدت اعتبار برحسب ثانیه | secret production اجباری؛ زمان پیش‌فرض `86400` |
-| `APP_ADMIN_USERNAME`, `APP_ADMIN_PASSWORD`, `APP_ADMIN_EMAIL` | مشخصات مدیر اولیه و ایمیل بازیابی | در دیتابیس خالی seed می‌شود؛ بدون مقادیر پیش‌فرض در production |
-| `MEMBER_REGISTRATION_ENABLED` | اجازه ثبت‌نام عمومی عضو | در production به‌طور پیش‌فرض `false`؛ فقط با فعال‌سازی آگاهانه باز شود |
-| `MEMBER_REGISTRATION_ENABLED` | اجازه ثبت‌نام عمومی عضو | در production به‌طور پیش‌فرض `false`؛ فقط با فعال‌سازی آگاهانه باز شود |
-| `PASSWORD_RESET_ENABLED`, `PUBLIC_APP_URL` | روشن‌بودن بازیابی و مبدأ پیوند ایمیل | URL عمومی رابط؛ در production HTTPS |
-| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | ارسال ایمیل بازیابی | مشخصات SMTP معتبر لازم است |
-| `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | احراز هویت و TLS ایمیل | هر دو را در استقرار امن روشن نگه دارید |
-| `CORS_ALLOWED_ORIGINS`, `WS_ALLOWED_ORIGINS` | مبدأهای مجاز REST و WebSocket | مبدأ دقیق رابط را بنویسید؛ wildcard نگذارید |
-| `UPLOAD_DIR`, `UPLOAD_MAX_FILE_SIZE` | محل/حداکثر اندازه فایل پیوست | برای فایل‌های موردنیاز فضای پایدار تعیین کنید |
-| `CLEANUP_ENABLED`, `CLEANUP_CRON` | پاکسازی فایل‌های موقت/ناقص | زمان‌بندی با cron شش‌فیلدی Spring |
-| `RESERVATION_EXPIRE_CRON`, `LOAN_OVERDUE_CRON` | زمان‌بندی وضعیت رزرو و امانت | روزانه، قابل تنظیم |
-| `OPEN_LIBRARY_BASE_URL`, `GOOGLE_BOOKS_BASE_URL`, `GOOGLE_BOOKS_API_KEY` | منابع جست‌وجوی کتاب | اختیاری؛ نتایج به پوشش و دسترس‌پذیری منابع وابسته است |
-| `H2_CONSOLE_ENABLED` | فعال‌سازی کنسول H2 | فقط توسعه، در production خاموش |
-| `APP_LICENSE_ENABLED`, `APP_LICENSE_KEY` | دروازه مجوز اختیاری | به‌طور پیش‌فرض خاموش |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | اتصال دیتابیس | H2 حافظه‌ای در توسعه؛ در production باید صریح تنظیم شوند |
+| `JPA_DDL_AUTO`, `JPA_DIALECT`, `FLYWAY_ENABLED` | schema/migration | `validate` + Flyway فعال؛ schema را با Flyway مدیریت کنید |
+| `JWT_SECRET`, `JWT_EXPIRATION` | امضای JWT و TTL (ثانیه) | در production secret قوی و حداقل ۳۲ بایت لازم است؛ پیش‌فرض TTL `86400` |
+| `APP_ADMIN_USERNAME`, `APP_ADMIN_PASSWORD`, `APP_ADMIN_EMAIL` | مدیر اولیه | فقط در دیتابیس خالی seed می‌شود؛ در production اجباری |
+| `MEMBER_REGISTRATION_ENABLED` | ثبت‌نام عمومی عضو | در production پیش‌فرض `false` |
+| `PASSWORD_RESET_ENABLED`, `PUBLIC_APP_URL` | بازیابی گذرواژه | در production پیش‌فرض `false`؛ لینک reset با `PUBLIC_APP_URL` ساخته می‌شود |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM` | SMTP بازیابی | برای تحویل واقعی ایمیل لازم |
+| `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` | امنیت SMTP | برای استقرار امن روشن نگه دارید |
+| `CORS_ALLOWED_ORIGINS`, `WS_ALLOWED_ORIGINS` | مبدأهای مجاز REST/WebSocket | مبدأ دقیق رابط؛ از wildcard غیرضروری پرهیز کنید |
+| `UPLOAD_DIR`, `UPLOAD_MAX_FILE_SIZE` | فایل پیوست | مسیر پایدار و خارج از web root عمومی |
+| `CLEANUP_ENABLED`, `CLEANUP_CRON` | پاکسازی فایل ناقص/قدیمی | cron شش‌فیلدی Spring |
+| `RESERVATION_EXPIRE_CRON`, `LOAN_OVERDUE_CRON` | jobهای امانت/رزرو | روزانه؛ قابل تنظیم |
+| `OPEN_LIBRARY_BASE_URL`, `GOOGLE_BOOKS_BASE_URL`, `GOOGLE_BOOKS_API_KEY` | metadata کتاب | اختیاری و best-effort |
+| `H2_CONSOLE_ENABLED` | کنسول H2 | فقط توسعه |
+| `APP_LICENSE_ENABLED`, `APP_LICENSE_KEY` | دروازه مجوز اختیاری | پیش‌فرض خاموش |
+| `IMPORT_MAX_ROWS` | سقف ردیف import | محدودیت پردازش فایل |
+| `APP_SECURITY_RATE_LIMIT_*` | نرخ‌محدودسازی auth/device | مقادیر پیش‌فرض محافظه‌کارانه؛ پشت proxy باید واقعی‌بودن IP بررسی شود |
 
-در PowerShell می‌توان متغیر را قبل از اجرای برنامه در همان پنجره با `$env:NAME = 'value'` تنظیم کرد. در Linux/macOS از `NAME=value ./mvnw spring-boot:run` استفاده کنید. هیچ secret واقعی را در README، فایل قابل‌commit یا log قرار ندهید.
+> متغیرهای دقیق‌تر را از `.env.example` و کلاس‌های config/service بخوانید؛ اگر مقداری در محیط اجرا override شده باشد، همان مقدار مبناست.
 
 ## پروفایل‌ها و دیتابیس
 
 | پروفایل | دیتابیس و کاربرد |
 | --- | --- |
-| `development` | H2 حافظه‌ای برای کار محلی؛ SQL logging و H2 Console برای توسعه؛ مناسب داده آزمایشی |
-| `test` | H2 جداگانه و اجرای مهاجرت‌های واقعی Flyway در آزمون‌ها |
-| `production` | MySQL پایدار؛ URL و نام کاربری/رمز، JWT secret، مدیر اولیه و CORS باید صریح و امن تنظیم شوند؛ fallback به H2 ندارد |
+| `development` | H2 حافظه‌ای، مناسب توسعه محلی |
+| `test` | H2 جداگانه؛ اجرای migrationهای Flyway و اعتبارسنجی schema توسط Hibernate |
+| `production` | MySQL پایدار؛ بدون fallback به H2 |
 
-Flyway مالک schema است و Hibernate با `ddl-auto=validate` فقط همخوانی entityها را می‌سنجد. برای تغییر ساختار، migration تازه اضافه کنید؛ migration اجراشده را ویرایش نکنید چون checksum آن ثبت شده است. فایل‌های migration در `src/main/resources/db/migration/h2` و `.../mysql` جدا شده‌اند و باید هر دو مسیر موردنیاز را هماهنگ نگه داشت. ارتقا را ابتدا روی نسخه پشتیبان/محیط staging اجرا کنید.
+Flyway مالک schema است و Hibernate با `ddl-auto=validate` فقط سازگاری entityها را بررسی می‌کند. migration اجراشده را ویرایش نکنید؛ migration جدید اضافه کنید. مسیرهای migration:
+- `src/main/resources/db/migration/h2`
+- `src/main/resources/db/migration/mysql`
 
-نمونه اجرای production (مقادیر نمونه‌اند؛ جایگزین secret store کنید):
+ارتقا را ابتدا روی محیط staging/backup اجرا کنید.
+
+نمونه اجرای production (مقادیر نمونه‌اند):
 
 ```bash
-SPRING_PROFILES_ACTIVE=production \
-DB_URL='jdbc:mysql://db-host:3306/library?useSSL=true&serverTimezone=UTC' \
-DB_USERNAME='library_app' DB_PASSWORD='<secret>' \
-JPA_DIALECT='org.hibernate.dialect.MySQLDialect' \
-JWT_SECRET='<at-least-32-random-bytes>' \
-APP_ADMIN_USERNAME='library-admin' APP_ADMIN_PASSWORD='<unique-secret>' \
-APP_ADMIN_EMAIL='admin@example.org' \
+SPRING_PROFILES_ACTIVE=production \\
+DB_URL='jdbc:mysql://db-host:3306/library?useSSL=true&serverTimezone=UTC' \\
+DB_USERNAME='library_app' DB_PASSWORD='<secret>' \\
+JPA_DIALECT='org.hibernate.dialect.MySQLDialect' \\
+JWT_SECRET='<at-least-32-random-bytes>' \\
+APP_ADMIN_USERNAME='library-admin' APP_ADMIN_PASSWORD='<unique-secret>' \\
+APP_ADMIN_EMAIL='admin@example.org' \\
+CORS_ALLOWED_ORIGINS='https://app.example.com' \\
+WS_ALLOWED_ORIGINS='https://app.example.com' \\
+PUBLIC_APP_URL='https://app.example.com' \\
 ./mvnw -B spring-boot:run
 ```
 
 ## حساب، نقش و احراز هویت
 
-- API از سیاست **deny-by-default** استفاده می‌کند. برای مسیر محافظت‌شده ابتدا `POST /api/auth/login` را با نام کاربری و گذرواژه صدا بزنید و JWT را در `Authorization: Bearer <token>` بفرستید.
-- اولین مدیر فقط وقتی جدول حساب کارکنان خالی است از `APP_ADMIN_*` ساخته می‌شود. حساب‌های بعدی از صفحه مدیریت کارکنان رابط ساخته/ویرایش می‌شوند. در production مدیر اولیه و JWT secret اجباری‌اند و مقدار پیش‌فرض ندارند.
-- رمز عبور با BCrypt hash می‌شود؛ رمز خام قابل بازیابی نیست. تغییر رمز با فرایند reset انجام می‌شود.
-- نقش‌ها و active بودن حساب برای هر درخواست مجدداً کنترل می‌شود؛ غیرفعال‌سازی/تغییر نقش با JWT قدیمی هم مؤثر است. سامانه از حذف آخرین مدیر فعال جلوگیری می‌کند.
-- احراز هویت WebSocket در پیام CONNECT با همان JWT انجام می‌شود. سرور هویت فرستنده را از principal معتبر می‌گیرد و به هویت ارسالی کلاینت اعتماد نمی‌کند.
-- پیام‌ها و فایل‌ها به فرستنده/گیرنده همان گفتگو محدودند؛ مشاهده یا حذف بر مبنای شناسه تصادفی دیگران مجاز نیست.
+- سیاست امنیتی API به‌صورت پیش‌فرض deny-by-default است. برای مسیر محافظت‌شده، ابتدا `POST /api/auth/login` و سپس ارسال `Authorization: Bearer <token>`.
+- اولین مدیر فقط وقتی جدول حساب کارکنان خالی است از `APP_ADMIN_*` ساخته می‌شود.
+- رمز عبور با BCrypt ذخیره می‌شود؛ رمز خام قابل بازیابی نیست.
+- تغییر نقش/غیرفعال‌سازی با نسخهٔ احراز هویت (`authVersion`) در درخواست‌های بعدی اعمال می‌شود؛ توکن قدیمی پس از تغییر نسخه معتبر نخواهد بود.
+- احراز هویت WebSocket در CONNECT با JWT انجام می‌شود؛ هویت فرستنده از principal معتبر گرفته می‌شود.
+- endpointهای پیام/فایل بر اساس مشارکت/مالکیت محدود می‌شوند (جلوگیری از IDOR).
 
-نمونه درخواست:
+### قرارداد ورود
+
+- `POST /api/auth/login` بدنه: `{ "username": "...", "password": "..." }`
+- پاسخ موفق: `{ "token": "...", "username": "...", "role": "ADMIN|LIBRARIAN|MEMBER", "expiresInSeconds": 86400 }`
+- اعتبارنامهٔ نادرست: `401` با پیام خطای عمومی (بدون افشای اینکه نام کاربری وجود دارد یا خیر).
+- نبود/انقضای/بی‌اعتباری token: `401` از لایهٔ امنیت.
+
+نمونه:
 
 ```bash
-curl -X POST http://localhost:8079/api/auth/login \
-  -H 'Content-Type: application/json' \
-  -d '{"username":"admin","password":"<local-password>"}'
-
-curl 'http://localhost:8079/api/book?page=0&size=10' \
-  -H 'Authorization: Bearer <token>'
+curl -X POST http://localhost:8079/api/auth/login \\
+  -H 'Content-Type: application/json' \\
+  -d '{"username":"admin","password":"<password>"}'
 ```
-
-در اجرای توسعه بدون override، مقدار پیش‌فرض محلی `admin` / `admin` است؛ این credential آزمایشی را در محیط واقعی به کار نبرید. روی سرور عمومی نیز اجازه دسترسی به Swagger/H2 را مطابق سیاست استقرار محدود کنید.
 
 ## بازیابی گذرواژه
 
-- `POST /api/auth/forgot-password` با `{ "email": "..." }` پاسخ عمومی یکسان می‌دهد تا وجود حساب افشا نشود.
-- اگر ایمیل متعلق به یک حساب باشد، پیوند تصادفی یک‌بارمصرف با اعتبار ۲۰ دقیقه ایمیل می‌شود.
-- `POST /api/auth/reset-password` با `{ "token": "...", "password": "..." }` رمز را تغییر می‌دهد؛ حداقل طول رمز ۱۲ نویسه است.
-- تنها SHA-256 توکن reset در دیتابیس می‌ماند؛ رمز تازه نیز BCrypt می‌شود. توکن منقضی/مصرف‌شده قابل استفاده نیست.
-- برای تحویل واقعی ایمیل، `PASSWORD_RESET_ENABLED=true`، `PUBLIC_APP_URL` با HTTPS، و مقادیر معتبر `MAIL_*` را پیکربندی کنید. ایمیل مدیر اولیه از `APP_ADMIN_EMAIL` می‌آید و ایمیل کارکنان در صفحه حساب‌ها مدیریت می‌شود. SMTP نامعتبر/خاموش یعنی لینک قابل‌تحویل نیست.
-- در پروفایل production بازیابی رمز نیز به‌طور پیش‌فرض غیرفعال است؛ پس از آماده‌سازی SMTP و URL عمومی، آن را آگاهانه فعال کنید.
+- `POST /api/auth/forgot-password` با `{ "email": "..." }` پاسخ عمومی می‌دهد.
+- `POST /api/auth/reset-password` با `{ "token": "...", "password": "..." }` رمز را تغییر می‌دهد (حداقل طول طبق DTO).
+- در پیاده‌سازی فعلی:
+  - بررسی پیکربندی SMTP/URL قبل از lookup انجام می‌شود تا خطای پیکربندی برای ایمیل موجود/ناموجود پاسخ متفاوت ایجاد نکند.
+  - در خطای ارسال SMTP، پاسخ عمومی برگردانده می‌شود تا oracle وضعیت حساب ایجاد نشود.
+  - توکن جدید قبل از ارسال SMTP در دیتابیس commit می‌شود تا لینک ارسال‌شده به‌خاطر rollback بعد از ارسال نامعتبر نشود؛ در صورت شکست ارسال، توکن تحویل‌نشده حذف می‌شود و توکن‌های قبلیِ هنوز معتبر حفظ می‌شوند.
+  - توکن یک‌بارمصرف است، hash آن ذخیره می‌شود، انقضا دارد (۲۰ دقیقه) و redeem با lock انجام می‌شود.
+- ریسک باقی‌مانده: ارسال SMTP و commit دیتابیس اتمیک نیستند (outbox واقعی نداریم)، تایمینگ پاسخ می‌تواند متفاوت باشد، و تحویل واقعی ایمیل خارج از کنترل API است. مانیتورینگ SMTP و آزمون staging ضروری است.
 
-## API و اتصال فرانت‌اند
+## API و قراردادهای کلیدی
 
-مرجع دقیق مسیرها، schema و مدل‌های درخواست/پاسخ در Swagger UI و `/v3/api-docs` قرار دارد. گروه‌های اصلی:
+مرجع دقیق schema در Swagger/OpenAPI است. نکات مهم قرارداد فعلی:
 
-| گروه | کاربرد |
-| --- | --- |
-| `/api/auth/**` | ورود، ثبت‌نام عضو (طبق تنظیم)، بازیابی/تغییر رمز |
-| `/api/public/**` | کاتالوگ فقط‌خواندنی برای بازدیدکننده |
-| `/api/book/**`, `/api/person/**` | مدیریت کتاب و اعضا توسط کارکنان |
-| `/api/loan/**`, `/api/reservation/**` | گردش امانت و رزرو |
-| `/api/dashboard/**` | آمار داشبورد |
-| `/api/staff-accounts/**` | مدیریت نقش و حساب کارکنان با دسترسی مدیر |
-| `/api/member-account/**` | داده حساب عضو احراز هویت‌شده |
-| `/api/phone-scanner/**` | دریافت اسکن برای یک pairing کوتاه‌مدت |
-| `/api/**` فایل‌ها و پیام‌ها | پیوست و گفت‌وگو، محدود به طرف‌های مجاز |
+| گروه | مسیر | نکته |
+| --- | --- | --- |
+| Auth | `/api/auth/login`, `/register`, `/forgot-password`, `/reset-password` | ثبت‌نام/بازیابی در production پیش‌فرض خاموش |
+| Public catalog | `/api/public/books`, `/api/public/books/{id}`, `/api/public/books/{id}/cover`, `/api/public/categories` | فقط‌خواندنی؛ `sort=relevance` برای جست‌وجوی متنی پشتیبانی می‌شود |
+| Books/staff | `/api/book/**` | CRUD کارکنان، کاور، فیلتر و sort امن (فقط فیلدهای مجاز) |
+| Members/loans/reservations | `/api/person/**`, `/api/loan/**`, `/api/reservations/**` | گردش امانت و رزرو کارکنان |
+| Member account | `/api/account/**` | پروفایل/امانت/رزرو عضو احراز هویت‌شده |
+| Dashboard/import | `/api/dashboard/**`, `/api/excel-import/**` | preview/import کتاب و اعضا |
+| Devices/scanner | `/api/admin/input-devices/**`, `/api/device-inputs/{id}/heartbeat`, `/api/book/scanner-sessions/**`, `/api/phone-scanner/sessions/{id}/scans` | دستگاه/heartbeat و جلسهٔ موقت اسکن |
 
-قرارداد و مدل‌ها را از OpenAPI دریافت کنید؛ query pagination سقف اندازه صفحه دارد. CORS REST و origin مجاز WebSocket جداگانه از `CORS_ALLOWED_ORIGINS` و `WS_ALLOWED_ORIGINS` تنظیم می‌شوند. در توسعه، frontend dev server از proxy استفاده می‌کند؛ در production reverse proxy باید هم مسیرهای `/api` و هم upgrade اتصال `/ws-chat` را به سرور بفرستد.
+### قراردادهای مورد استفادهٔ فرانت
+
+- **Catalog:** لیست عمومی صفحه‌بندی‌شده با `q`, `subject`, `sort` (`id,desc` یا `relevance`)، جزئیات کتاب عمومی و کاور جداگانه.
+- **Pagination/Sort:** اندازه صفحه محدود می‌شود (`PageableFactory`, `spring.data.web.pageable.max-page-size=100`). sort نامعتبر با 400 رد می‌شود.
+- **Errors:** پاسخ خطا JSON (`ApiResponse.error(...)`) است؛ 401/403/404/409/400/429/503 بر اساس نوع خطا برگردانده می‌شود.
+- **Dates:** API تاریخ‌ها را به‌صورت ISO (`yyyy-MM-dd` / ISO datetime) می‌گیرد/برمی‌گرداند (Gregorian). تبدیل Jalali/نمایش فارسی مسئولیت فرانت است.
+- **Roles:** مسیرهای ادمین/کتابدار/عضو در `SecurityConfig` تفکیک شده‌اند.
 
 ## اسکن کتاب و جفت‌سازی موبایل
 
-اطلاعات کتاب با ISBN یا عنوان/نویسنده از Open Library و Google Books جست‌وجو می‌شود. نتایج ادغام‌شده و best-effort هستند، جامعیت جهانی ندارند و برای کتاب‌های ایرانی ممکن است کامل نباشند؛ رابط ورود دستی دارد. کلید Google Books اختیاری است.
+- `POST /api/book/scanner-sessions` (کارمند احراز هویت‌شده): ساخت جلسهٔ کوتاه‌مدت.
+- `GET /api/book/scanner-sessions/{id}/scans?afterSequence=...` (مالک جلسه): دریافت اسکن‌های جدید.
+- `DELETE /api/book/scanner-sessions/{id}` (مالک جلسه): بستن جلسه.
+- `POST /api/phone-scanner/sessions/{id}/scans` (public + pairing token): ارسال بارکد ISBN از گوشی.
 
-| متد | مسیر | توضیح |
-| --- | --- | --- |
-| `POST` | `/api/book/scanner-sessions` | ساخت جلسه جفت‌سازی با مجوز کارکنان |
-| `GET` | `/api/book/scanner-sessions/{id}/scans?afterSequence=0` | دریافت اسکن‌های جدید برای فرم دسکتاپ |
-| `DELETE` | `/api/book/scanner-sessions/{id}` | بستن جلسه |
-| `POST` | `/api/phone-scanner/sessions/{id}/scans` | ارسال ISBN از گوشی با توکن همان جفت‌سازی |
-
-گوشی برای این endpoint به JWT کارکنان نیاز ندارد؛ توکن تصادفی و پرآنتروپی فقط مجوز ارسال به همان جلسه است. جلسه پس از ۱۰ دقیقه منقضی می‌شود، صف اسکن محدود و خواندن تکراری سریع حذف می‌شود و با restart سرویس از بین می‌رود. لینک/QR pairing را log یا عمومی نکنید. camera API مرورگر به HTTPS و اجازه دوربین نیاز دارد. بارکدخوانی که به‌صورت صفحه‌کلید HID عمل می‌کند مستقیماً در کادر ورودی می‌نویسد؛ پروتکل اختصاصی دستگاه نیازمند integration جداگانه است.
+نکات امنیت/قرارداد:
+- اسکنر گوشی برای ارسال اسکن به JWT کارکنان نیاز ندارد؛ اما pairing token تصادفی و کوتاه‌مدت لازم است.
+- اگر دستگاه ثبت‌شده استفاده می‌شود، `deviceId` و `deviceToken` باید با هم ارسال شوند و اعتبارسنجی می‌شوند.
+- `submissionId` اختیاری (UUIDv4) برای idempotency در همان جلسه پشتیبانی می‌شود. تکرار همان `submissionId` با همان ISBN همان acknowledgement را برمی‌گرداند؛ استفادهٔ همان `submissionId` برای ISBN متفاوت `409` می‌دهد.
+- شناسه‌ها و صف اسکن در حافظهٔ همان فرایند هستند؛ بعد از restart/expiry/close یا در استقرار چندنمونه‌ای تضمین exactly-once/durable وجود ندارد. برای multi-replica به shared store/idempotency persistence نیاز است.
+- فرانت فعلی flag `scannerIdempotency` را پیش‌فرض خاموش نگه داشته است. بعد از deploy واقعی بک‌اند سازگار و تست یکپارچه، می‌توان آن را فعال کرد.
 
 ## فایل‌ها، پشتیبان‌گیری و نگهداری
 
-- مسیر `UPLOAD_DIR` را روی فضای پایدار و فقط در دسترس سرویس قرار دهید. پوشه را از وب‌سرور عمومی سرو نکنید؛ download باید از API احراز‌شده عبور کند.
-- برای حفظ سامانه، از **دیتابیس MySQL و پوشه فایل‌های پیوست** با برنامه منظم نسخه پشتیبان رمزگذاری‌شده بگیرید و بازیابی را نیز دوره‌ای امتحان کنید. خروجی H2 حافظه‌ای پشتیبان production نیست.
-- کتاب و عضو با غیرفعال‌سازی soft-delete از فهرست فعال پنهان می‌شوند و سابقه گردش باقی می‌ماند. فایل پیوست هنگام درخواست حذف یا پاک‌سازی فایل موقت ممکن است واقعاً از دیسک حذف شود؛ نگهداری فایل با soft-delete کتاب/عضو یکی نیست.
-- صفحه مدیریت فرانت‌اند برای کتاب و عضو فایل Excel با پسوند `.xlsx` و الگوهای نمونه همراه دارد؛ ستون‌های موردنیاز و قواعد ورود را از همان فایل نمونه و ماژول import بررسی کنید. قابلیت خروجی جامع گزارش‌ها در حال حاضر بخشی از سامانه نیست.
-- jobهای زمان‌بندی‌شده رزرو منقضی، امانت دیرکرد و فایل‌های ناقص/قدیمی را طبق زمان‌بندی و تنظیمات پاکسازی مدیریت می‌کنند. `CLEANUP_DELETE_FILES_OLDER_THAN_DAYS` را با نیاز نگهداری فایل هماهنگ کنید.
+- `UPLOAD_DIR` را روی مسیر پایدار، محدود و خارج از دسترس وب‌سرور عمومی قرار دهید.
+- برای backup واقعی باید هم دیتابیس MySQL و هم پوشهٔ فایل‌های پیوست را نسخه‌پشتیبان گرفت و restore را تمرین کرد.
+- حذف کتاب/عضو soft-delete است؛ سابقهٔ گردش حفظ می‌شود. حذف فایل پیوست رفتار جداگانه دارد.
+- import/export Excel شامل preview و import است؛ خطاهای ردیفی/محدودیت اندازه و ردیف باید در UI/API بررسی شوند. خروجی گزارش جامع محصول هنوز کامل نیست.
 
-## توسعه و آزمون
+## توسعه، CI و آزمون
 
 ```bash
-./mvnw test                 # آزمون‌های واحد و یکپارچه با پروفایل test و H2
-./mvnw -B clean verify      # چرخه کامل Maven و گزارش آزمون
+./mvnw test                 # آزمون‌ها (پروفایل test، H2، Flyway)
+./mvnw -B clean verify      # build + tests + verification
 ```
 
-CI روی JDK 21 `clean verify` و اسکن آسیب‌پذیری dependency را اجرا می‌کند؛ dependency-check در workflow فعلی `continue-on-error` دارد، پس نتیجه آن به‌تنهایی gate شکست build نیست. آزمون‌ها روی H2 واقعی برنامه با migrationهای Flyway اجرا می‌شوند. برای آزمون دستی، محیط dev را روشن کنید و Swagger UI یا رابط Angular را به آن متصل کنید. اجرای MySQL محلی برای آزمون نیاز به سرویس MySQL جداگانه دارد.
-
-### تغییر schema
-
-1. Entity/DTO/سرویس و migration متناظر را اضافه/به‌روزرسانی کنید.
-2. migration را برای هر دو dialect پشتیبانی‌شده (H2 و MySQL) هماهنگ نگه دارید.
-3. `./mvnw clean verify` را اجرا کنید و گزارش migration را بررسی کنید.
-4. migrationی که در محیطی اعمال شده را اصلاح نکنید؛ migration بعدی بسازید.
+نکات:
+- CI در GitHub Actions با JDK 21 اجرا می‌شود.
+- dependency-check در workflow اجرا می‌شود اما با `continue-on-error`؛ گزارش نیازمند بررسی انسانی/فرآیند جداست.
+- این تغییرات در این محیط بدون JDK/Maven محلی اجرا نشده‌اند (ابزار Java/Maven در محیط در دسترس نبود)؛ بنابراین نتیجهٔ تست/کامپایل باید در CI یا محیط دارای JDK 21 تأیید شود.
 
 ## امنیت و نکات عملیاتی
 
-- TLS/HTTPS را جلوی برنامه فعال کنید، کلید JWT یکتا و قوی و گذرواژه مدیر قوی انتخاب کنید و دسترسی DB را به کمترین سطح لازم محدود کنید.
-- H2 Console، SQL debug و secretهای توسعه برای محیط واقعی مناسب نیستند. پورت DB و upload را به اینترنت باز نکنید.
-- CORS را به دامنه واقعی رابط محدود کنید. توکن، رمز، SMTP credential و pairing URL را log نکنید.
-- اگر `APP_LICENSE_ENABLED` خاموش باشد، بررسی اختیاری license اجرا نمی‌شود؛ آن را فقط در صورت نیاز عملیاتی روشن کنید و `APP_LICENSE_KEY` را امن نگه دارید.
-- خطاهای ورودی/مجوز را بررسی کنید و برای ارتقای schema یا تنظیمات production، ابتدا backup و محیط staging داشته باشید.
+- HTTPS، secret قوی JWT، رمز مدیر قوی، CORS محدود، و SMTP امن را اجباری کنید.
+- H2 console، SQL debug، و secret توسعه را در production استفاده نکنید.
+- نرخ‌محدودسازی احراز هویت/دستگاه در حافظهٔ فرایند و مبتنی بر `remoteAddr` است؛ پشت proxy/NAT/چند replica باید Trust Proxy و محدودسازی لبه (gateway/WAF/CDN) هم پیکربندی شود.
+- ثبت‌نام عمومی در وضعیت فعلی فقط یک endpoint ساده است (بدون OTP/CAPTCHA/تأیید مالکیت ایمیل). قبل از فعال‌سازی عمومی باید این ریسک‌ها حل شوند.
+- Swagger/H2 را در production عمومی نگذارید مگر با سیاست دسترسی مشخص.
+
+## محدودیت‌ها و کارهای باقی‌مانده
+
+- مدل دامنه هنوز نسخهٔ قدیمی title-level است (نه Work/Edition/Item کامل مطابق spec تحول).
+- hold queue واقعی، fines/payments کامل، گزارش‌های پیشرفته، چندمستاجری، مجوزدهی SaaS/on-prem کامل، SSO/SIS، MARC/Z39.50/SIP2/RFID و بخش بزرگی از فازهای 2-5 spec پیاده نشده‌اند.
+- OTP/CAPTCHA/تأیید ایمیل/جریان تأیید عضویت برای ثبت‌نام عمومی پیاده نشده است.
+- exactly-once اسکنر بین restart/replica تضمین نمی‌شود.
+- تست MySQL واقعی، SMTP واقعی، استقرار Render، و ماتریس کامل قرارداد فرانت/بک‌اند در این مرحله اجرا نشده‌اند.
 
 ## رفع اشکال
 
 | نشانه | بررسی |
 | --- | --- |
-| برنامه روی پورت بالا نمی‌آید | اشغال‌بودن `8079` را بررسی و `SERVER_PORT` را عوض کنید؛ لاگ startup و پیکربندی محیط را ببینید. |
-| خطای اتصال دیتابیس در production | فعال بودن پروفایل، دسترسی شبکه DB، `DB_URL` و credentialها را بررسی کنید؛ production به H2 برنمی‌گردد. |
-| خطای Flyway یا validate | اولین migration ناموفق و اختلاف dialect/schema را پیدا کنید؛ migration اجراشده را ویرایش نکنید. |
-| 401 | JWT غایب/منقضی/نامعتبر است؛ دوباره login کنید. |
-| 403 | نقش لازم یا مالکیت همان پیام/پیوست را ندارید؛ شناسه شیء مجوز را دور نمی‌زند. |
-| ایمیل reset ارسال نمی‌شود | وضعیت `PASSWORD_RESET_ENABLED`، `PUBLIC_APP_URL`، SMTP/STARTTLS، آدرس فرستنده و لاگ ارسال را بررسی کنید. |
-| گوشی اسکن را نمی‌فرستد | اعتبار ۱۰ دقیقه‌ای pairing، دسترسی گوشی به نشانی شبکه، HTTPS، مجوز دوربین و صف جلسه را بررسی کنید. |
-| جست‌وجوی کتاب خالی است | شبکه و دسترسی providerها را بررسی کنید؛ منبع بیرونی کامل نیست و ورود دستی قابل استفاده است. |
+| برنامه بالا نمی‌آید | پورت `8079`، پروفایل، متغیرهای محیطی و لاگ startup |
+| خطای DB در production | `DB_URL/USERNAME/PASSWORD`، دسترسی شبکه، dialect |
+| خطای Flyway/validate | migration ناموفق یا drift schema؛ migration اجراشده را دستکاری نکنید |
+| 401 | token غایب/منقضی/نامعتبر یا authVersion قدیمی؛ دوباره login |
+| 403 | نقش/مالکیت کافی نیست |
+| ایمیل reset ارسال نمی‌شود | `PASSWORD_RESET_ENABLED`، `PUBLIC_APP_URL`، SMTP، لاگ و مشاهدهٔ side effect |
+| اسکن گوشی نمی‌رسد | انقضای جلسه، QR/session/token، HTTPS، دسترسی شبکه، device token |
+| جست‌وجوی metadata خالی | محدودیت providerهای بیرونی؛ ورود دستی |
 
 ## پشته فنی
 
