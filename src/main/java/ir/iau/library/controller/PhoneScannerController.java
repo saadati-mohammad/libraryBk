@@ -30,6 +30,6 @@ public class PhoneScannerController {
                     org.springframework.http.HttpStatus.BAD_REQUEST, "Device id and token must be supplied together");
         }
         if (request.deviceId() != null) devices.authenticatePhoneScanner(request.deviceId(), request.deviceToken());
-        return sessions.submit(id, request.pairingToken(), request.barcode(), request.deviceId());
+        return sessions.submit(id, request.pairingToken(), request.barcode(), request.deviceId(), request.submissionId());
     }
 }
