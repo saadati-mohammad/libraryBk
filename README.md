@@ -27,6 +27,8 @@ API و منطق سمت سرور برای [رابط وب LibraryUI](https://githu
 
 ## وضعیت واقعی و نکات مهم
 
+> فهرست کامل کارهای خراب، ناقص و انجام‌نشده بک‌اند (۹ دسامبر ۲۰۲۶) در [`docs/UNFINISHED_WORK_CHECKLIST.md`](docs/UNFINISHED_WORK_CHECKLIST.md) است. توجه: از PR #9 به بعد CI روی `master` قرمز است و کد کامپایل نمی‌شود (ردیف ۱ چک‌لیست).
+
 - **CI:** workflow فعلی `./mvnw -B clean verify` را با Java 21 اجرا می‌کند. آخرین mergeهای `master` در GitHub Actions سبز بوده‌اند؛ اما اسکن OWASP dependency-check با `continue-on-error: true` اجرا می‌شود، بنابراین سبز بودن CI به‌تنهایی به معنی «بدون آسیب‌پذیری وابستگی» نیست.
 - **Deploy:** merge به `master` به معنی deploy خودکار/فعال روی Render نیست. وضعیت واقعی Render (env، DB، SMTP، نسخه مستقر) باید جداگانه بررسی شود.
 - **قرارداد فرانت:** flag مربوط به `scannerIdempotency` در فرانت تا deploy واقعی بک‌اند سازگار و تست integration روشن نشود باید `false` بماند.

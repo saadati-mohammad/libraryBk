@@ -1,5 +1,7 @@
 # Backend status / handoff note (2026-12-09)
 
+> چک‌لیست کامل کارهای باقی‌مانده: [`UNFINISHED_WORK_CHECKLIST.md`](UNFINISHED_WORK_CHECKLIST.md)
+
 This note records what was actually changed in the backend working branch during this session, what was only reviewed, and what remains. It is not proof of production deployment or full product completion.
 
 ## Scope of this pass
