@@ -84,7 +84,20 @@ public class BookService {
                 .toList();
     }
 
+    /** Backward-compatible create without an explicit Work link. */
     public Book createBook(Book book, MultipartFile bookCoverFile) throws IOException {
+        return createBook(book, bookCoverFile, null);
+    }
+
+    /**
+     * Creates a book (an Edition in the Work/Edition/Item model) and attaches it to a Work.
+     *
+     * <p>When {@code workId} is null the transient {@code workId} hint on the payload is used;
+     * if that is also null a Work is created from the book metadata, mirroring
+     * {@link #updateBook(Long, Book, MultipartFile, Long, boolean)} so every new record is
+     * reachable from the Work model instead of leaving orphan editions.
+     */
+    public Book createBook(Book book, MultipartFile bookCoverFile, Long workId) throws IOException {
         // Never trust a client-supplied identity on create: a set id turns save() into
         // a merge that can overwrite an existing row (mass assignment). The id and the
         // back-reference collection are always server-controlled.
@@ -101,6 +114,14 @@ public class BookService {
         }
         if (bookCoverFile != null && !bookCoverFile.isEmpty()) {
             book.setBookCoverFile(bookCoverFile.getBytes());
+        }
+        Long resolvedWorkId = workId != null ? workId : book.getWorkId();
+        if (resolvedWorkId != null) {
+            attachWork(book, resolvedWorkId, false);
+        } else if (book.getWork() == null) {
+            // Every edition belongs to a work: create one from the metadata when the caller
+            // did not pick an existing work, matching the update path.
+            attachWork(book, null, true);
         }
         return bookRepository.save(book);
     }
