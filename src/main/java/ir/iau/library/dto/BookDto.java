@@ -47,4 +47,8 @@ public class BookDto {
      * lets the UI request the image only for the rows that actually have one.
      */
     private Boolean hasCover;
+
+    /** Optional Work (intellectual work) link for Work/Edition/Item model. */
+    private Long workId;
+    private String workTitle;
 }

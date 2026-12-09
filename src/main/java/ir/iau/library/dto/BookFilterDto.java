@@ -39,6 +39,7 @@ public class BookFilterDto {
     private String rowNumbers;
     private String columnNumber;
     private String positionNote;
+    private Long workId;
 
     // اگر نیاز بود می‌توان آن را هم اضافه کرد.
 }

@@ -180,6 +180,14 @@ public class BookLoanService {
 
     public BookLoanDto convertToDto(BookLoan loan) {
         BookItem item = loan.getBookItem();
+        Long workId = null;
+        String workTitle = null;
+        try {
+            if (loan.getBook() != null && loan.getBook().getWork() != null) {
+                workId = loan.getBook().getWork().getId();
+                workTitle = loan.getBook().getWork().getTitle();
+            }
+        } catch (Exception ignored) { /* defensive */ }
         return BookLoanDto.builder()
                 .id(loan.getId())
                 .loanDate(loan.getLoanDate())
@@ -196,6 +204,8 @@ public class BookLoanService {
                 .lastRenewedAt(loan.getLastRenewedAt())
                 .bookItemId(item == null ? null : item.getId())
                 .bookItemBarcode(item == null ? null : item.getBarcode())
+                .workId(workId)
+                .workTitle(workTitle)
                 .build();
     }
 

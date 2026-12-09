@@ -86,6 +86,9 @@ public class BookSpecification {
             if (StringUtils.hasText(criteria.getPositionNote())) {
                 predicates.add(cb.like(cb.lower(root.get("positionNote")), "%" + criteria.getPositionNote().toLowerCase() + "%"));
             }
+            if (criteria.getWorkId() != null) {
+                predicates.add(cb.equal(root.get("work").get("id"), criteria.getWorkId()));
+            }
 
             return cb.and(predicates.toArray(new Predicate[0]));
         };

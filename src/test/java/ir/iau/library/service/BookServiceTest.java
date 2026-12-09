@@ -4,6 +4,7 @@ import ir.iau.library.entity.Book;
 import ir.iau.library.entity.BookLoan;
 import ir.iau.library.entity.LoanStatus;
 import ir.iau.library.repository.BookRepository;
+import ir.iau.library.repository.WorkRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,6 +29,9 @@ class BookServiceTest {
 
     @Mock
     private BookRepository bookRepository;
+
+    @Mock
+    private WorkRepository workRepository;
 
     @InjectMocks
     private BookService bookService;

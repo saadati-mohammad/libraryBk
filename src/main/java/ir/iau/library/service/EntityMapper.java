@@ -47,6 +47,8 @@ public class EntityMapper {
                 // Only the flag crosses the API boundary; the bytes are served by
                 // GET /api/book/{id}/cover so a list response never carries image payloads.
                 .hasCover(hasBytes(book.getBookCoverFile()))
+                .workId(resolveWorkId(book))
+                .workTitle(resolveWorkTitle(book))
                 .build();
     }
 
@@ -76,6 +78,16 @@ public class EntityMapper {
 
     private static boolean hasBytes(byte[] image) {
         return image != null && image.length > 0;
+    }
+
+    private static Long resolveWorkId(Book book) {
+        try { return book.getWork() == null ? null : book.getWork().getId(); }
+        catch (Exception ignored) { return null; }
+    }
+
+    private static String resolveWorkTitle(Book book) {
+        try { return book.getWork() == null ? null : book.getWork().getTitle(); }
+        catch (Exception ignored) { return null; }
     }
 
     public Page<PersonDto> toPersonDtoPage(Page<Person> page) {

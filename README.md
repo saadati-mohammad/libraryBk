@@ -196,12 +196,13 @@ curl -X POST http://localhost:8079/api/auth/login \\
 | --- | --- | --- |
 | Auth | `/api/auth/login`, `/register`, `/forgot-password`, `/reset-password` | ثبت‌نام/بازیابی در production پیش‌فرض خاموش |
 | Public catalog | `/api/public/books`, `/api/public/books/{id}`, `/api/public/books/{id}/cover`, `/api/public/categories` | فقط‌خواندنی؛ `sort=relevance` برای جست‌وجوی متنی پشتیبانی می‌شود |
-| Books/staff | `/api/book/**` | CRUD کارکنان، کاور، فیلتر و sort امن (فقط فیلدهای مجاز) |
+| Books/editions (staff) | `/api/book/**` (alias: `/api/editions/**`) | CRUD manifestation/edition، کاور، فیلتر و sort امن (فقط فیلدهای مجاز). فیلدهای additive: `workId`, `workTitle` در DTO؛ پارامتر اختیاری `workId` برای لینک به Work. |
+| Works (staff) | `/api/works/**` | مدل Work/Edition/Item: CRUD اثر فکری + `/api/works/{id}/editions` + `/api/works/{id}/items`. |
 | Members/loans/reservations | `/api/person/**`, `/api/loan/**`, `/api/reservations/**` | گردش امانت و رزرو کارکنان |
 | Member account | `/api/account/**` | پروفایل/امانت/رزرو عضو احراز هویت‌شده |
 | Dashboard/import | `/api/dashboard/**`, `/api/excel-import/**` | preview/import کتاب و اعضا |
 | Devices/scanner | `/api/admin/input-devices/**`, `/api/device-inputs/{id}/heartbeat`, `/api/book/scanner-sessions/**`, `/api/phone-scanner/sessions/{id}/scans` | دستگاه/heartbeat و جلسهٔ موقت اسکن |
-| Renew/fines/plans/items/reports | `/api/loan/{id}/renew`, `/api/fines/**`, `/api/admin/membership-plans/**`, `/api/book-items/**`, `/api/reports/summary` | پایهٔ additive برای تمدید، جریمه/پرداخت، پلن عضویت، نسخهٔ فیزیکی، گزارش خلاصه |
+| Renew/fines/plans/items/reports | `/api/loan/{id}/renew`, `/api/fines/**`, `/api/admin/membership-plans/**`, `/api/book-items/**` (alias: `/api/items/**`), `/api/reports/summary` | تمدید، جریمه/پرداخت، پلن عضویت، نسخهٔ فیزیکی (Item)، گزارش خلاصه |
 | Notifications/settings/audit/RBAC | `/api/notifications/**`, `/api/admin/settings/**`, `/api/admin/audit-events/**`, `/api/admin/role-permissions/**`, `/api/search` | اعلان کاربر، تنظیمات کلید/مقدار، لاگ audit، نگاشت permission، جست‌وجوی ساده کارکنان |
 
 ### قراردادهای مورد استفادهٔ فرانت
@@ -260,9 +261,11 @@ curl -X POST http://localhost:8079/api/auth/login \\
 ### پیاده‌شده/پایه (در کد)
 - Auth/JWT، نقش‌های پایه، reset password hardening، throttling عمومی auth، قراردادهای اصلی کاتالوگ/loan/reservation.
 - پایه additive برای تمدید امانت، fines/payments، membership plan، book item، notification، app setting، audit event، role-permission store، گزارش خلاصه و سرچ ساده.
+- **Work/Edition/Item (item 1):** مدل سه‌سطحی `Work` (اثر فکری) -> `Book` (Edition/Manifestation؛ جدول `books` برای سازگاری نگه داشته شده) -> `BookItem` (نسخهٔ فیزیکی/Item) پیاده‌سازی شده؛ migrationهای H2/MySQL افزوده، backfill قطعی (یک Work به‌ازای هر Book/Edition بدون work_id، بدون حدس/fuzzy merge)، APIهای `/api/works` + aliasهای `/api/editions` و `/api/items`، لینک work در create/update/import کتاب، و DTOهای additive (`workId/workTitle`) برای Book/BookLoan/BookItem/PublicBook/MemberReservation.
+- **Loan/Copy linkage (item 2):** لینک اختیاری امانت به `BookItem` (id/barcode) بدون حدس تخصیص تاریخی؛ loanهای قدیمی `book_item_id = NULL` می‌مانند؛ reconcile قطعی `BK-<bookId>-<n>`.
 
 ### هنوز کامل نشده (باید ادامه یابد)
-- **Domain/Migration:** تبدیل کامل به Work/Edition/Item با مهاجرت امن داده تاریخی و تخصیص قطعی loan/copy.
+- **Domain/Catalog تکمیلی (بعد از item 1):** موجودیت‌های Contributor/Subject hierarchy/Publisher/Series/Branch/Location، MARC/authority control، ادغام/حذف تکراری Work، و کامل‌سازی UI فرانت برای Work/Edition/Item.
 - **Circulation کامل:** hold queue واقعی (صف/انتساب خودکار/hold shelf/انقضا/اعلان)، renewal policy مبتنی بر plan، overdue/fine policy کامل، رسید.
 - **RBAC کامل:** permission enforcement سراسری، نقش سفارشی، scope شعبه/tenant، UI/قرارداد مدیریت.
 - **Multi-tenant/Commercial:** ایزولاسیون tenant در همه جدول‌ها، branding/license/billing/plan limits واقعی.

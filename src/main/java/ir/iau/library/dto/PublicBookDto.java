@@ -19,12 +19,23 @@ public record PublicBookDto(
         String language,
         String edition,
         Integer copyCount,
-        boolean hasCover) {
+        boolean hasCover,
+        Long workId,
+        String workTitle) {
 
     public static PublicBookDto from(Book book) {
+        Long workId = null;
+        String workTitle = null;
+        try {
+            if (book.getWork() != null) {
+                workId = book.getWork().getId();
+                workTitle = book.getWork().getTitle();
+            }
+        } catch (Exception ignored) { /* lazy proxy outside tx */ }
         return new PublicBookDto(book.getId(), book.getTitle(), book.getAuthor(), book.getPublisher(),
                 book.getIsbn13(), book.getSummary(), book.getDescription(), book.getSubject(),
                 book.getPublicationDate(), book.getPageCount(), book.getLanguage(), book.getEdition(),
-                book.getCopyCount(), book.getBookCoverFile() != null && book.getBookCoverFile().length > 0);
+                book.getCopyCount(), book.getBookCoverFile() != null && book.getBookCoverFile().length > 0,
+                workId, workTitle);
     }
 }

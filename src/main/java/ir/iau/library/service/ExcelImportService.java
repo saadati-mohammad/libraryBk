@@ -7,8 +7,10 @@ import ir.iau.library.dto.PersonFilterDto;
 import ir.iau.library.dto.PersonImportResult;
 import ir.iau.library.entity.Book;
 import ir.iau.library.entity.Person;
+import ir.iau.library.entity.Work;
 import ir.iau.library.repository.BookRepository;
 import ir.iau.library.repository.PersonRepository;
+import ir.iau.library.repository.WorkRepository;
 import jakarta.transaction.Transactional;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -28,6 +31,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -39,6 +43,8 @@ public class ExcelImportService {
     private final long maxImportFileBytes;
     private final int maxImportRows;
     private final Validator validator;
+    @Autowired(required = false)
+    private WorkRepository workRepository;
 
     @Autowired
     public ExcelImportService(BookRepository bookRepository, PersonRepository personRepository,
@@ -215,6 +221,7 @@ public class ExcelImportService {
 
         // Save non-duplicates in one batch. Existing records are never overwritten.
         if (persist && !booksToSave.isEmpty()) {
+            attachWorksForImport(booksToSave);
             bookRepository.saveAll(booksToSave);
         }
 
@@ -223,6 +230,38 @@ public class ExcelImportService {
     }
 
     private record ImportBookRow(int spreadsheetRow, Book book) { }
+
+    /**
+     * Work/Edition/Item migration: imported editions must also be linked to a Work.
+     * Deterministic default: one Work per imported edition (no fuzzy merge).
+     */
+    private void attachWorksForImport(List<Book> books) {
+        if (workRepository == null || books == null || books.isEmpty()) return;
+        Instant now = Instant.now();
+        List<Work> works = new ArrayList<>(books.size());
+        for (Book book : books) {
+            if (book.getWork() != null) continue;
+            String title = book.getTitle() == null ? "Untitled work" : book.getTitle().trim();
+            if (title.isEmpty()) title = "Untitled work";
+            works.add(Work.builder()
+                    .title(title)
+                    .normalizedTitle(title.toLowerCase(Locale.ROOT).replaceAll("\\s+", " "))
+                    .description(book.getDescription())
+                    .subject(book.getSubject())
+                    .createdAt(now)
+                    .updatedAt(now)
+                    .build());
+        }
+        if (works.isEmpty()) return;
+        List<Work> saved = workRepository.saveAll(works);
+        int wi = 0;
+        for (Book book : books) {
+            if (book.getWork() != null) continue;
+            if (wi < saved.size()) {
+                book.setWork(saved.get(wi++));
+            }
+        }
+    }
 
     private List<Set<String>> chunks(Set<String> values, int size) {
         List<Set<String>> result = new ArrayList<>();
