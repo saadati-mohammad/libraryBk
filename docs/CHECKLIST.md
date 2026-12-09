@@ -1,1539 +1,374 @@
-# Product transformation master checklist
-
-Canonical scope: `LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md`; this inventory covers all requirements in §1, §3–§9, §13–§15.
-
-Status legend: `[ ]` todo · `[~]` in progress · `[x]` implemented but not verified · `[v]` verified · `[!]` blocked with reason. Every task records a source section, acceptance criterion and dependency.
-
-Tracked task records: **252**. Every record has a unique ID, source, acceptance criteria, dependencies, and status. Compound roadmap items are being decomposed under `P0-DOC-005`; they stay open until their child outcomes are explicit and verified.
-
-
-## Source coverage map
-
-The checklist covers every requested scope in the supplied spec. Section 1 findings are identified by their finding code and mapped as follows: `P` → §1.1, `R` → §1.2, `L` → §1.3, `A` → §1.4, `B` → §1.5, `M` → §1.6, `LN` → §1.7, `RS` → §1.8, `S` → §1.9, `D` → §1.10, and cross-cutting findings → §1.11. Remaining scope is recorded by the source section on each task.
-
-| Spec scope | Checklist coverage |
-|---|---|
-| §1.1–§1.11 | Finding-code records plus cross-cutting records |
-| §3.1–§3.3 | 33 source records |
-| §4.1–§4.5 | 19 source records |
-| §5.1–§5.2 | 10 source records |
-| §6.1–§6.11 | 36 source records |
-| §7 | 12 source records |
-| §8 | 9 source records |
-| §9 | 23 source records |
-| §13 | 12 source records |
-| §14 | 15 source records |
-| §15 | 9 source records |
-
-## P1-UX-001 — P1 | Home: "Recently added" shows "در حال دریافت فهرست کتاب‌ها…" and never resolves; Catalog shows "0 عنوان" + endless loading; Categories shows endless "در حال دریافت موضوع‌ها…". No error/empty/retry states. | Implement proper **skeleton → data / empty / error+retry** states on every async view. Never show infinite loading.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, P1 | Home: "Recently added" shows "در حال دریافت فهرست کتاب‌ها…" and never resolves; Catalog shows "0 عنوان" + endless loading; Categories shows endless "در حال دریافت موضوع‌ها…". No error/empty/retry states. | Implement proper **skeleton → data / empty / error+retry** states on every async view. Never show infinite loading.
-- Dependencies: none
-- Status: [ ]
-
-## P1-UX-002 — P2 | Home copy/design is generic; hero is nice but content below is empty ("subjects appear after books are registered"); weak trust/value signals; a odd line "فهرست زندهٔ کتابخانه، بدون عنوان ساختگی". | Redesign landing as a real **OPAC home** (Section 5). Remove awkward copy. Use tenant branding (name, logo, colors).
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, P2 | Home copy/design is generic; hero is nice but content below is empty ("subjects appear after books are registered"); weak trust/value signals; a odd line "فهرست زندهٔ کتابخانه، بدون عنوان ساختگی". | Redesign landing as a real **OPAC home** (Section 5). Remove awkward copy. Use tenant branding (name, logo, colors).
-- Dependencies: P1-UX-001
-- Status: [ ]
-
-## P1-UX-003 — P3 | Browser tab shows the **default Angular favicon**; tab titles inconsistent ("کتابخانه | کشف کتاب‌های تازه", "موضوع‌های کتاب | کتابخانه", "کتابخانه آنلاین | جست‌وجو، رزرو و بیگیری"). | Per-tenant favicon/app icons, consistent title pattern `Page — Library Name`, correct `<meta>`/Open Graph, `lang="fa" dir="rtl"`.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, P3 | Browser tab shows the **default Angular favicon**; tab titles inconsistent ("کتابخانه | کشف کتاب‌های تازه", "موضوع‌های کتاب | کتابخانه", "کتابخانه آنلاین | جست‌وجو، رزرو و بیگیری"). | Per-tenant favicon/app icons, consistent title pattern `Page — Library Name`, correct `<meta>`/Open Graph, `lang="fa" dir="rtl"`.
-- Dependencies: P1-UX-002
-- Status: [ ]
-
-## P1-FE-001 — P4 | Catalog has only text search, one subject dropdown, one sort. No book detail page, no availability, no covers shown. | Full OPAC search with facets + book detail page (Section 5).
-- Phase: P1 · Area: FE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, P4 | Catalog has only text search, one subject dropdown, one sort. No book detail page, no availability, no covers shown. | Full OPAC search with facets + book detail page (Section 5).
-- Dependencies: none
-- Status: [ ]
-
-## P1-BE-001 — P5 | Nav has both "ورود اعضا" (primary button) and "عضویت" — confusing; login page has a different, stripped-down header. | Unified header: Login / Sign up clearly differentiated; logged-in state shows avatar menu.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, P5 | Nav has both "ورود اعضا" (primary button) and "عضویت" — confusing; login page has a different, stripped-down header. | Unified header: Login / Sign up clearly differentiated; logged-in state shows avatar menu.
-- Dependencies: none
-- Status: [ ]
-
-## P1-UX-004 — P6 | Footer is minimal. | Real footer: hours, address, contact, social, policies, language switch, accessibility statement, "Powered by" (removable via license).
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, P6 | Footer is minimal. | Real footer: hours, address, contact, social, policies, language switch, accessibility statement, "Powered by" (removable via license).
-- Dependencies: P1-UX-003
-- Status: [ ]
-
-## P1-SEC-001 — R1 | **"Create account" button is disabled with no explanation** even when the form looks filled (screenshot: 8-char password with 12 min, repeat password empty). User cannot tell what is wrong. | **Never silently disable submit.** Keep button enabled; on submit (or on blur) show **inline, field-level, specific messages** adjacent to each invalid field, scroll/focus the first invalid field, and show an error summary (`role="alert"`). Show live **password requirement checklist** (length ≥ 12 ✓/✗, match ✓/✗, strength meter).
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, R1 | **"Create account" button is disabled with no explanation** even when the form looks filled (screenshot: 8-char password with 12 min, repeat password empty). User cannot tell what is wrong. | **Never silently disable submit.** Keep button enabled; on submit (or on blur) show **inline, field-level, specific messages** adjacent to each invalid field, scroll/focus the first invalid field, and show an error summary (`role="alert"`). Show live **password requirement checklist** (length ≥ 12 ✓/✗, match ✓/✗, strength meter).
-- Dependencies: none
-- Status: [ ]
-
-## P1-UX-005 — R2 | No **show/hide password** toggle on password and repeat-password (login has one, register does not). Fields must also not be forced into dot-only mode with no way to verify. | Add visible toggle (eye icon, accessible label, `aria-pressed`) on all password fields app-wide via one shared component.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, R2 | No **show/hide password** toggle on password and repeat-password (login has one, register does not). Fields must also not be forced into dot-only mode with no way to verify. | Add visible toggle (eye icon, accessible label, `aria-pressed`) on all password fields app-wide via one shared component.
-- Dependencies: P1-UX-004
-- Status: [ ]
-
-## P1-SEC-002 — R3 | National ID (کد ملی) is mandatory with the helper "to link the account to the membership record". **This is an account-takeover risk** (anyone who knows a person's national ID + email could claim their member record). | Linking to an existing member record must require **proof**: library-issued membership number + OTP (SMS/email), or staff approval. Add **email verification** and optional **phone OTP**. National ID must be **optional/configurable per tenant** (Iranian checksum validation when enabled; passport/other ID for foreigners; student ID for universities).
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, R3 | National ID (کد ملی) is mandatory with the helper "to link the account to the membership record". **This is an account-takeover risk** (anyone who knows a person's national ID + email could claim their member record). | Linking to an existing member record must require **proof**: library-issued membership number + OTP (SMS/email), or staff approval. Add **email verification** and optional **phone OTP**. National ID must be **optional/configurable per tenant** (Iranian checksum validation when enabled; passport/other ID for foreigners; student ID for universities).
-- Dependencies: P1-SEC-001
-- Status: [ ]
-
-## P1-UX-006 — R4 | No CAPTCHA/rate limiting, no terms/privacy consent, no marketing consent. | Add rate limiting + bot protection (pluggable: hCaptcha/Turnstile/self-hosted), required Terms/Privacy checkbox (configurable text), consent logging.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, R4 | No CAPTCHA/rate limiting, no terms/privacy consent, no marketing consent. | Add rate limiting + bot protection (pluggable: hCaptcha/Turnstile/self-hosted), required Terms/Privacy checkbox (configurable text), consent logging.
-- Dependencies: P1-UX-005
-- Status: [ ]
-
-## P1-UX-007 — R5 | Phone field accepts `+98…`; no normalization/validation messaging. | Normalize to E.164, validate Iranian mobile format when region = IR, clear errors.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, R5 | Phone field accepts `+98…`; no normalization/validation messaging. | Normalize to E.164, validate Iranian mobile format when region = IR, clear errors.
-- Dependencies: P1-UX-006
-- Status: [ ]
-
-## P1-UX-008 — R6 | Registration flow is identical for all library types. | Registration modes per tenant: **open**, **approval-required**, **invite-only**, **SSO-only (university)**.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, R6 | Registration flow is identical for all library types. | Registration modes per tenant: **open**, **approval-required**, **invite-only**, **SSO-only (university)**.
-- Dependencies: P1-UX-007
-- Status: [ ]
-
-## P1-SEC-003 — L1 | Login button is **blue** — off-brand vs. green theme; look differs from rest of app. Browser-autofill light-blue field background clashes. | Apply design system tokens (Section 4).
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, L1 | Login button is **blue** — off-brand vs. green theme; look differs from rest of app. Browser-autofill light-blue field background clashes. | Apply design system tokens (Section 4).
-- Dependencies: P1-SEC-002
-- Status: [ ]
-
-## P1-SEC-004 — L2 | "Forgot password" exists — verify it actually works end-to-end (email token, expiry, single-use, rate-limited). | Implement/verify full reset flow + SMS option.
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, L2 | "Forgot password" exists — verify it actually works end-to-end (email token, expiry, single-use, rate-limited). | Implement/verify full reset flow + SMS option.
-- Dependencies: P1-SEC-003
-- Status: [ ]
-
-## P1-BE-002 — L3 | Default `admin` account. | **No default credentials in production.** First-run setup wizard forces creation of the owner account with a strong password. Seed demo users only in demo profile.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, L3 | Default `admin` account. | **No default credentials in production.** First-run setup wizard forces creation of the owner account with a strong password. Seed demo users only in demo profile.
-- Dependencies: P1-BE-001
-- Status: [ ]
-
-## P1-SEC-005 — L4 | No MFA, no lockout feedback, no session management. | TOTP 2FA (+ backup codes) for staff (mandatory option), progressive lockout with clear message, "active sessions/devices" page with revoke, refresh-token rotation, idle timeout.
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, L4 | No MFA, no lockout feedback, no session management. | TOTP 2FA (+ backup codes) for staff (mandatory option), progressive lockout with clear message, "active sessions/devices" page with revoke, refresh-token rotation, idle timeout.
-- Dependencies: P1-SEC-004
-- Status: [ ]
-
-## P1-UX-009 — A1 | Top nav has 7 flat items, no global search, no notifications, no quick-actions, no breadcrumbs. Does not scale. | Redesign shell: collapsible **side navigation** (grouped: Circulation, Catalog, Members, Reports, Administration) + top bar with **global search (Ctrl/Cmd+K command palette)**, quick actions ("New loan", "Return"), notification bell, language, theme, user menu. Mobile-friendly.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, A1 | Top nav has 7 flat items, no global search, no notifications, no quick-actions, no breadcrumbs. Does not scale. | Redesign shell: collapsible **side navigation** (grouped: Circulation, Catalog, Members, Reports, Administration) + top bar with **global search (Ctrl/Cmd+K command palette)**, quick actions ("New loan", "Return"), notification bell, language, theme, user menu. Mobile-friendly.
-- Dependencies: P1-UX-008
-- Status: [ ]
-
-## P1-DB-001 — A2 | **Inconsistent visual language** between pages: Books/Members use big white cards with yellow + green + purple + blue + red buttons; Staff accounts and Input devices use another style (eyebrow label + narrower cards); Loans uses green box etc. Multiple button palettes. | One **design system** (Section 4): one primary, one secondary, one destructive, consistent card/table/form/modal patterns.
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, A2 | **Inconsistent visual language** between pages: Books/Members use big white cards with yellow + green + purple + blue + red buttons; Staff accounts and Input devices use another style (eyebrow label + narrower cards); Loans uses green box etc. Multiple button palettes. | One **design system** (Section 4): one primary, one secondary, one destructive, consistent card/table/form/modal patterns.
-- Dependencies: none
-- Status: [ ]
-
-## P1-SEC-006 — A3 | **Dark mode contrast bugs:** page titles on *Devices* and *Staff accounts* are dark green on dark navy (nearly invisible); user-menu "خروج" is low contrast; some helper texts too dim; empty-state icons washed out. | Fix with semantic color tokens; run axe-core contrast checks on every page in both themes in CI.
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, A3 | **Dark mode contrast bugs:** page titles on *Devices* and *Staff accounts* are dark green on dark navy (nearly invisible); user-menu "خروج" is low contrast; some helper texts too dim; empty-state icons washed out. | Fix with semantic color tokens; run axe-core contrast checks on every page in both themes in CI.
-- Dependencies: P1-SEC-005
-- Status: [ ]
-
-## P1-UX-010 — A4 | Dashboard: stat cards show tiny dot-sized "0"; **chart month labels are Gregorian transliterations (ژوئن/ژوئیه/اوت…)** while the rest of the app is Jalali; stray "(" character at the bottom of "Recent loans" card; empty chart with bare axis "1/0". | Real KPI cards (big numbers, trend deltas, click-through), Jalali/Gregorian per tenant setting consistently, meaningful empty states, remove stray glyph, richer widgets (Section 6.9).
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, A4 | Dashboard: stat cards show tiny dot-sized "0"; **chart month labels are Gregorian transliterations (ژوئن/ژوئیه/اوت…)** while the rest of the app is Jalali; stray "(" character at the bottom of "Recent loans" card; empty chart with bare axis "1/0". | Real KPI cards (big numbers, trend deltas, click-through), Jalali/Gregorian per tenant setting consistently, meaningful empty states, remove stray glyph, richer widgets (Section 6.9).
-- Dependencies: P1-UX-009
-- Status: [ ]
-
-## P1-DB-002 — A5 | Tables have no pagination controls, sorting, column chooser, bulk actions, export, row detail drawer, density options visible in the empty state. | Standard **data-grid** component (Section 4.4).
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, A5 | Tables have no pagination controls, sorting, column chooser, bulk actions, export, row detail drawer, density options visible in the empty state. | Standard **data-grid** component (Section 4.4).
-- Dependencies: P1-DB-001
-- Status: [ ]
-
-## P1-UX-011 — A6 | Filters are hidden behind a "show filters" button and are plain text boxes for fields that should be selects (status/membership type/language). | Always-visible search bar + advanced filter drawer with proper controls, saved filters, removable filter chips.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, A6 | Filters are hidden behind a "show filters" button and are plain text boxes for fields that should be selects (status/membership type/language). | Always-visible search bar + advanced filter drawer with proper controls, saved filters, removable filter chips.
-- Dependencies: P1-UX-010
-- Status: [ ]
-
-## P1-UX-012 — A7 | Empty states are plain text. | Illustrated, actionable empty states ("Add your first book", "Import from Excel", "Load demo data").
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, A7 | Empty states are plain text. | Illustrated, actionable empty states ("Add your first book", "Import from Excel", "Load demo data").
-- Dependencies: P1-UX-011
-- Status: [ ]
-
-## P1-UX-013 — A8 | No visible tenant/library name, no help, no keyboard shortcuts, no onboarding. | Branding in shell, contextual help links, shortcut cheatsheet (`?`), guided first-run checklist.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, A8 | No visible tenant/library name, no help, no keyboard shortcuts, no onboarding. | Branding in shell, contextual help links, shortcut cheatsheet (`?`), guided first-run checklist.
-- Dependencies: P1-UX-012
-- Status: [ ]
-
-## P1-UX-014 — B1 | **Domain model flaw: no distinction between a bibliographic record and physical copies.** The form has a single "تعداد نسخه" (number of copies) integer. Loans are made by *book + ISBN*, so two copies of the same title cannot be tracked individually (who has which copy, which is lost/damaged). | Introduce **Work/Title → Edition(Instance) → Item(Copy)** model (Section 6.1). Each item has its own **barcode / accession number**, status, location, condition. **Loans and returns scan the item barcode, not the ISBN.**
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B1 | **Domain model flaw: no distinction between a bibliographic record and physical copies.** The form has a single "تعداد نسخه" (number of copies) integer. Loans are made by *book + ISBN*, so two copies of the same title cannot be tracked individually (who has which copy, which is lost/damaged). | Introduce **Work/Title → Edition(Instance) → Item(Copy)** model (Section 6.1). Each item has its own **barcode / accession number**, status, location, condition. **Loans and returns scan the item barcode, not the ISBN.**
-- Dependencies: P1-UX-013
-- Status: [ ]
-
-## P1-DB-003 — B2 | Table columns omit availability, copy counts, ISBN-13, location, publisher, year. | Columns: cover, title (+subtitle), authors, subject(s), publisher/year, ISBN, call number, copies available/total, status, actions. User-configurable.
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B2 | Table columns omit availability, copy counts, ISBN-13, location, publisher, year. | Columns: cover, title (+subtitle), authors, subject(s), publisher/year, ISBN, call number, copies available/total, status, actions. User-configurable.
-- Dependencies: P1-DB-002
-- Status: [ ]
-
-## P1-DB-004 — B3 | Form fields use **free text where structured data is required**: Subject (single text), Author (single text), Publisher (text), Language (text, e.g. "فارسی"), Edition (text), Membership type (text). | Authors/contributors as **many-to-many entities with roles** (author, translator, editor, illustrator) with autocomplete + authority control (dedupe/merge); Subjects as hierarchical **taxonomy** (multi-select, DDC/LCSH/Persian subject headings supported); Publisher as entity; Language as ISO 639 select (fa, en, ar, …); Series + volume; Edition statement.
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B3 | Form fields use **free text where structured data is required**: Subject (single text), Author (single text), Publisher (text), Language (text, e.g. "فارسی"), Edition (text), Membership type (text). | Authors/contributors as **many-to-many entities with roles** (author, translator, editor, illustrator) with autocomplete + authority control (dedupe/merge); Subjects as hierarchical **taxonomy** (multi-select, DDC/LCSH/Persian subject headings supported); Publisher as entity; Language as ISO 639 select (fa, en, ar, …); Series + volume; Edition statement.
-- Dependencies: P1-DB-003
-- Status: [ ]
-
-## P1-UX-015 — B4 | Placeholder typo: "ISBN-10 یا **SBN**-13". Many placeholders are fake examples that look like values. | Fix; use proper labels + helper text; placeholders only as hints.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B4 | Placeholder typo: "ISBN-10 یا **SBN**-13". Many placeholders are fake examples that look like values. | Fix; use proper labels + helper text; placeholders only as hints.
-- Dependencies: P1-UX-014
-- Status: [ ]
-
-## P1-BE-003 — B5 | ISBN fields accept anything. | Validate ISBN-10/13 checksum, auto-convert 10↔13, detect duplicates (warn + offer "add copy to existing title").
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B5 | ISBN fields accept anything. | Validate ISBN-10/13 checksum, auto-convert 10↔13, detect duplicates (warn + offer "add copy to existing title").
-- Dependencies: P1-BE-002
-- Status: [ ]
-
-## P1-BE-004 — B6 | Add-book modal is a long scroll inside a small dialog with the scan/lookup panel on top. Redundant double upload control for cover (drop zone **and** a button). Two checkboxes ("continuous registration", "review queue") are cryptic. | Replace with a **full-page / wide drawer wizard**: (1) Find by ISBN/scan/title lookup → (2) Review & edit metadata → (3) Add copies (barcodes) & location → (4) Cover → Save. One upload control with preview, crop, drag-drop, paste, URL fetch (permitted sources only). "Continuous registration" renamed **"Rapid cataloging mode"** with explained behavior.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B6 | Add-book modal is a long scroll inside a small dialog with the scan/lookup panel on top. Redundant double upload control for cover (drop zone **and** a button). Two checkboxes ("continuous registration", "review queue") are cryptic. | Replace with a **full-page / wide drawer wizard**: (1) Find by ISBN/scan/title lookup → (2) Review & edit metadata → (3) Add copies (barcodes) & location → (4) Cover → Save. One upload control with preview, crop, drag-drop, paste, URL fetch (permitted sources only). "Continuous registration" renamed **"Rapid cataloging mode"** with explained behavior.
-- Dependencies: P1-BE-003
-- Status: [ ]
-
-## P1-BE-005 — B7 | Lookup says results come from several public catalogs and "may not cover all books". | Implement pluggable **metadata providers** with caching, rate limits, and respect for each provider's ToS: Open Library, Google Books, Library of Congress / other **Z39.50 / SRU** targets (incl. National Library of Iran if available), user-configurable. Show provenance per field; let staff pick between candidates.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B7 | Lookup says results come from several public catalogs and "may not cover all books". | Implement pluggable **metadata providers** with caching, rate limits, and respect for each provider's ToS: Open Library, Google Books, Library of Congress / other **Z39.50 / SRU** targets (incl. National Library of Iran if available), user-configurable. Show provenance per field; let staff pick between candidates.
-- Dependencies: P1-BE-004
-- Status: [ ]
-
-## P1-UX-016 — B8 | **ISBN barcode camera scanner**: the live preview is shown as a solid **orange block**; no scan guide. | See Section 7 (Scanner UX): viewfinder with **thin red scan-line animation**, corner brackets, dim outside region, torch/camera switch, beep + vibration + success flash, continuous mode, manual fallback. The red line must sit over exactly the region that is decoded (crop the decode area to the guide box).
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B8 | **ISBN barcode camera scanner**: the live preview is shown as a solid **orange block**; no scan guide. | See Section 7 (Scanner UX): viewfinder with **thin red scan-line animation**, corner brackets, dim outside region, torch/camera switch, beep + vibration + success flash, continuous mode, manual fallback. The red line must sit over exactly the region that is decoded (crop the decode area to the guide box).
-- Dependencies: P1-UX-015
-- Status: [ ]
-
-## P1-DB-005 — B9 | Missing metadata: price, acquisition date/source/vendor, donation flag, condition, audience level, page/dimension, table of contents, tags, series, cover back, call number split (Dewey + Cutter + year), item type (book, periodical, thesis, DVD, e-book, map…). | Add as appropriate (Section 6.1).
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B9 | Missing metadata: price, acquisition date/source/vendor, donation flag, condition, audience level, page/dimension, table of contents, tags, series, cover back, call number split (Dewey + Cutter + year), item type (book, periodical, thesis, DVD, e-book, map…). | Add as appropriate (Section 6.1).
-- Dependencies: P1-DB-004
-- Status: [ ]
-
-## P1-UX-017 — B10 | Excel import: only a template + 10 MB limit + "preview" button; no mapping, no row-level error report. | Robust importer: column mapping UI, dry-run preview, per-row validation errors downloadable as Excel, duplicate strategy (skip/merge/update), async job with progress, undo/rollback of an import batch, CSV + MARC support. Also **export** (Excel/CSV/MARC21/UNIMARC/JSON).
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B10 | Excel import: only a template + 10 MB limit + "preview" button; no mapping, no row-level error report. | Robust importer: column mapping UI, dry-run preview, per-row validation errors downloadable as Excel, duplicate strategy (skip/merge/update), async job with progress, undo/rollback of an import batch, CSV + MARC support. Also **export** (Excel/CSV/MARC21/UNIMARC/JSON).
-- Dependencies: P1-UX-016
-- Status: [ ]
-
-## P1-UX-018 — B11 | No label/spine/barcode printing; no QR; no bulk actions (change location/status/delete/print labels). | Label designer + print (Code128/EAN-13/QR, Avery-like sheets, thermal 40×30/58mm), bulk operations.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B11 | No label/spine/barcode printing; no QR; no bulk actions (change location/status/delete/print labels). | Label designer + print (Code128/EAN-13/QR, Avery-like sheets, thermal 40×30/58mm), bulk operations.
-- Dependencies: P1-UX-017
-- Status: [ ]
-
-## P1-OPS-001 — B12 | Delete/edit has no history. | Per-record **history tab** (Envers) with diff and "restore". Soft delete with trash.
-- Phase: P1 · Area: OPS · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, B12 | Delete/edit has no history. | Per-record **history tab** (Envers) with diff and "restore". Soft delete with trash.
-- Dependencies: none
-- Status: [ ]
-
-## P1-DB-006 — M1 | "Membership type" is a **free-text** field ("standard, special"). | **Membership plans** entity (Section 6.2): loan period, max loans, max reservations, renewals, fines policy, fee, validity, allowed item types. Select, not text.
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, M1 | "Membership type" is a **free-text** field ("standard, special"). | **Membership plans** entity (Section 6.2): loan period, max loans, max reservations, renewals, fines policy, fee, validity, allowed item types. Select, not text.
-- Dependencies: P1-DB-005
-- Status: [ ]
-
-## P1-DB-007 — M2 | National ID is mandatory; no member number, no expiry, no card. | Auto/manual **member number + barcode/QR card**, join date, **expiry & renewal**, printable/PDF/Apple-Google Wallet-style digital card (QR) in member portal.
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, M2 | National ID is mandatory; no member number, no expiry, no card. | Auto/manual **member number + barcode/QR card**, join date, **expiry & renewal**, printable/PDF/Apple-Google Wallet-style digital card (QR) in member portal.
-- Dependencies: P1-DB-006
-- Status: [ ]
-
-## P1-BE-006 — M3 | No member categories (public / student / faculty / staff / child). University context absent. | Member categories + **university fields** (student/staff ID, faculty, department, degree, entry year, status) configurable on/off per tenant.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, M3 | No member categories (public / student / faculty / staff / child). University context absent. | Member categories + **university fields** (student/staff ID, faculty, department, degree, entry year, status) configurable on/off per tenant.
-- Dependencies: P1-BE-005
-- Status: [ ]
-
-## P1-DOC-001 — M4 | No guardian for minors, no blocks/notes, no fine balance, no borrowing history on the member page. | Member **profile page** with tabs: Overview, Loans (current/history), Reservations, Fines & payments, Notes, Documents, Audit. Block/ban with reason, guardian link, privacy-safe history policy (anonymize after N days if configured).
-- Phase: P1 · Area: DOC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, M4 | No guardian for minors, no blocks/notes, no fine balance, no borrowing history on the member page. | Member **profile page** with tabs: Overview, Loans (current/history), Reservations, Fines & payments, Notes, Documents, Audit. Block/ban with reason, guardian link, privacy-safe history policy (anonymize after N days if configured).
-- Dependencies: none
-- Status: [ ]
-
-## P1-FE-002 — M5 | Photo upload is clunky (dropzone + button duplicate); no webcam capture. | Single photo control + **webcam capture** + crop.
-- Phase: P1 · Area: FE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, M5 | Photo upload is clunky (dropzone + button duplicate); no webcam capture. | Single photo control + **webcam capture** + crop.
-- Dependencies: P1-FE-001
-- Status: [ ]
-
-## P1-BE-007 — M6 | Filters use text boxes for status/membership. | Selects + chips.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, M6 | Filters use text boxes for status/membership. | Selects + chips.
-- Dependencies: P1-BE-006
-- Status: [ ]
-
-## P1-FE-003 — M7 | Birth date field is Jalali with a calendar button — good — but error hint "can't be after today" is always visible; the field placeholder looks like real data (۱۴۰۵/۰۷/۱۹). | Jalali/Gregorian-aware date picker component used app-wide; show errors only when relevant.
-- Phase: P1 · Area: FE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, M7 | Birth date field is Jalali with a calendar button — good — but error hint "can't be after today" is always visible; the field placeholder looks like real data (۱۴۰۵/۰۷/۱۹). | Jalali/Gregorian-aware date picker component used app-wide; show errors only when relevant.
-- Dependencies: P1-FE-002
-- Status: [ ]
-
-## P1-BE-008 — M8 | Excel import for members same limitations as B10. | Same importer framework; also **bulk-sync from university SIS** (CSV/LDAP/API).
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, M8 | Excel import for members same limitations as B10. | Same importer framework; also **bulk-sync from university SIS** (CSV/LDAP/API).
-- Dependencies: P1-BE-007
-- Status: [ ]
-
-## P1-DB-008 — LN1 | Loan form picks *book* (title) + member; scan target dropdown says "book barcode (شابک)". Because of B1, wrong entity. Due date not visible/choosable. | Circulation desk redesign (Section 6.3): **two big scan inputs** — *Member card* then *Item barcodes* (multiple, rapid). Due date computed by policy and shown; override with permission + reason.
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, LN1 | Loan form picks *book* (title) + member; scan target dropdown says "book barcode (شابک)". Because of B1, wrong entity. Due date not visible/choosable. | Circulation desk redesign (Section 6.3): **two big scan inputs** — *Member card* then *Item barcodes* (multiple, rapid). Due date computed by policy and shown; override with permission + reason.
-- Dependencies: P1-DB-007
-- Status: [ ]
-
-## P1-BE-009 — LN2 | Return is "scan ISBN, system finds the active loan, asks you to confirm" — ambiguous with several copies. | Return by **item barcode**, instant, with audible/visual result; auto-detect holds → "Route to hold shelf for <member>", overdue → fine dialog, damaged/lost flows.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, LN2 | Return is "scan ISBN, system finds the active loan, asks you to confirm" — ambiguous with several copies. | Return by **item barcode**, instant, with audible/visual result; auto-detect holds → "Route to hold shelf for <member>", overdue → fine dialog, damaged/lost flows.
-- Dependencies: P1-BE-008
-- Status: [ ]
-
-## P1-BE-010 — LN3 | No renewals, no fines, no receipts, no overdue notices, no block rules (member expired, over limit, has fines). | Implement all (Section 6.3–6.5). Policy engine with clear human-readable denial reasons and staff override.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, LN3 | No renewals, no fines, no receipts, no overdue notices, no block rules (member expired, over limit, has fines). | Implement all (Section 6.3–6.5). Policy engine with clear human-readable denial reasons and staff override.
-- Dependencies: P1-BE-009
-- Status: [ ]
-
-## P1-UX-019 — LN4 | Status dropdown includes labels such as "بازگشتی" (ambiguous). | Clear statuses: Active, Overdue, Due soon, Returned, Lost, Claimed returned.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, LN4 | Status dropdown includes labels such as "بازگشتی" (ambiguous). | Clear statuses: Active, Overdue, Due soon, Returned, Lost, Claimed returned.
-- Dependencies: P1-UX-018
-- Status: [ ]
-
-## P1-SEC-007 — LN5 | Filters limited to national ID, ISBN-13, status. | Filter by member, item barcode, title, date ranges, branch, staff.
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, LN5 | Filters limited to national ID, ISBN-13, status. | Filter by member, item barcode, title, date ranges, branch, staff.
-- Dependencies: P1-SEC-006
-- Status: [ ]
-
-## P1-UX-020 — LN6 | Page layout: a green "scan to return" box floats inside the filters area, confusing. | Dedicated **Quick Return** and **Quick Checkout** modes (full-screen desk mode).
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, LN6 | Page layout: a green "scan to return" box floats inside the filters area, confusing. | Dedicated **Quick Return** and **Quick Checkout** modes (full-screen desk mode).
-- Dependencies: P1-UX-019
-- Status: [ ]
-
-## P1-UX-021 — RS1 | New-reservation form shows **red errors immediately on open** (pristine form) and the messages sit *above* the wrong fields ("select a member from the list is required" appears between fields, a stray "ثبت" tooltip floats). | Validation only after interaction/submit; message directly under its field; fix tooltip glitch.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, RS1 | New-reservation form shows **red errors immediately on open** (pristine form) and the messages sit *above* the wrong fields ("select a member from the list is required" appears between fields, a stray "ثبت" tooltip floats). | Validation only after interaction/submit; message directly under its field; fix tooltip glitch.
-- Dependencies: P1-UX-020
-- Status: [ ]
-
-## P1-BE-011 — RS2 | Reservation = member + book + manual expiry date (default +14 days). A reservation should be a **queue (hold) on a title**, fulfilled by the next returned copy. | Real **hold queue** with position, auto-assign on return, hold-shelf pickup window (e.g., 3 days), auto-expire, notifications (email/SMS/push), staff & member cancellation, priority rules, "hold on available item → pull from shelf" list.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, RS2 | Reservation = member + book + manual expiry date (default +14 days). A reservation should be a **queue (hold) on a title**, fulfilled by the next returned copy. | Real **hold queue** with position, auto-assign on return, hold-shelf pickup window (e.g., 3 days), auto-expire, notifications (email/SMS/push), staff & member cancellation, priority rules, "hold on available item → pull from shelf" list.
-- Dependencies: P1-BE-010
-- Status: [ ]
-
-## P1-BE-012 — RS3 | Calendar view uses Jalali month, but legend only shows "reservation date / expiry date". | Keep Jalali calendar; add event details popover, drag-less read-only, filters; list ↔ calendar toggle persisted.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, RS3 | Calendar view uses Jalali month, but legend only shows "reservation date / expiry date". | Keep Jalali calendar; add event details popover, drag-less read-only, filters; list ↔ calendar toggle persisted.
-- Dependencies: P1-BE-011
-- Status: [ ]
-
-## P1-BE-013 — RS4 | Autocomplete shows "no member found" with no way to create. | "Create new member" inline action.
-- Phase: P1 · Area: BE · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, RS4 | Autocomplete shows "no member found" with no way to create. | "Create new member" inline action.
-- Dependencies: P1-BE-012
-- Status: [ ]
-
-## P1-SEC-008 — S1 | Only two roles (Librarian, System admin). | **Granular RBAC**: permissions matrix, custom roles, branch scoping (Section 6.8).
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, S1 | Only two roles (Librarian, System admin). | **Granular RBAC**: permissions matrix, custom roles, branch scoping (Section 6.8).
-- Dependencies: P1-SEC-007
-- Status: [ ]
-
-## P1-SEC-009 — S2 | Creating account requires manual password; "recovery email not registered" shown in the list. | Invite-by-email flow (set-password link), force 2FA setup, show last login, sessions, status, role chips.
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, S2 | Creating account requires manual password; "recovery email not registered" shown in the list. | Invite-by-email flow (set-password link), force 2FA setup, show last login, sessions, status, role chips.
-- Dependencies: P1-SEC-008
-- Status: [ ]
-
-## P1-UX-022 — S3 | Page style inconsistent with others (see A2). | Apply shell + design system.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, S3 | Page style inconsistent with others (see A2). | Apply shell + design system.
-- Dependencies: P1-UX-021
-- Status: [ ]
-
-## P1-UX-023 — D1 | Very technical, developer-facing UI: raw strings like `system-default`, `keyboard-wedge, usb, bluetooth, wifi, configurable-terminator` and "domain · 0" leak into the UI; labels mix English/Persian. | Rewrite as a **"Scanners & devices" settings page** in plain language with a **setup wizard** ("Plug in your scanner → scan the test code → we detect prefix/suffix automatically").
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, D1 | Very technical, developer-facing UI: raw strings like `system-default`, `keyboard-wedge, usb, bluetooth, wifi, configurable-terminator` and "domain · 0" leak into the UI; labels mix English/Persian. | Rewrite as a **"Scanners & devices" settings page** in plain language with a **setup wizard** ("Plug in your scanner → scan the test code → we detect prefix/suffix automatically").
-- Dependencies: P1-UX-022
-- Status: [ ]
-
-## P1-UX-024 — D2 | "Scan test box" says slow manual typing is not recognized as a scanner — good idea; hidden at the bottom. | Keep and surface as step 2 of the wizard with real-time feedback (speed, length, terminator, symbology guess).
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, D2 | "Scan test box" says slow manual typing is not recognized as a scanner — good idea; hidden at the bottom. | Keep and surface as step 2 of the wizard with real-time feedback (speed, length, terminator, symbology guess).
-- Dependencies: P1-UX-023
-- Status: [ ]
-
-## P1-DB-009 — D3 | Per-form policy table is confusing (form, station, staff, allowed methods, default). | Simplify: global default + per-station override.
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, D3 | Per-form policy table is confusing (form, station, staff, allowed methods, default). | Simplify: global default + per-station override.
-- Dependencies: P1-DB-008
-- Status: [ ]
-
-## P1-SEC-010 — D4 | Device token shown only as hashed; revoke is mentioned in text. | Device list with last seen, owner, station, revoke button, rename.
-- Phase: P1 · Area: SEC · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, D4 | Device token shown only as hashed; revoke is mentioned in text. | Device list with last seen, owner, station, revoke button, rename.
-- Dependencies: P1-SEC-009
-- Status: [ ]
-
-## P1-UX-025 — Mixed UI libraries/styles (Material + custom + Tailwind) → unify.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, Mixed UI libraries/styles (Material + custom + Tailwind) → unify.
-- Dependencies: P1-UX-024
-- Status: [ ]
-
-## P1-UX-026 — Browser-native `<select>` with chevrons on the left clash in RTL; custom tooltips differ in style (some white-on-black native, some custom).
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, Browser-native `<select>` with chevrons on the left clash in RTL; custom tooltips differ in style (some white-on-black native, some custom).
-- Dependencies: P1-UX-025
-- Status: [ ]
-
-## P1-DB-010 — Digits: decide per setting (Persian vs Latin digits), apply consistently in tables, dates, forms, charts.
-- Phase: P1 · Area: DB · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, Digits: decide per setting (Persian vs Latin digits), apply consistently in tables, dates, forms, charts.
-- Dependencies: P1-DB-009
-- Status: [ ]
-
-## P1-UX-027 — No i18n infrastructure for additional languages, no feature flags, no tenant settings UI, no notifications center.
-- Phase: P1 · Area: UX · Source: SPEC §1
-- Acceptance criteria: Given the affected workflow, No i18n infrastructure for additional languages, no feature flags, no tenant settings UI, no notifications center.
-- Dependencies: P1-UX-026
-- Status: [ ]
-
-## P0-DOC-001 — Repository audit index exists
-- Phase: P0 · Area: DOC · Source: SPEC §0
-- Acceptance criteria: `docs/AUDIT.md` identifies architecture, prior audit evidence, major open gaps, and current verified changes without claiming completion.
-- Dependencies: none
-- Status: [v]
-
-## P0-DOC-002 — Full requirement checklist exists
-- Phase: P0 · Area: DOC · Source: SPEC §0
-- Acceptance criteria: `docs/CHECKLIST.md` covers §1, §3–§9, and §13–§15; every record has a unique ID, source section, acceptance criteria, dependencies, and status; the source coverage map includes each requested section.
-- Dependencies: P0-DOC-001
-- Status: [v]
-
-## P0-DOC-003 — Progress log exists
-- Phase: P0 · Area: DOC · Source: SPEC §0
-- Acceptance criteria: `docs/PROGRESS.md` records evidence, current focus, and next five tasks.
-- Dependencies: P0-DOC-002
-- Status: [v]
-
-## P0-DOC-004 — Decisions log exists
-- Phase: P0 · Area: DOC · Source: SPEC §0
-- Acceptance criteria: `docs/DECISIONS.md` documents migration, identity, and test viewport decisions.
-- Dependencies: P0-DOC-001
-- Status: [v]
-
-
-## P0-DOC-005 — Decompose compound roadmap requirements into atomic, verifiable tasks
-- Phase: P0 · Area: DOC · Source: SPEC §0, §3–§9, §13–§15
-- Acceptance criteria: Every remaining checklist leaf task represents one independently verifiable outcome, has a concrete acceptance check and direct dependencies, and compound phase summaries link to their child tasks. No grouped task is marked verified while a child is open.
-- Dependencies: P0-DOC-002
-- Status: [~]
-
-## P0-DB-001 — Tenant model: `tenant_id` on all business tables (or schema-per-tenant — choose, document in DECISIONS.md), enforced in a single repository/filter layer (no accidental cross-tenant leaks; add automated tests proving isolation).
-- Phase: P0 · Area: DB · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, Tenant model: `tenant_id` on all business tables (or schema-per-tenant — choose, document in DECISIONS.md), enforced in a single repository/filter layer (no accidental cross-tenant leaks; add automated tests proving isolation).
-- Dependencies: none
-- Status: [ ]
-
-## P0-FE-001 — **On-prem licensing:** upgrade the existing offline license gate: signed license file (Ed25519/RSA), contains customer, edition (Public/University/Enterprise), limits (branches, members, staff seats, items), modules, expiry, grace period, hardware/instance binding (optional). Admin "License" page showing status & limits, graceful read-only mode after expiry (never data loss), offline renewal flow. Keep the key-generator tool out of shipped artifacts; provide a separate internal CLI/web tool for the vendor.
-- Phase: P0 · Area: FE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **On-prem licensing:** upgrade the existing offline license gate: signed license file (Ed25519/RSA), contains customer, edition (Public/University/Enterprise), limits (branches, members, staff seats, items), modules, expiry, grace period, hardware/instance binding (optional). Admin "License" page showing status & limits, graceful read-only mode after expiry (never data loss), offline renewal flow. Keep the key-generator tool out of shipped artifacts; provide a separate internal CLI/web tool for the vendor.
-- Dependencies: none
-- Status: [ ]
-
-## P0-BE-001 — **SaaS:** plans, usage metering (members/items/storage), billing hooks (Stripe + Iranian gateways like Zarinpal/IDPay abstracted behind an interface), trial mode, custom domain + tenant branding.
-- Phase: P0 · Area: BE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **SaaS:** plans, usage metering (members/items/storage), billing hooks (Stripe + Iranian gateways like Zarinpal/IDPay abstracted behind an interface), trial mode, custom domain + tenant branding.
-- Dependencies: none
-- Status: [ ]
-
-## P0-BE-002 — **Feature flags/modules** per edition (e.g., RFID, SIP2, ILL, digital lending).
-- Phase: P0 · Area: BE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Feature flags/modules** per edition (e.g., RFID, SIP2, ILL, digital lending).
-- Dependencies: P0-BE-001
-- Status: [ ]
-
-## P0-UX-001 — Layered, modular (consider Spring Modulith): `catalog`, `circulation`, `members`, `holds`, `fines`, `acquisitions`, `serials`, `notifications`, `reports`, `integration`, `admin`, `licensing`, `audit`.
-- Phase: P0 · Area: UX · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, Layered, modular (consider Spring Modulith): `catalog`, `circulation`, `members`, `holds`, `fines`, `acquisitions`, `serials`, `notifications`, `reports`, `integration`, `admin`, `licensing`, `audit`.
-- Dependencies: none
-- Status: [ ]
-
-## P0-DB-002 — DTO-based API (no entity leakage), MapStruct, global exception handler returning **RFC 9457 Problem Details** with stable machine-readable `code` + localized `message` + field errors.
-- Phase: P0 · Area: DB · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, DTO-based API (no entity leakage), MapStruct, global exception handler returning **RFC 9457 Problem Details** with stable machine-readable `code` + localized `message` + field errors.
-- Dependencies: P0-DB-001
-- Status: [ ]
-
-## P0-OPS-001 — **Pagination/sorting/filtering/specification** standard on all lists; consistent `Page<T>` envelope
-- Phase: P0 · Area: OPS · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Pagination/sorting/filtering/specification** standard on all lists; consistent `Page<T>` envelope
-- Dependencies: none
-- Status: [ ]
-
-## P0-BE-003 — ETag/If-Match optimistic locking on edits.
-- Phase: P0 · Area: BE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, ETag/If-Match optimistic locking on edits.
-- Dependencies: P0-BE-002
-- Status: [ ]
-
-## P0-SEC-001 — **Validation:** Bean Validation + custom validators (ISBN, Iranian national ID checksum, phone, dates). Same rules mirrored in FE.
-- Phase: P0 · Area: SEC · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Validation:** Bean Validation + custom validators (ISBN, Iranian national ID checksum, phone, dates). Same rules mirrored in FE.
-- Dependencies: none
-- Status: [ ]
-
-## P0-OPS-002 — **Transactions & concurrency:** circulation operations (checkout, return, renew, hold-fulfill) are atomic and race-safe (pessimistic/optimistic locks; unique constraint "one active loan per item"). Add concurrency tests.
-- Phase: P0 · Area: OPS · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Transactions & concurrency:** circulation operations (checkout, return, renew, hold-fulfill) are atomic and race-safe (pessimistic/optimistic locks; unique constraint "one active loan per item"). Add concurrency tests.
-- Dependencies: P0-OPS-001
-- Status: [ ]
-
-## P0-DB-003 — **Async jobs:** import/export, notifications, reports, overdue sweeps via a job framework (Spring Scheduler + persisted job table
-- Phase: P0 · Area: DB · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Async jobs:** import/export, notifications, reports, overdue sweeps via a job framework (Spring Scheduler + persisted job table
-- Dependencies: P0-DB-002
-- Status: [ ]
-
-## P0-FE-002 — ShedLock for cluster safety). Progress via WebSocket/SSE.
-- Phase: P0 · Area: FE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, ShedLock for cluster safety). Progress via WebSocket/SSE.
-- Dependencies: P0-FE-001
-- Status: [ ]
-
-## P0-FE-003 — **File storage abstraction:** local FS / S3-compatible (MinIO) for covers, photos, attachments; image resizing (thumbnails, WebP), virus-scan hook, size/type allow-list.
-- Phase: P0 · Area: FE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **File storage abstraction:** local FS / S3-compatible (MinIO) for covers, photos, attachments; image resizing (thumbnails, WebP), virus-scan hook, size/type allow-list.
-- Dependencies: P0-FE-002
-- Status: [ ]
-
-## P0-BE-004 — **Caching:** Caffeine/Redis for hot reads (catalog search facets, settings).
-- Phase: P0 · Area: BE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Caching:** Caffeine/Redis for hot reads (catalog search facets, settings).
-- Dependencies: P0-BE-003
-- Status: [ ]
-
-## P0-DB-004 — **Search:** start with MySQL FULLTEXT + good indexes; design a `SearchService` interface so **OpenSearch/Elasticsearch/Meilisearch** can be swapped in. Persian-aware analysis: normalize ي/ی, ك/ک, ZWNJ (نیم‌فاصله), Arabic/Persian digits, diacritics, stemming; typo tolerance; transliteration search (Finglish optional). Autocomplete/suggest endpoint.
-- Phase: P0 · Area: DB · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Search:** start with MySQL FULLTEXT + good indexes; design a `SearchService` interface so **OpenSearch/Elasticsearch/Meilisearch** can be swapped in. Persian-aware analysis: normalize ي/ی, ك/ک, ZWNJ (نیم‌فاصله), Arabic/Persian digits, diacritics, stemming; typo tolerance; transliteration search (Finglish optional). Autocomplete/suggest endpoint.
-- Dependencies: P0-DB-003
-- Status: [ ]
-
-## P0-OPS-003 — **Observability:** structured JSON logs w/ correlation IDs, Micrometer metrics, Prometheus endpoint, health/readiness probes, OpenTelemetry tracing.
-- Phase: P0 · Area: OPS · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Observability:** structured JSON logs w/ correlation IDs, Micrometer metrics, Prometheus endpoint, health/readiness probes, OpenTelemetry tracing.
-- Dependencies: P0-OPS-002
-- Status: [ ]
-
-## P0-TEST-001 — **Config:** 12-factor, profiles (`dev`, `test`, `prod`, `demo`), secrets from env/Vault, **no secrets in repo**; validate config at startup with clear errors.
-- Phase: P0 · Area: TEST · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Config:** 12-factor, profiles (`dev`, `test`, `prod`, `demo`), secrets from env/Vault, **no secrets in repo**; validate config at startup with clear errors.
-- Dependencies: none
-- Status: [ ]
-
-## P0-DB-005 — **DB:** MySQL 8 prod; indexes reviewed (EXPLAIN on search/list queries)
-- Phase: P0 · Area: DB · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **DB:** MySQL 8 prod; indexes reviewed (EXPLAIN on search/list queries)
-- Dependencies: P0-DB-004
-- Status: [ ]
-
-## P0-DB-006 — Flyway repeatable seeds for reference data
-- Phase: P0 · Area: DB · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, Flyway repeatable seeds for reference data
-- Dependencies: P0-DB-005
-- Status: [ ]
-
-## P0-DB-007 — Envers audit tables; soft-delete where needed
-- Phase: P0 · Area: DB · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, Envers audit tables; soft-delete where needed
-- Dependencies: P0-DB-006
-- Status: [ ]
-
-## P0-BE-005 — UTC timestamps + tenant timezone (default Asia/Tehran).
-- Phase: P0 · Area: BE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, UTC timestamps + tenant timezone (default Asia/Tehran).
-- Dependencies: P0-BE-004
-- Status: [ ]
-
-## P0-API-001 — **API:** OpenAPI 3 accurate & complete, versioned `/api/v1`, generated TS client for Angular (e.g., openapi-generator) to remove hand-written drift.
-- Phase: P0 · Area: API · Source: SPEC §3.2
-- Acceptance criteria: Every published backend endpoint is described in an OpenAPI 3 contract under `/api/v1`, and the Angular client is generated from that contract with a drift check.
-- Dependencies: none
-- Status: [ ]
-
-## P0-BE-006 — **Integrations (see Section 8).**
-- Phase: P0 · Area: BE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Integrations (see Section 8).**
-- Dependencies: P0-BE-005
-- Status: [ ]
-
-## P0-SEC-002 — Standalone components, **signals**, zoneless-ready where feasible, OnPush everywhere, typed reactive forms, lazy-loaded routes, route guards by permission, resolvers, error boundary + global HTTP interceptor (auth refresh, problem-details mapping, retry/backoff).
-- Phase: P0 · Area: SEC · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, Standalone components, **signals**, zoneless-ready where feasible, OnPush everywhere, typed reactive forms, lazy-loaded routes, route guards by permission, resolvers, error boundary + global HTTP interceptor (auth refresh, problem-details mapping, retry/backoff).
-- Dependencies: P0-SEC-001
-- Status: [ ]
-
-## P0-BE-007 — **State:** signal-based stores per feature; optimistic updates where safe.
-- Phase: P0 · Area: BE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **State:** signal-based stores per feature; optimistic updates where safe.
-- Dependencies: P0-BE-006
-- Status: [ ]
-
-## P0-DB-008 — **Forms:** one reusable form-field system (label, hint, error, required marker, a11y wiring), shared validators, `ControlValueAccessor` components: Jalali date picker, phone input, ISBN input, autocomplete/entity picker, tag/multi-select, money input, password with toggle.
-- Phase: P0 · Area: DB · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Forms:** one reusable form-field system (label, hint, error, required marker, a11y wiring), shared validators, `ControlValueAccessor` components: Jalali date picker, phone input, ISBN input, autocomplete/entity picker, tag/multi-select, money input, password with toggle.
-- Dependencies: P0-DB-007
-- Status: [ ]
-
-## P0-UX-002 — **i18n:** Angular i18n or Transloco; fa (default) + en
-- Phase: P0 · Area: UX · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **i18n:** Angular i18n or Transloco; fa (default) + en
-- Dependencies: P0-UX-001
-- Status: [ ]
-
-## P0-UX-003 — RTL/LTR switch
-- Phase: P0 · Area: UX · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, RTL/LTR switch
-- Dependencies: P0-UX-002
-- Status: [ ]
-
-## P0-BE-008 — Jalali/Gregorian + Latin/Persian digits as tenant/user settings
-- Phase: P0 · Area: BE · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, Jalali/Gregorian + Latin/Persian digits as tenant/user settings
-- Dependencies: P0-BE-007
-- Status: [ ]
-
-## P0-UX-004 — ICU plurals; number/date/currency formatting through a single service.
-- Phase: P0 · Area: UX · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, ICU plurals; number/date/currency formatting through a single service.
-- Dependencies: P0-UX-003
-- Status: [ ]
-
-## P0-OPS-004 — **PWA:** installable, offline-capable *circulation desk* queue (offline checkout/return queued & synced with conflict handling) — a headline feature for libraries with flaky internet.
-- Phase: P0 · Area: OPS · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **PWA:** installable, offline-capable *circulation desk* queue (offline checkout/return queued & synced with conflict handling) — a headline feature for libraries with flaky internet.
-- Dependencies: P0-OPS-003
-- Status: [ ]
-
-## P0-UX-005 — **Performance:** budgets enforced in CI, virtual scroll for big lists, image lazy-loading, bundle analysis, Lighthouse ≥ 90 on public pages.
-- Phase: P0 · Area: UX · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Performance:** budgets enforced in CI, virtual scroll for big lists, image lazy-loading, bundle analysis, Lighthouse ≥ 90 on public pages.
-- Dependencies: P0-UX-004
-- Status: [ ]
-
-## P0-UX-006 — **Quality:** ESLint clean, strict TS, Vitest unit tests, Playwright e2e (all critical flows), axe a11y checks in CI, visual regression snapshots for key screens in light + dark.
-- Phase: P0 · Area: UX · Source: SPEC §3
-- Acceptance criteria: Given the affected workflow, **Quality:** ESLint clean, strict TS, Vitest unit tests, Playwright e2e (all critical flows), axe a11y checks in CI, visual regression snapshots for key screens in light + dark.
-- Dependencies: P0-UX-005
-- Status: [ ]
-
-## P0-BE-009 — Clear, calm, fast, keyboard-first for staff, delightful for patrons. A new librarian must complete a checkout within **60 seconds of first login** without training.
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Clear, calm, fast, keyboard-first for staff, delightful for patrons. A new librarian must complete a checkout within **60 seconds of first login** without training.
-- Dependencies: P0-BE-008
-- Status: [ ]
-
-## P0-SEC-003 — Single semantic token set (CSS variables): `--color-bg`, `--color-surface`, `--color-text`, `--color-text-muted`, `--color-primary`, `--color-primary-contrast`, `--color-danger`, `--color-warning`, `--color-success`, `--color-info`, borders, radii, shadows, spacing scale, type scale, motion durations. Light and dark values for each. **Tenant branding** overrides primary/accent + logo at runtime (with automatic contrast validation so a bad brand color can't break accessibility).
-- Phase: P0 · Area: SEC · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Single semantic token set (CSS variables): `--color-bg`, `--color-surface`, `--color-text`, `--color-text-muted`, `--color-primary`, `--color-primary-contrast`, `--color-danger`, `--color-warning`, `--color-success`, `--color-info`, borders, radii, shadows, spacing scale, type scale, motion durations. Light and dark values for each. **Tenant branding** overrides primary/accent + logo at runtime (with automatic contrast validation so a bad brand color can't break accessibility).
-- Dependencies: P0-SEC-002
-- Status: [ ]
-
-## P0-BE-010 — Typography: Vazirmatn (variable) for fa
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Typography: Vazirmatn (variable) for fa
-- Dependencies: P0-BE-009
-- Status: [ ]
-
-## P0-DB-009 — Inter (or system) for Latin; proper Persian line-height; tabular numerals in tables.
-- Phase: P0 · Area: DB · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Inter (or system) for Latin; proper Persian line-height; tabular numerals in tables.
-- Dependencies: P0-DB-008
-- Status: [ ]
-
-## P0-UX-007 — Icons: one set (Material Symbols or Lucide), RTL-mirrored where directional.
-- Phase: P0 · Area: UX · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Icons: one set (Material Symbols or Lucide), RTL-mirrored where directional.
-- Dependencies: P0-UX-006
-- Status: [ ]
-
-## P0-DB-010 — Buttons (primary/secondary/tertiary/destructive/icon, loading state), inputs, selects (custom, searchable, RTL-correct), combobox/entity picker, date picker (Jalali+Gregorian), toggle, checkbox/radio groups, tabs, stepper, dialog/drawer, toast/snackbar (with undo), banner, tooltip (single style), badge/status chip, avatar, card, stat card w/ sparkline, empty state, skeleton, pagination, breadcrumbs, command palette, file uploader, image cropper, stepper wizard, timeline, charts wrappers.
-- Phase: P0 · Area: DB · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Buttons (primary/secondary/tertiary/destructive/icon, loading state), inputs, selects (custom, searchable, RTL-correct), combobox/entity picker, date picker (Jalali+Gregorian), toggle, checkbox/radio groups, tabs, stepper, dialog/drawer, toast/snackbar (with undo), banner, tooltip (single style), badge/status chip, avatar, card, stat card w/ sparkline, empty state, skeleton, pagination, breadcrumbs, command palette, file uploader, image cropper, stepper wizard, timeline, charts wrappers.
-- Dependencies: P0-DB-009
-- Status: [ ]
-
-## P0-UX-008 — Server-side pagination/sort/filter, column resize/reorder/visibility (persisted), sticky header, row selection + bulk actions bar, row-expand/detail drawer, inline status chips, export (CSV/Excel/PDF of current view), saved views, keyboard navigation, density toggle, RTL correct, responsive (cards on mobile).
-- Phase: P0 · Area: UX · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Server-side pagination/sort/filter, column resize/reorder/visibility (persisted), sticky header, row selection + bulk actions bar, row-expand/detail drawer, inline status chips, export (CSV/Excel/PDF of current view), saved views, keyboard navigation, density toggle, RTL correct, responsive (cards on mobile).
-- Dependencies: P0-UX-007
-- Status: [ ]
-
-## P0-BE-011 — **Never disable a primary action without telling the user why** (tooltip/helper text) — prefer enabled + inline validation.
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, **Never disable a primary action without telling the user why** (tooltip/helper text) — prefer enabled + inline validation.
-- Dependencies: P0-BE-010
-- Status: [ ]
-
-## P0-BE-012 — Inline validation on blur; error summary on submit; focus first error.
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Inline validation on blur; error summary on submit; focus first error.
-- Dependencies: P0-BE-011
-- Status: [ ]
-
-## P0-UX-009 — Every async action: loading → success toast (with undo when possible) → error with retry and a support code.
-- Phase: P0 · Area: UX · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Every async action: loading → success toast (with undo when possible) → error with retry and a support code.
-- Dependencies: P0-UX-008
-- Status: [ ]
-
-## P0-BE-013 — Destructive actions: confirm with consequence text; offer undo/soft-delete.
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Destructive actions: confirm with consequence text; offer undo/soft-delete.
-- Dependencies: P0-BE-012
-- Status: [ ]
-
-## P0-BE-014 — Confirmation dialogs name the object ("Delete member «Ali Mohammadi»?").
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Confirmation dialogs name the object ("Delete member «Ali Mohammadi»?").
-- Dependencies: P0-BE-013
-- Status: [ ]
-
-## P0-UX-010 — Preserve user input on errors; autosave drafts for long forms.
-- Phase: P0 · Area: UX · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Preserve user input on errors; autosave drafts for long forms.
-- Dependencies: P0-UX-009
-- Status: [ ]
-
-## P0-BE-015 — Keyboard shortcuts for desk work (F2 new loan, F3 return, `/` focus search, Esc close).
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Keyboard shortcuts for desk work (F2 new loan, F3 return, `/` focus search, Esc close).
-- Dependencies: P0-BE-014
-- Status: [ ]
-
-## P0-BE-016 — Sound + color + icon feedback on scans (accessible: never color alone).
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Sound + color + icon feedback on scans (accessible: never color alone).
-- Dependencies: P0-BE-015
-- Status: [ ]
-
-## P0-BE-017 — Microcopy: friendly, consistent Persian; no developer jargon.
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Microcopy: friendly, consistent Persian; no developer jargon.
-- Dependencies: P0-BE-016
-- Status: [ ]
-
-## P0-BE-018 — Motion: subtle, respects `prefers-reduced-motion`.
-- Phase: P0 · Area: BE · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Motion: subtle, respects `prefers-reduced-motion`.
-- Dependencies: P0-BE-017
-- Status: [ ]
-
-## P0-DB-011 — Responsive: desktop-first for staff, **mobile-first for patron portal**; tablet kiosk layouts.
-- Phase: P0 · Area: DB · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, Responsive: desktop-first for staff, **mobile-first for patron portal**; tablet kiosk layouts.
-- Dependencies: P0-DB-010
-- Status: [ ]
-
-## P0-UX-011 — WCAG 2.2 AA minimum: contrast, focus visible, labels, ARIA live regions for scan results, skip links, screen-reader tested.
-- Phase: P0 · Area: UX · Source: SPEC §4
-- Acceptance criteria: Given the affected workflow, WCAG 2.2 AA minimum: contrast, focus visible, labels, ARIA live regions for scan results, skip links, screen-reader tested.
-- Dependencies: P0-UX-010
-- Status: [ ]
-
-## P1-SEC-011 — Hero search with scope selector (All / Title / Author / Subject / ISBN / Series), **instant suggestions** (titles, authors, subjects), recent searches.
-- Phase: P1 · Area: SEC · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, Hero search with scope selector (All / Title / Author / Subject / ISBN / Series), **instant suggestions** (titles, authors, subjects), recent searches.
-- Dependencies: P1-SEC-010
-- Status: [ ]
-
-## P1-BE-014 — Home sections: new arrivals, most borrowed, trending, staff picks, subject tiles with covers, upcoming events/news, opening hours widget, "Ask a librarian".
-- Phase: P1 · Area: BE · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, Home sections: new arrivals, most borrowed, trending, staff picks, subject tiles with covers, upcoming events/news, opening hours widget, "Ask a librarian".
-- Dependencies: P1-BE-013
-- Status: [ ]
-
-## P1-SEC-012 — **Search results:** cover, title, authors, year, publisher, format badge, **availability badge** ("2 of 3 available — Main branch, Shelf A2"), facets (subject, author, language, year range, format, branch, availability, audience), sort (relevance, newest, title, popularity), grid/list toggle, shareable URLs, pagination/infinite scroll.
-- Phase: P1 · Area: SEC · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, **Search results:** cover, title, authors, year, publisher, format badge, **availability badge** ("2 of 3 available — Main branch, Shelf A2"), facets (subject, author, language, year range, format, branch, availability, audience), sort (relevance, newest, title, popularity), grid/list toggle, shareable URLs, pagination/infinite scroll.
-- Dependencies: P1-SEC-011
-- Status: [ ]
-
-## P1-DB-011 — **Book detail page:** large cover, full metadata, summary/TOC, item table (barcode, branch, location, status, due date), "Reserve/Place hold" CTA, similar books, same author/series, subject links, share, QR, citation export (BibTeX/RIS/APA), JSON-LD `schema.org/Book` for SEO.
-- Phase: P1 · Area: DB · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, **Book detail page:** large cover, full metadata, summary/TOC, item table (barcode, branch, location, status, due date), "Reserve/Place hold" CTA, similar books, same author/series, subject links, share, QR, citation export (BibTeX/RIS/APA), JSON-LD `schema.org/Book` for SEO.
-- Dependencies: P1-DB-010
-- Status: [ ]
-
-## P1-DB-012 — Static pages: About, Hours, Contact, Policies, FAQ (admin-editable CMS blocks).
-- Phase: P1 · Area: DB · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, Static pages: About, Hours, Contact, Policies, FAQ (admin-editable CMS blocks).
-- Dependencies: P1-DB-011
-- Status: [ ]
-
-## P1-FE-004 — SEO: SSR/prerender for public pages (Angular SSR), sitemap, canonical URLs.
-- Phase: P1 · Area: FE · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, SEO: SSR/prerender for public pages (Angular SSR), sitemap, canonical URLs.
-- Dependencies: P1-FE-003
-- Status: [ ]
-
-## P1-UX-028 — Dashboard: current loans with **due-date countdown**, one-click **renew**, holds with queue position, fines due + pay online, notifications.
-- Phase: P1 · Area: UX · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, Dashboard: current loans with **due-date countdown**, one-click **renew**, holds with queue position, fines due + pay online, notifications.
-- Dependencies: P1-UX-027
-- Status: [ ]
-
-## P1-BE-015 — History, reading lists/wishlist/favorites, personal shelves, ratings & reviews (moderated), reading stats/streaks (gamification, optional), book suggestions (purchase requests), notification preferences (email/SMS/push/Telegram), profile & privacy (download/delete my data), digital membership card (QR + brightness boost), family/child accounts.
-- Phase: P1 · Area: BE · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, History, reading lists/wishlist/favorites, personal shelves, ratings & reviews (moderated), reading stats/streaks (gamification, optional), book suggestions (purchase requests), notification preferences (email/SMS/push/Telegram), profile & privacy (download/delete my data), digital membership card (QR + brightness boost), family/child accounts.
-- Dependencies: P1-BE-014
-- Status: [ ]
-
-## P1-BE-016 — Self-service: join online (per registration mode), renew membership, pay fees, report lost card.
-- Phase: P1 · Area: BE · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, Self-service: join online (per registration mode), renew membership, pay fees, report lost card.
-- Dependencies: P1-BE-015
-- Status: [ ]
-
-## P1-SEC-013 — Personalized recommendations (start with collaborative + content-based on subjects/authors; keep simple and explainable).
-- Phase: P1 · Area: SEC · Source: SPEC §5
-- Acceptance criteria: Given the affected workflow, Personalized recommendations (start with collaborative + content-based on subjects/authors; keep simple and explainable).
-- Dependencies: P1-SEC-012
-- Status: [ ]
-
-## P4-SEC-001 — Entities: `Work`, `Edition` (bibliographic record: ISBN, publisher, year, edition statement, language, pages, format/media type, series, price), `Item` (barcode/accession, branch, location (section/shelf/row/column), call number, status, condition, acquisition info, notes, loan-type, RFID tag UID), `Contributor` (+role), `Subject` (hierarchical), `Publisher`, `Series`, `Branch`, `Location`.
-- Phase: P4 · Area: SEC · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Entities: `Work`, `Edition` (bibliographic record: ISBN, publisher, year, edition statement, language, pages, format/media type, series, price), `Item` (barcode/accession, branch, location (section/shelf/row/column), call number, status, condition, acquisition info, notes, loan-type, RFID tag UID), `Contributor` (+role), `Subject` (hierarchical), `Publisher`, `Series`, `Branch`, `Location`.
-- Dependencies: none
-- Status: [ ]
-
-## P1-BE-017 — Item statuses: Available, On loan, On hold shelf, In transit, In repair/binding, Missing, Lost, Withdrawn, Reference-only (no loan), Not-for-loan.
-- Phase: P1 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Item statuses: Available, On loan, On hold shelf, In transit, In repair/binding, Missing, Lost, Withdrawn, Reference-only (no loan), Not-for-loan.
-- Dependencies: P1-BE-016
-- Status: [ ]
-
-## P3-UX-001 — Item types: book, periodical/issue, thesis/dissertation, DVD/CD, e-book (link/file), map, game, equipment (laptops, chargers) — each with its own loan rules.
-- Phase: P3 · Area: UX · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Item types: book, periodical/issue, thesis/dissertation, DVD/CD, e-book (link/file), map, game, equipment (laptops, chargers) — each with its own loan rules.
-- Dependencies: none
-- Status: [ ]
-
-## P1-BE-018 — **Import/export:** MARC21 & UNIMARC (read/write, via a library like marc4j), MARCXML, CSV/Excel, ONIX optional
-- Phase: P1 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Import/export:** MARC21 & UNIMARC (read/write, via a library like marc4j), MARCXML, CSV/Excel, ONIX optional
-- Dependencies: P1-BE-017
-- Status: [ ]
-
-## P3-BE-001 — **Z39.50/SRU copy-cataloging** client.
-- Phase: P3 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Z39.50/SRU copy-cataloging** client.
-- Dependencies: none
-- Status: [ ]
-
-## P1-SEC-014 — **Authority control:** merge/dedupe authors, publishers, subjects (with redirect "see also").
-- Phase: P1 · Area: SEC · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Authority control:** merge/dedupe authors, publishers, subjects (with redirect "see also").
-- Dependencies: P1-SEC-013
-- Status: [ ]
-
-## P1-SEC-015 — **Duplicate detection** by ISBN / normalized title+author+year.
-- Phase: P1 · Area: SEC · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Duplicate detection** by ISBN / normalized title+author+year.
-- Dependencies: P1-SEC-014
-- Status: [ ]
-
-## P1-BE-019 — **Cover management:** upload, fetch from providers, generated placeholder cover (initials + color) when none.
-- Phase: P1 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Cover management:** upload, fetch from providers, generated placeholder cover (initials + color) when none.
-- Dependencies: P1-BE-018
-- Status: [ ]
-
-## P1-OPS-002 — **Withdrawals/weeding:** reports of low-circulation items, withdraw with reason.
-- Phase: P1 · Area: OPS · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Withdrawals/weeding:** reports of low-circulation items, withdraw with reason.
-- Dependencies: P1-OPS-001
-- Status: [ ]
-
-## P4-UX-001 — **Inventory/stocktaking (انبارگردانی):** the "inventory" input form exists in device settings — implement/finish a real feature: start session per location, scan shelf items (supports rapid + offline), live reconciliation (found / missing / misplaced / unexpected), mark missing, report, close session.
-- Phase: P4 · Area: UX · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Inventory/stocktaking (انبارگردانی):** the "inventory" input form exists in device settings — implement/finish a real feature: start session per location, scan shelf items (supports rapid + offline), live reconciliation (found / missing / misplaced / unexpected), mark missing, report, close session.
-- Dependencies: none
-- Status: [ ]
-
-## P1-UX-029 — **Labels:** barcode, spine labels, shelf labels, member cards — template designer + print.
-- Phase: P1 · Area: UX · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Labels:** barcode, spine labels, shelf labels, member cards — template designer + print.
-- Dependencies: P1-UX-028
-- Status: [ ]
-
-## P1-BE-020 — Entities: `Member`, `MembershipPlan`, `MemberCategory`, `Guardian`, `MemberNote`, `MemberBlock`.
-- Phase: P1 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Entities: `Member`, `MembershipPlan`, `MemberCategory`, `Guardian`, `MemberNote`, `MemberBlock`.
-- Dependencies: P1-BE-019
-- Status: [ ]
-
-## P3-BE-002 — Plans define: loan period per item type, max concurrent loans, max holds, renewal limit, grace days, fine rate/cap, membership fee & validity, allowed branches, allowed item types.
-- Phase: P3 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Plans define: loan period per item type, max concurrent loans, max holds, renewal limit, grace days, fine rate/cap, membership fee & validity, allowed branches, allowed item types.
-- Dependencies: P3-BE-001
-- Status: [ ]
-
-## P1-BE-021 — Statuses: Pending, Active, Suspended, Expired, Blocked, Archived.
-- Phase: P1 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Statuses: Pending, Active, Suspended, Expired, Blocked, Archived.
-- Dependencies: P1-BE-020
-- Status: [ ]
-
-## P1-BE-022 — Duplicate detection on creation (name+birthdate / ID / email / phone).
-- Phase: P1 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Duplicate detection on creation (name+birthdate / ID / email / phone).
-- Dependencies: P1-BE-021
-- Status: [ ]
-
-## P3-BE-003 — **University mode:** link to SIS, auto-expire at graduation, faculty/department filters, bulk operations, guest/external membership (**allowed only when the tenant setting "Allow external members" is ON**, with its own plan and fee).
-- Phase: P3 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **University mode:** link to SIS, auto-expire at graduation, faculty/department filters, bulk operations, guest/external membership (**allowed only when the tenant setting "Allow external members" is ON**, with its own plan and fee).
-- Dependencies: P3-BE-002
-- Status: [ ]
-
-## P1-BE-023 — Privacy: configurable retention of loan history (keep / anonymize after N days), export & erase member data (GDPR-style), consent log.
-- Phase: P1 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Privacy: configurable retention of loan history (keep / anonymize after N days), export & erase member data (GDPR-style), consent log.
-- Dependencies: P1-BE-022
-- Status: [ ]
-
-## P2-BE-001 — **Checkout:** scan member card/ID (or search) → member banner (photo, name, plan, status, alerts: fines, expired, blocks, holds ready) → scan items rapidly → each row shows title, due date, result chip. Print/email/SMS **receipt**. Cancel/undo last scan.
-- Phase: P2 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Checkout:** scan member card/ID (or search) → member banner (photo, name, plan, status, alerts: fines, expired, blocks, holds ready) → scan items rapidly → each row shows title, due date, result chip. Print/email/SMS **receipt**. Cancel/undo last scan.
-- Dependencies: none
-- Status: [ ]
-
-## P3-SEC-001 — **Checkin:** scan item → instant result with **context alerts**: "Hold for Ali — place on hold shelf", "Overdue 5 days — fine 25,000 IRR", "Needs transit to Branch B", "Damaged? mark". Bulk return via continuous scanning; "return date override" for back-dated returns (permissioned + audited).
-- Phase: P3 · Area: SEC · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Checkin:** scan item → instant result with **context alerts**: "Hold for Ali — place on hold shelf", "Overdue 5 days — fine 25,000 IRR", "Needs transit to Branch B", "Damaged? mark". Bulk return via continuous scanning; "return date override" for back-dated returns (permissioned + audited).
-- Dependencies: none
-- Status: [ ]
-
-## P1-SEC-016 — **Renew** (single/all), **claim returned**, **mark lost** (with replacement-cost billing), **mark damaged**, **change due date** (permissioned).
-- Phase: P1 · Area: SEC · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Renew** (single/all), **claim returned**, **mark lost** (with replacement-cost billing), **mark damaged**, **change due date** (permissioned).
-- Dependencies: P1-SEC-015
-- Status: [ ]
-
-## P1-SEC-017 — **Policy engine:** rules evaluated server-side, return structured denial reasons (`MEMBER_EXPIRED`, `LOAN_LIMIT_REACHED`, `ITEM_NOT_FOR_LOAN`, `HAS_BLOCKING_FINES`, `ITEM_ON_HOLD_FOR_OTHER`…) with localized text and **staff-override with permission + reason + audit**.
-- Phase: P1 · Area: SEC · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Policy engine:** rules evaluated server-side, return structured denial reasons (`MEMBER_EXPIRED`, `LOAN_LIMIT_REACHED`, `ITEM_NOT_FOR_LOAN`, `HAS_BLOCKING_FINES`, `ITEM_ON_HOLD_FOR_OTHER`…) with localized text and **staff-override with permission + reason + audit**.
-- Dependencies: P1-SEC-016
-- Status: [ ]
-
-## P1-BE-024 — **Calendars:** library open days/holidays (Jalali holidays + custom closures) — due dates skip closed days per policy.
-- Phase: P1 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Calendars:** library open days/holidays (Jalali holidays + custom closures) — due dates skip closed days per policy.
-- Dependencies: P1-BE-023
-- Status: [ ]
-
-## P4-FE-001 — **Offline mode** (PWA): queue transactions locally with a clear "offline" banner, sync with conflict resolution.
-- Phase: P4 · Area: FE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Offline mode** (PWA): queue transactions locally with a clear "offline" banner, sync with conflict resolution.
-- Dependencies: none
-- Status: [ ]
-
-## P4-UX-002 — **Self-checkout kiosk mode:** touch-friendly, locked-down UI, idle reset, large buttons, optional RFID.
-- Phase: P4 · Area: UX · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Self-checkout kiosk mode:** touch-friendly, locked-down UI, idle reset, large buttons, optional RFID.
-- Dependencies: P4-UX-001
-- Status: [ ]
-
-## P1-BE-025 — Queue per title (and optionally per edition), pickup-location, hold-shelf lifetime, auto-promote next in queue, "title-level vs item-level", suspend/reactivate, patron & staff placement, expiry notifications, fulfillment report ("items to pull" / "holds ready").
-- Phase: P1 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Queue per title (and optionally per edition), pickup-location, hold-shelf lifetime, auto-promote next in queue, "title-level vs item-level", suspend/reactivate, patron & staff placement, expiry notifications, fulfillment report ("items to pull" / "holds ready").
-- Dependencies: P1-BE-024
-- Status: [ ]
-
-## P2-BE-002 — Fine types: overdue (per-day/per-hour, caps, grace, closed-day exclusion), lost item (cost + processing fee), damage, membership fee, replacement card. Ledger with debit/credit entries (never edit—only adjust), waive with reason, partial payments, receipts, **online payment** via gateway abstraction (Zarinpal/IDPay/Stripe), cash register session (open/close, daily totals), blocking thresholds.
-- Phase: P2 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Fine types: overdue (per-day/per-hour, caps, grace, closed-day exclusion), lost item (cost + processing fee), damage, membership fee, replacement card. Ledger with debit/credit entries (never edit—only adjust), waive with reason, partial payments, receipts, **online payment** via gateway abstraction (Zarinpal/IDPay/Stripe), cash register session (open/close, daily totals), blocking thresholds.
-- Dependencies: P2-BE-001
-- Status: [ ]
-
-## P4-BE-001 — Purchase suggestions from patrons → approval workflow → orders → receiving → auto-create items; vendors, budgets/funds, invoices. Serials: subscriptions, issue prediction, check-in of issues, claims, binding.
-- Phase: P4 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Purchase suggestions from patrons → approval workflow → orders → receiving → auto-create items; vendors, budgets/funds, invoices. Serials: subscriptions, issue prediction, check-in of issues, claims, binding.
-- Dependencies: none
-- Status: [ ]
-
-## P4-BE-002 — E-book/PDF lending with DRM-light (expiring signed URLs), thesis/dissertation repository for universities (metadata, embargo, access levels), course reserves (instructor lists with short loan periods), **Interlibrary Loan** workflow.
-- Phase: P4 · Area: BE · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, E-book/PDF lending with DRM-light (expiring signed URLs), thesis/dissertation repository for universities (metadata, embargo, access levels), course reserves (instructor lists with short loan periods), **Interlibrary Loan** workflow.
-- Dependencies: P4-BE-001
-- Status: [ ]
-
-## P1-SEC-018 — **RBAC with permissions** (e.g., `catalog.edit`, `circulation.override`, `members.delete`, `fines.waive`, `settings.manage`, `reports.view`, `audit.view`), prebuilt roles (Owner, Admin, Head Librarian, Librarian, Circulation Clerk, Cataloger, Read-only, Auditor) + custom roles
-- Phase: P1 · Area: SEC · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **RBAC with permissions** (e.g., `catalog.edit`, `circulation.override`, `members.delete`, `fines.waive`, `settings.manage`, `reports.view`, `audit.view`), prebuilt roles (Owner, Admin, Head Librarian, Librarian, Circulation Clerk, Cataloger, Read-only, Auditor) + custom roles
-- Dependencies: P1-SEC-017
-- Status: [ ]
-
-## P3-SEC-002 — **branch-scoped** permissions.
-- Phase: P3 · Area: SEC · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **branch-scoped** permissions.
-- Dependencies: P3-SEC-001
-- Status: [ ]
-
-## P1-UX-030 — **Audit log UI:** who/what/when/IP/device, before→after diff, filter/export, tamper-evident (hash chain) option. Envers is already in the POM — expose it.
-- Phase: P1 · Area: UX · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Audit log UI:** who/what/when/IP/device, before→after diff, filter/export, tamper-evident (hash chain) option. Envers is already in the POM — expose it.
-- Dependencies: P1-UX-029
-- Status: [ ]
-
-## P2-DB-001 — **Security hardening (OWASP ASVS L2):** CSP, HSTS, secure cookies (HttpOnly/SameSite) or hardened JWT storage (prefer HttpOnly refresh cookie + short-lived access token), CSRF where cookies are used, rate limiting (Bucket4j), brute-force lockout, input sanitization, file-upload validation, SQL-injection safe, IDOR checks (tests), password policy (min 12, breach check via k-anonymity HIBP optional, argon2/bcrypt), 2FA (TOTP), session revocation, security headers tests, dependency scanning (OWASP Dependency-Check / npm audit in CI), secret scanning, **STOMP/WebSocket authorization tests**.
-- Phase: P2 · Area: DB · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Security hardening (OWASP ASVS L2):** CSP, HSTS, secure cookies (HttpOnly/SameSite) or hardened JWT storage (prefer HttpOnly refresh cookie + short-lived access token), CSRF where cookies are used, rate limiting (Bucket4j), brute-force lockout, input sanitization, file-upload validation, SQL-injection safe, IDOR checks (tests), password policy (min 12, breach check via k-anonymity HIBP optional, argon2/bcrypt), 2FA (TOTP), session revocation, security headers tests, dependency scanning (OWASP Dependency-Check / npm audit in CI), secret scanning, **STOMP/WebSocket authorization tests**.
-- Dependencies: none
-- Status: [ ]
-
-## P2-UX-001 — **Backups & DR:** scheduled DB + file backups (admin UI + CLI), one-click restore, verify-backup job; documented RPO/RTO.
-- Phase: P2 · Area: UX · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, **Backups & DR:** scheduled DB + file backups (admin UI + CLI), one-click restore, verify-backup job; documented RPO/RTO.
-- Dependencies: none
-- Status: [ ]
-
-## P3-SEC-003 — Dashboard (configurable widgets): active loans, overdue (with amount), items available/total, new members, holds waiting, fines collected, **loans trend (Jalali months)**, top borrowed titles/authors/subjects, peak hours heatmap, collection growth, member activity, branch comparison. Report center: circulation, overdue, never-borrowed items, collection by subject/age, member statistics, financial (fines/fees/cash), staff activity, inventory results, lost/missing, holds. **Schedule & email reports**, export Excel/PDF/CSV, saved parameters, drill-down. All with Jalali/Gregorian per setting.
-- Phase: P3 · Area: SEC · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Dashboard (configurable widgets): active loans, overdue (with amount), items available/total, new members, holds waiting, fines collected, **loans trend (Jalali months)**, top borrowed titles/authors/subjects, peak hours heatmap, collection growth, member activity, branch comparison. Report center: circulation, overdue, never-borrowed items, collection by subject/age, member statistics, financial (fines/fees/cash), staff activity, inventory results, lost/missing, holds. **Schedule & email reports**, export Excel/PDF/CSV, saved parameters, drill-down. All with Jalali/Gregorian per setting.
-- Dependencies: P3-SEC-002
-- Status: [ ]
-
-## P4-UX-003 — Event-driven: due-soon, overdue (1st/2nd/3rd notice), hold ready, hold expiring, fines, card expiry, welcome, password reset, new arrivals digest, purchase-suggestion status. Channels: **email (templates, HTML + text), SMS (Kavenegar/Ghasedak/Melipayamak abstraction, Twilio), Web Push (PWA), in-app, Telegram/Bale/Eitaa bots (optional)**. Template editor (variables, preview, per-language), per-member preferences, delivery log with retry, quiet hours.
-- Phase: P4 · Area: UX · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Event-driven: due-soon, overdue (1st/2nd/3rd notice), hold ready, hold expiring, fines, card expiry, welcome, password reset, new arrivals digest, purchase-suggestion status. Channels: **email (templates, HTML + text), SMS (Kavenegar/Ghasedak/Melipayamak abstraction, Twilio), Web Push (PWA), in-app, Telegram/Bale/Eitaa bots (optional)**. Template editor (variables, preview, per-language), per-member preferences, delivery log with retry, quiet hours.
-- Dependencies: P4-UX-002
-- Status: [ ]
-
-## P3-UX-002 — Library profile & branding (logo, colors, favicon), branches & hours & holidays, calendar & number formatting (Jalali/Gregorian, Persian/Latin digits, first day of week = Saturday default), loan policies, membership plans, fine rules, notification templates, registration mode, ID-field requirements, external-member toggle (university), scanner/devices, integrations, privacy/retention, license, backup, system health.
-- Phase: P3 · Area: UX · Source: SPEC §6
-- Acceptance criteria: Given the affected workflow, Library profile & branding (logo, colors, favicon), branches & hours & holidays, calendar & number formatting (Jalali/Gregorian, Persian/Latin digits, first day of week = Saturday default), loan policies, membership plans, fine rules, notification templates, registration mode, ID-field requirements, external-member toggle (university), scanner/devices, integrations, privacy/retention, license, backup, system health.
-- Dependencies: P3-UX-001
-- Status: [ ]
-
-## P1-UX-031 — **Camera ISBN/barcode scanner component** (shared across Add Book, Circulation, Inventory, Member card):
-- Phase: P1 · Area: UX · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, **Camera ISBN/barcode scanner component** (shared across Add Book, Circulation, Inventory, Member card):
-- Dependencies: P1-UX-030
-- Status: [ ]
-
-## P1-UX-032 — Live preview in a rounded viewport with **dimmed mask outside a central guide rectangle** and **four corner brackets**.
-- Phase: P1 · Area: UX · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, Live preview in a rounded viewport with **dimmed mask outside a central guide rectangle** and **four corner brackets**.
-- Dependencies: P1-UX-031
-- Status: [ ]
-
-## P1-UX-033 — A **thin red horizontal scan line** (≈2 px, soft glow) animating up/down inside the guide box (CSS animation; paused/hidden when `prefers-reduced-motion`; becomes solid green + checkmark flash on successful decode).
-- Phase: P1 · Area: UX · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, A **thin red horizontal scan line** (≈2 px, soft glow) animating up/down inside the guide box (CSS animation; paused/hidden when `prefers-reduced-motion`; becomes solid green + checkmark flash on successful decode).
-- Dependencies: P1-UX-032
-- Status: [ ]
-
-## P1-UX-034 — **The decoder is restricted to the guide box region** (crop frame before decode) so the visual indicator truthfully represents the scanned area; guide shape adapts (wide rectangle for 1D barcodes/EAN-13/Code128, square for QR).
-- Phase: P1 · Area: UX · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, **The decoder is restricted to the guide box region** (crop frame before decode) so the visual indicator truthfully represents the scanned area; guide shape adapts (wide rectangle for 1D barcodes/EAN-13/Code128, square for QR).
-- Dependencies: P1-UX-033
-- Status: [ ]
-
-## P1-BE-026 — Controls: switch camera, torch (if supported), zoom slider (if supported), pause/resume, close; remembers last camera.
-- Phase: P1 · Area: BE · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, Controls: switch camera, torch (if supported), zoom slider (if supported), pause/resume, close; remembers last camera.
-- Dependencies: P1-BE-025
-- Status: [ ]
-
-## P1-SEC-019 — Feedback: beep (toggleable), vibration, success flash, duplicate-scan debounce, "unsupported / permission denied / no camera / insecure context" states with actionable help.
-- Phase: P1 · Area: SEC · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, Feedback: beep (toggleable), vibration, success flash, duplicate-scan debounce, "unsupported / permission denied / no camera / insecure context" states with actionable help.
-- Dependencies: P1-SEC-018
-- Status: [ ]
-
-## P1-UX-035 — Fix the current **orange placeholder block** — show a proper loading spinner until the first frame, then the stream.
-- Phase: P1 · Area: UX · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, Fix the current **orange placeholder block** — show a proper loading spinner until the first frame, then the stream.
-- Dependencies: P1-UX-034
-- Status: [ ]
-
-## P1-BE-027 — Supports EAN-13/ISBN (incl. 978/979 and EAN-5 add-on ignore), EAN-8, Code128, Code39, ITF, QR, DataMatrix. Validate ISBN checksum before accepting.
-- Phase: P1 · Area: BE · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, Supports EAN-13/ISBN (incl. 978/979 and EAN-5 add-on ignore), EAN-8, Code128, Code39, ITF, QR, DataMatrix. Validate ISBN checksum before accepting.
-- Dependencies: P1-BE-026
-- Status: [ ]
-
-## P1-UX-036 — Performance: use native `BarcodeDetector` when available, fall back to ZXing (WASM/JS); target ≥ 15 fps decode on mid-range phones; test low light.
-- Phase: P1 · Area: UX · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, Performance: use native `BarcodeDetector` when available, fall back to ZXing (WASM/JS); target ≥ 15 fps decode on mid-range phones; test low light.
-- Dependencies: P1-UX-035
-- Status: [ ]
-
-## P1-UX-037 — **Hardware scanners** (USB/Bluetooth/Wi-Fi keyboard-wedge): auto-detect via timing heuristics, configurable prefix/suffix/terminator, global "scan anywhere" capture on desk screens, ignore accidental typing, visual "scanner ready" indicator.
-- Phase: P1 · Area: UX · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, **Hardware scanners** (USB/Bluetooth/Wi-Fi keyboard-wedge): auto-detect via timing heuristics, configurable prefix/suffix/terminator, global "scan anywhere" capture on desk screens, ignore accidental typing, visual "scanner ready" indicator.
-- Dependencies: P1-UX-036
-- Status: [ ]
-
-## P1-SEC-020 — **RFID** (Phase 5): abstraction layer (WebHID/WebUSB or local agent) for 13.56 MHz HF library tags; bulk read for checkout/inventory; security-bit (EAS/AFI) toggle on check-in/out.
-- Phase: P1 · Area: SEC · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, **RFID** (Phase 5): abstraction layer (WebHID/WebUSB or local agent) for 13.56 MHz HF library tags; bulk read for checkout/inventory; security-bit (EAS/AFI) toggle on check-in/out.
-- Dependencies: P1-SEC-019
-- Status: [ ]
-
-## P1-BE-028 — Every scan outcome is announced via `aria-live` and also visible.
-- Phase: P1 · Area: BE · Source: SPEC §7
-- Acceptance criteria: Given the affected workflow, Every scan outcome is announced via `aria-live` and also visible.
-- Dependencies: P1-BE-027
-- Status: [ ]
-
-## P3-DB-001 — **Standards:** MARC21/UNIMARC import/export, Z39.50/SRU client (+ optional SRU server), OAI-PMH provider, **SIP2** server (for 3rd-party self-checkout, RFID, security gates), NCIP (optional), OpenURL, schema.org JSON-LD, COUNTER (e-resources, optional).
-- Phase: P3 · Area: DB · Source: SPEC §8
-- Acceptance criteria: Given the affected workflow, **Standards:** MARC21/UNIMARC import/export, Z39.50/SRU client (+ optional SRU server), OAI-PMH provider, **SIP2** server (for 3rd-party self-checkout, RFID, security gates), NCIP (optional), OpenURL, schema.org JSON-LD, COUNTER (e-resources, optional).
-- Dependencies: none
-- Status: [ ]
-
-## P3-DB-002 — **Identity:** local accounts, **OIDC/OAuth2, SAML 2.0, LDAP/Active Directory, CAS** (university SSO), Google/Microsoft login (optional), magic-link/OTP login for patrons.
-- Phase: P3 · Area: DB · Source: SPEC §8
-- Acceptance criteria: Given the affected workflow, **Identity:** local accounts, **OIDC/OAuth2, SAML 2.0, LDAP/Active Directory, CAS** (university SSO), Google/Microsoft login (optional), magic-link/OTP login for patrons.
-- Dependencies: P3-DB-001
-- Status: [ ]
-
-## P3-UX-003 — **University SIS sync:** scheduled CSV/API/LDAP import with mapping UI, dry-run and audit.
-- Phase: P3 · Area: UX · Source: SPEC §8
-- Acceptance criteria: Given the affected workflow, **University SIS sync:** scheduled CSV/API/LDAP import with mapping UI, dry-run and audit.
-- Dependencies: P3-UX-002
-- Status: [ ]
-
-## P3-FE-001 — **Public API:** documented REST + webhooks (loan.created, hold.ready, member.created…) + API keys with scopes/rate limits.
-- Phase: P3 · Area: FE · Source: SPEC §8
-- Acceptance criteria: Given the affected workflow, **Public API:** documented REST + webhooks (loan.created, hold.ready, member.created…) + API keys with scopes/rate limits.
-- Dependencies: none
-- Status: [ ]
-
-## P3-BE-004 — **Payments:** Zarinpal, IDPay, NextPay (via interface), Stripe.
-- Phase: P3 · Area: BE · Source: SPEC §8
-- Acceptance criteria: Given the affected workflow, **Payments:** Zarinpal, IDPay, NextPay (via interface), Stripe.
-- Dependencies: P3-BE-003
-- Status: [ ]
-
-## P3-FE-002 — **Messaging:** SMTP, SMS providers, Web Push (VAPID), Telegram/Bale/Eitaa bots.
-- Phase: P3 · Area: FE · Source: SPEC §8
-- Acceptance criteria: Given the affected workflow, **Messaging:** SMTP, SMS providers, Web Push (VAPID), Telegram/Bale/Eitaa bots.
-- Dependencies: P3-FE-001
-- Status: [ ]
-
-## P3-DB-003 — **Migration tools:** importers/mappers from Koha, Evergreen, generic Excel/CSV, MARC dumps, and common local Persian library software exports — wizard with validation report.
-- Phase: P3 · Area: DB · Source: SPEC §8
-- Acceptance criteria: Given the affected workflow, **Migration tools:** importers/mappers from Koha, Evergreen, generic Excel/CSV, MARC dumps, and common local Persian library software exports — wizard with validation report.
-- Dependencies: P3-DB-002
-- Status: [ ]
-
-## P3-UX-004 — **Hardware:** label printers (ZPL/ESC-POS/PDF fallback), receipt printers (thermal 58/80 mm), card printers (PDF card template), barcode scanners, RFID.
-- Phase: P3 · Area: UX · Source: SPEC §8
-- Acceptance criteria: Given the affected workflow, **Hardware:** label printers (ZPL/ESC-POS/PDF fallback), receipt printers (thermal 58/80 mm), card printers (PDF card template), barcode scanners, RFID.
-- Dependencies: P3-UX-003
-- Status: [ ]
-
-## P3-BE-005 — **Google Books/Open Library/Wikidata** enrichment (respect ToS, cache, attribution).
-- Phase: P3 · Area: BE · Source: SPEC §8
-- Acceptance criteria: Given the affected workflow, **Google Books/Open Library/Wikidata** enrichment (respect ToS, cache, attribution).
-- Dependencies: P3-BE-004
-- Status: [ ]
-
-## P3-BE-006 — First-run **setup wizard** (library type: public/university, name, branding, branches, hours, calendar, owner account, demo data toggle).
-- Phase: P3 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, First-run **setup wizard** (library type: public/university, name, branding, branches, hours, calendar, owner account, demo data toggle).
-- Dependencies: P3-BE-005
-- Status: [ ]
-
-## P1-TEST-001 — **Demo data generator** (hundreds of realistic Persian + English titles, covers, members, loans, overdue cases, fines) for sales demos and e2e tests; one-click reset.
-- Phase: P1 · Area: TEST · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Demo data generator** (hundreds of realistic Persian + English titles, covers, members, loans, overdue cases, fines) for sales demos and e2e tests; one-click reset.
-- Dependencies: none
-- Status: [ ]
-
-## P1-BE-029 — **Global search** across books/members/loans/barcodes in the staff shell.
-- Phase: P1 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Global search** across books/members/loans/barcodes in the staff shell.
-- Dependencies: P1-BE-028
-- Status: [ ]
-
-## P1-FE-005 — **Notifications center** + real-time updates (WebSocket already present) — e.g., hold became ready, import finished.
-- Phase: P1 · Area: FE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Notifications center** + real-time updates (WebSocket already present) — e.g., hold became ready, import finished.
-- Dependencies: P1-FE-004
-- Status: [ ]
-
-## P1-DOC-002 — **Help system:** in-app tour (first login), tooltips, link to docs, "what's new" modal per release, support bundle download (sanitized logs/config) for on-prem support.
-- Phase: P1 · Area: DOC · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Help system:** in-app tour (first login), tooltips, link to docs, "what's new" modal per release, support bundle download (sanitized logs/config) for on-prem support.
-- Dependencies: P1-DOC-001
-- Status: [ ]
-
-## P1-SEC-021 — **Data quality tools:** duplicate finder/merger for members, authors, books; broken-ISBN report; orphan cleanup.
-- Phase: P1 · Area: SEC · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Data quality tools:** duplicate finder/merger for members, authors, books; broken-ISBN report; orphan cleanup.
-- Dependencies: P1-SEC-020
-- Status: [ ]
-
-## P1-UX-038 — **Accessibility features for patrons:** font-size control, high-contrast theme, dyslexia-friendly font option, screen-reader friendly OPAC.
-- Phase: P1 · Area: UX · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Accessibility features for patrons:** font-size control, high-contrast theme, dyslexia-friendly font option, screen-reader friendly OPAC.
-- Dependencies: P1-UX-037
-- Status: [ ]
-
-## P4-BE-003 — **Events & news module** (reading clubs, workshops) with registration
-- Phase: P4 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Events & news module** (reading clubs, workshops) with registration
-- Dependencies: P4-BE-002
-- Status: [ ]
-
-## P1-BE-030 — **announcements banner**.
-- Phase: P1 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **announcements banner**.
-- Dependencies: P1-BE-029
-- Status: [ ]
-
-## P4-BE-004 — **Reading programs / gamification** (optional): badges, challenges.
-- Phase: P4 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Reading programs / gamification** (optional): badges, challenges.
-- Dependencies: P4-BE-003
-- Status: [ ]
-
-## P3-OPS-001 — **Branch & multi-library** support: inter-branch transit, per-branch hours/policies, consortium catalog.
-- Phase: P3 · Area: OPS · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Branch & multi-library** support: inter-branch transit, per-branch hours/policies, consortium catalog.
-- Dependencies: none
-- Status: [ ]
-
-## P1-UX-039 — **Item "bundles"/kits** (e.g., textbook + CD), equipment loans (laptops, projectors) with short-period slots.
-- Phase: P1 · Area: UX · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Item "bundles"/kits** (e.g., textbook + CD), equipment loans (laptops, projectors) with short-period slots.
-- Dependencies: P1-UX-038
-- Status: [ ]
-
-## P3-BE-007 — **Room & seat booking** (study rooms) with calendar, check-in QR — a strong university selling point.
-- Phase: P3 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Room & seat booking** (study rooms) with calendar, check-in QR — a strong university selling point.
-- Dependencies: P3-BE-006
-- Status: [ ]
-
-## P3-BE-008 — **Plagiarism-agnostic thesis repository** (metadata + PDF + embargo) for universities.
-- Phase: P3 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Plagiarism-agnostic thesis repository** (metadata + PDF + embargo) for universities.
-- Dependencies: P3-BE-007
-- Status: [ ]
-
-## P1-DB-013 — **Printable & digital forms:** membership agreement PDF, clearance letter (تسویه‌حساب) for graduating students.
-- Phase: P1 · Area: DB · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Printable & digital forms:** membership agreement PDF, clearance letter (تسویه‌حساب) for graduating students.
-- Dependencies: P1-DB-012
-- Status: [ ]
-
-## P2-DOC-001 — **Legal/compliance:** privacy policy templates, cookie consent, data-processing docs, audit exports, Iranian regulatory-friendly hosting notes.
-- Phase: P2 · Area: DOC · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Legal/compliance:** privacy policy templates, cookie consent, data-processing docs, audit exports, Iranian regulatory-friendly hosting notes.
-- Dependencies: none
-- Status: [ ]
-
-## P2-DB-002 — **Installer & ops:** Docker Compose + Helm chart, one-line install script, Windows service installer (many Iranian libraries run Windows servers), automatic update mechanism with migration pre-checks, health dashboard, log viewer.
-- Phase: P2 · Area: DB · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Installer & ops:** Docker Compose + Helm chart, one-line install script, Windows service installer (many Iranian libraries run Windows servers), automatic update mechanism with migration pre-checks, health dashboard, log viewer.
-- Dependencies: P2-DB-001
-- Status: [ ]
-
-## P2-UX-002 — **Performance at scale:** load tests (k6/Gatling) targeting 1M items / 200k members / 50 concurrent desk users with p95 < 300 ms for common reads.
-- Phase: P2 · Area: UX · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Performance at scale:** load tests (k6/Gatling) targeting 1M items / 200k members / 50 concurrent desk users with p95 < 300 ms for common reads.
-- Dependencies: P2-UX-001
-- Status: [ ]
-
-## P1-BE-031 — **Disaster-safe import/undo** for every bulk operation.
-- Phase: P1 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Disaster-safe import/undo** for every bulk operation.
-- Dependencies: P1-BE-030
-- Status: [ ]
-
-## P1-BE-032 — **Rate/Review moderation tools**, abuse reporting, profanity filter (Persian).
-- Phase: P1 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Rate/Review moderation tools**, abuse reporting, profanity filter (Persian).
-- Dependencies: P1-BE-031
-- Status: [ ]
-
-## P1-SEC-022 — **Documentation:** admin guide, librarian quick-start (with screenshots), API docs, on-prem install guide, security whitepaper, in-product video snippets — in Persian and English.
-- Phase: P1 · Area: SEC · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Documentation:** admin guide, librarian quick-start (with screenshots), API docs, on-prem install guide, security whitepaper, in-product video snippets — in Persian and English.
-- Dependencies: P1-SEC-021
-- Status: [ ]
-
-## P2-BE-003 — **Analytics opt-in** (privacy-respecting) to learn feature usage across SaaS tenants.
-- Phase: P2 · Area: BE · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Analytics opt-in** (privacy-respecting) to learn feature usage across SaaS tenants.
-- Dependencies: P2-BE-002
-- Status: [ ]
-
-## P2-DB-003 — **Status page / uptime endpoint** and error reporting (Sentry-compatible, self-hostable).
-- Phase: P2 · Area: DB · Source: SPEC §9
-- Acceptance criteria: Given the affected workflow, **Status page / uptime endpoint** and error reporting (Sentry-compatible, self-hostable).
-- Dependencies: P2-DB-002
-- Status: [ ]
-
-## P1-UX-040 — Replace infinite "loading…" with skeleton/empty/error+retry on Home, Catalog, Categories.
-- Phase: P1 · Area: UX · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Replace infinite "loading…" with skeleton/empty/error+retry on Home, Catalog, Categories.
-- Dependencies: P1-UX-039
-- Status: [ ]
-
-## P1-TEST-002 — Register: never-disabled submit + field-level messages + password checklist + show/hide toggles (both fields) + verification flow.
-- Phase: P1 · Area: TEST · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Register: never-disabled submit + field-level messages + password checklist + show/hide toggles (both fields) + verification flow.
-- Dependencies: P1-TEST-001
-- Status: [ ]
-
-## P1-BE-033 — Login: brand-consistent button, no default credentials, working forgot-password.
-- Phase: P1 · Area: BE · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Login: brand-consistent button, no default credentials, working forgot-password.
-- Dependencies: P1-BE-032
-- Status: [ ]
-
-## P1-BE-034 — Reservation modal: no pristine-state errors, correct message placement, remove stray "ثبت" tooltip.
-- Phase: P1 · Area: BE · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Reservation modal: no pristine-state errors, correct message placement, remove stray "ثبت" tooltip.
-- Dependencies: P1-BE-033
-- Status: [ ]
-
-## P1-UX-041 — Dashboard: real numbers, Jalali month labels, remove stray "(" glyph, empty-state design.
-- Phase: P1 · Area: UX · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Dashboard: real numbers, Jalali month labels, remove stray "(" glyph, empty-state design.
-- Dependencies: P1-UX-040
-- Status: [ ]
-
-## P1-UX-042 — Dark mode: fix invisible headings on Staff accounts & Input devices, user-menu contrast, helper text contrast; add automated contrast tests.
-- Phase: P1 · Area: UX · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Dark mode: fix invisible headings on Staff accounts & Input devices, user-menu contrast, helper text contrast; add automated contrast tests.
-- Dependencies: P1-UX-041
-- Status: [ ]
-
-## P1-BE-035 — Typo "SBN-13" → "ISBN-13" and review all Persian microcopy.
-- Phase: P1 · Area: BE · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Typo "SBN-13" → "ISBN-13" and review all Persian microcopy.
-- Dependencies: P1-BE-034
-- Status: [ ]
-
-## P1-BE-036 — Favicon/app icon/title consistency.
-- Phase: P1 · Area: BE · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Favicon/app icon/title consistency.
-- Dependencies: P1-BE-035
-- Status: [ ]
-
-## P1-UX-043 — Camera scanner: replace orange block with real viewfinder + red scan line + decode-region cropping.
-- Phase: P1 · Area: UX · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Camera scanner: replace orange block with real viewfinder + red scan line + decode-region cropping.
-- Dependencies: P1-UX-042
-- Status: [ ]
-
-## P1-BE-037 — Remove developer jargon from Input devices page.
-- Phase: P1 · Area: BE · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Remove developer jargon from Input devices page.
-- Dependencies: P1-BE-036
-- Status: [ ]
-
-## P1-OPS-003 — Unify button palette and spacing across all admin pages.
-- Phase: P1 · Area: OPS · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Unify button palette and spacing across all admin pages.
-- Dependencies: P1-OPS-002
-- Status: [ ]
-
-## P1-SEC-023 — Convert free-text fields (membership type, language, publisher, subject, author) to structured pickers.
-- Phase: P1 · Area: SEC · Source: SPEC §13
-- Acceptance criteria: Given the affected workflow, Convert free-text fields (membership type, language, publisher, subject, author) to structured pickers.
-- Dependencies: P1-SEC-022
-- Status: [ ]
-
-## P5-DOC-001 — **Phase 0 — Foundation (audit & plumbing):** audit docs
-- Phase: P5 · Area: DOC · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, **Phase 0 — Foundation (audit & plumbing):** audit docs
-- Dependencies: none
-- Status: [ ]
-
-## P5-SEC-001 — CI; lint/typecheck green; design tokens + component library skeleton; i18n infra; problem-details errors
-- Phase: P5 · Area: SEC · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, CI; lint/typecheck green; design tokens + component library skeleton; i18n infra; problem-details errors
-- Dependencies: none
-- Status: [ ]
-
-## P5-DB-001 — Flyway baseline
-- Phase: P5 · Area: DB · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, Flyway baseline
-- Dependencies: none
-- Status: [ ]
-
-## P5-DOC-002 — OpenAPI client generation; test infra (Testcontainers, Playwright, axe); setup wizard skeleton; remove default credentials.
-- Phase: P5 · Area: DOC · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, OpenAPI client generation; test infra (Testcontainers, Playwright, axe); setup wizard skeleton; remove default credentials.
-- Dependencies: P5-DOC-001
-- Status: [ ]
-
-## P5-DB-002 — **Phase 1 — Core product (must be shippable):** new catalog model (Work/Edition/Item) + migration; structured authors/subjects/publishers; members + plans; circulation desk with policy engine, renewals, fines (basic), receipts; holds queue
-- Phase: P5 · Area: DB · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, **Phase 1 — Core product (must be shippable):** new catalog model (Work/Edition/Item) + migration; structured authors/subjects/publishers; members + plans; circulation desk with policy engine, renewals, fines (basic), receipts; holds queue
-- Dependencies: P5-DB-001
-- Status: [ ]
-
-## P5-SEC-002 — RBAC + audit UI; settings center; redesigned admin shell + all admin screens; scanner component + devices wizard
-- Phase: P5 · Area: SEC · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, RBAC + audit UI; settings center; redesigned admin shell + all admin screens; scanner component + devices wizard
-- Dependencies: P5-SEC-001
-- Status: [ ]
-
-## P5-BE-001 — Excel/CSV/MARC import-export with error reports
-- Phase: P5 · Area: BE · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, Excel/CSV/MARC import-export with error reports
-- Dependencies: none
-- Status: [ ]
-
-## P5-UX-001 — OPAC home/search/detail; member portal basics; notifications (email + in-app); dashboard & core reports; dark mode & a11y pass; demo data.
-- Phase: P5 · Area: UX · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, OPAC home/search/detail; member portal basics; notifications (email + in-app); dashboard & core reports; dark mode & a11y pass; demo data.
-- Dependencies: none
-- Status: [ ]
-
-## P5-OPS-001 — **Phase 2 — Commercial readiness:** licensing system + vendor key tool; multi-tenant SaaS & plans; branding per tenant; online payments
-- Phase: P5 · Area: OPS · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, **Phase 2 — Commercial readiness:** licensing system + vendor key tool; multi-tenant SaaS & plans; branding per tenant; online payments
-- Dependencies: none
-- Status: [ ]
-
-## P5-OPS-002 — SMS & push; 2FA; session management; backups/restore
-- Phase: P5 · Area: OPS · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, SMS & push; 2FA; session management; backups/restore
-- Dependencies: P5-OPS-001
-- Status: [ ]
-
-## P5-OPS-003 — Docker/installer/updates; observability; docs (fa/en)
-- Phase: P5 · Area: OPS · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, Docker/installer/updates; observability; docs (fa/en)
-- Dependencies: P5-OPS-002
-- Status: [ ]
-
-## P5-UX-002 — QA hardening; performance tuning with load tests.
-- Phase: P5 · Area: UX · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, QA hardening; performance tuning with load tests.
-- Dependencies: P5-UX-001
-- Status: [ ]
-
-## P5-FE-001 — **Phase 3 — University & enterprise:** SSO (OIDC/SAML/LDAP/CAS), SIS sync, member categories + external-member toggle, course reserves, thesis repository, room booking, multi-branch/transit, SIP2 server, Z39.50/SRU, OAI-PMH, webhooks & API keys, advanced reports + scheduled delivery.
-- Phase: P5 · Area: FE · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, **Phase 3 — University & enterprise:** SSO (OIDC/SAML/LDAP/CAS), SIS sync, member categories + external-member toggle, course reserves, thesis repository, room booking, multi-branch/transit, SIP2 server, Z39.50/SRU, OAI-PMH, webhooks & API keys, advanced reports + scheduled delivery.
-- Dependencies: none
-- Status: [ ]
-
-## P5-DB-003 — **Phase 4 — Differentiators:** offline-first desk PWA, RFID, self-checkout kiosk, acquisitions & serials, ILL, recommendations, events/news, gamification, Telegram/Bale bots, migration wizards from other systems, accessibility extras.
-- Phase: P5 · Area: DB · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, **Phase 4 — Differentiators:** offline-first desk PWA, RFID, self-checkout kiosk, acquisitions & serials, ILL, recommendations, events/news, gamification, Telegram/Bale bots, migration wizards from other systems, accessibility extras.
-- Dependencies: P5-DB-002
-- Status: [ ]
-
-## P5-SEC-003 — **Phase 5 — Polish & launch:** full visual QA light/dark/mobile, copywriting pass, onboarding tours, sales demo environment, security review/pen-test fixes, release notes, pricing-ready edition flags.
-- Phase: P5 · Area: SEC · Source: SPEC §14
-- Acceptance criteria: Given the affected workflow, **Phase 5 — Polish & launch:** full visual QA light/dark/mobile, copywriting pass, onboarding tours, sales demo environment, security review/pen-test fixes, release notes, pricing-ready edition flags.
-- Dependencies: P5-SEC-002
-- Status: [ ]
-
-## P5-UX-003 — A first-time librarian can: finish the setup wizard, add a book by scanning an ISBN with a phone camera (red scan line visible), print labels for 3 copies, register a member with a printed/digital card, check out two items by scanning, receive a due-date receipt, and return one — **all without reading documentation**.
-- Phase: P5 · Area: UX · Source: SPEC §15
-- Acceptance criteria: Given the affected workflow, A first-time librarian can: finish the setup wizard, add a book by scanning an ISBN with a phone camera (red scan line visible), print labels for 3 copies, register a member with a printed/digital card, check out two items by scanning, receive a due-date receipt, and return one — **all without reading documentation**.
-- Dependencies: P5-UX-002
-- Status: [ ]
-
-## P5-DB-004 — Every screen has loading, empty, error, and success states; works in light/dark, RTL/LTR, desktop/tablet/mobile; passes axe with zero critical/serious issues.
-- Phase: P5 · Area: DB · Source: SPEC §15
-- Acceptance criteria: Given the affected workflow, Every screen has loading, empty, error, and success states; works in light/dark, RTL/LTR, desktop/tablet/mobile; passes axe with zero critical/serious issues.
-- Dependencies: P5-DB-003
-- Status: [ ]
-
-## P5-BE-002 — No page contains developer jargon, English leftovers, or inconsistent styles.
-- Phase: P5 · Area: BE · Source: SPEC §15
-- Acceptance criteria: Given the affected workflow, No page contains developer jargon, English leftovers, or inconsistent styles.
-- Dependencies: P5-BE-001
-- Status: [ ]
-
-## P5-OPS-004 — All circulation edge cases (limits, expired member, fines, holds, lost, damaged, back-dated return, renewal limits) are covered by automated tests.
-- Phase: P5 · Area: OPS · Source: SPEC §15
-- Acceptance criteria: Given the affected workflow, All circulation edge cases (limits, expired member, fines, holds, lost, damaged, back-dated return, renewal limits) are covered by automated tests.
-- Dependencies: P5-OPS-003
-- Status: [ ]
-
-## P5-SEC-004 — Tenant isolation, authorization matrix, and STOMP/WebSocket security are verified by automated tests.
-- Phase: P5 · Area: SEC · Source: SPEC §15
-- Acceptance criteria: Given the affected workflow, Tenant isolation, authorization matrix, and STOMP/WebSocket security are verified by automated tests.
-- Dependencies: P5-SEC-003
-- Status: [ ]
-
-## P5-BE-003 — A university tenant can enable SSO + external-member policy; a public-library tenant has none of the university fields visible.
-- Phase: P5 · Area: BE · Source: SPEC §15
-- Acceptance criteria: Given the affected workflow, A university tenant can enable SSO + external-member policy; a public-library tenant has none of the university fields visible.
-- Dependencies: P5-BE-002
-- Status: [ ]
-
-## P5-UX-004 — On-prem install from the Docker bundle works in < 15 minutes using only the install guide, with a valid license file; invalid/expired license behaves as specified without data loss.
-- Phase: P5 · Area: UX · Source: SPEC §15
-- Acceptance criteria: Given the affected workflow, On-prem install from the Docker bundle works in < 15 minutes using only the install guide, with a valid license file; invalid/expired license behaves as specified without data loss.
-- Dependencies: P5-UX-003
-- Status: [ ]
-
-## P5-UX-005 — Demo environment seeded and impressive on first view; investor-ready screenshots/video flows are possible without manual data fixing.
-- Phase: P5 · Area: UX · Source: SPEC §15
-- Acceptance criteria: Given the affected workflow, Demo environment seeded and impressive on first view; investor-ready screenshots/video flows are possible without manual data fixing.
-- Dependencies: P5-UX-004
-- Status: [ ]
-
-## P5-DOC-003 — All docs, changelog, third-party list, and SBOM exist.
-- Phase: P5 · Area: DOC · Source: SPEC §15
-- Acceptance criteria: Given the affected workflow, All docs, changelog, third-party list, and SBOM exist.
-- Dependencies: P5-DOC-002
-- Status: [ ]
-
-## P1-UX-VER-001 — Registration submit stays available and reports field-level errors, password matching, and visibility toggles
-- Phase: P1 · Area: UX · Source: SPEC §1.2 R1–R2, §13.2
-- Acceptance criteria: Registration submit stays available and reports field-level errors, password matching, and visibility toggles behaves observably as described and its automated check passes.
-- Dependencies: none
-- Status: [v]
-
-## P1-UX-VER-002 — Public home book and category sections expose loading, empty, error, and retry states
-- Phase: P1 · Area: UX · Source: SPEC §1.1 P1, §13.1
-- Acceptance criteria: Public home book and category sections expose loading, empty, error, and retry states behaves observably as described and its automated check passes.
-- Dependencies: none
-- Status: [v]
-
-## P1-UX-VER-003 — Dashboard month labels use the Jalali calendar
-- Phase: P1 · Area: UX · Source: SPEC §1.4 A4, §13.5
-- Acceptance criteria: Dashboard month labels use the Jalali calendar behaves observably as described and its automated check passes.
-- Dependencies: none
-- Status: [v]
-
-## P0-TEST-VER-001 — Viewport-specific mobile layout check runs at a mobile width on each browser project without skipping
-- Phase: P0 · Area: TEST · Source: SPEC §12, §15
-- Acceptance criteria: With no pre-existing catalog rows, the test creates one valid ISBN book through the API (201), verifies the book table and paginator, and measures that the rendered row, cells, and paginator do not overlap at 390×844. The mobile-layout assertion sets its own viewport in both Chromium and Pixel 5 projects. `npx playwright test e2e/localized-controls.e2e.spec.ts` passes all four project/test cases with zero skips.
-- Dependencies: none
-- Status: [v]
+# چک‌لیست کامل کارهای انجام‌نشده، ناقص و خراب بک‌اند (libraryBk)
+
+ریپو: [libraryBk](https://github.com/saadati-mohammad/libraryBk) · Spring Boot 4.1 / Java 21 · شاخه `master` بعد از PR #14 · تاریخ بررسی: ۹ دسامبر ۲۰۲۶ · چک‌لیست فرانت (شماره‌های ستون «فرانت»): [LibraryUI/docs/CHECKLIST.md](https://github.com/saadati-mohammad/LibraryUI/blob/master/docs/CHECKLIST.md)
+
+> **این تنها چک‌لیست کارهای این ریپو است.** چک‌لیست قدیمی `docs/CHECKLIST.md` (۲۵۲ رکورد) و کارهای باز `AUDIT_PROGRESS.md`، `AUDIT_REPORT.md`، `BACKEND_STATUS_2026-12-09.md` و `METADATA_SOURCES.md` در این فایل ادغام شده‌اند. سندهای دیگر فقط تاریخچه و شواهد هستند؛ وضعیت کارها فقط اینجا به‌روز شود.
+
+## خلاصه وضعیت
+
+**جمع:** ۱۲۹ کار (۴ خراب، ۷۹ انجام‌نشده، ۴۱ ناقص، ۵ نیاز به تأیید). ردیف‌های ۱ تا ۸۷ از بررسی کد و مستندات ریپو، ردیف‌های ۸۸ تا ۱۲۵ از سند [`LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md`](product/LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md)، و ردیف‌های ۱۲۶ تا ۱۲۹ از اسناد قدیمی ریپو آمده‌اند. بخش ۱۴ هر بخش SPEC را به ردیف‌ها وصل می‌کند، بخش ۱۶ ترتیب اجرا، بخش ۱۷ تعریف انجام و بخش ۱۸ نگاشت شناسه‌های چک‌لیست قدیمی است.
+
+- **کد master کامپایل نمی‌شود.** از PR #9 تا PR #14، شش merge پشت‌سرهم با CI قرمز وارد master شده‌اند. آخرین CI سبز مربوط به PR #8 است ([run 48258452047](https://github.com/saadati-mohammad/libraryBk/actions/runs/48258452047)) و آخرین CI قرمز مربوط به PR #14 ([run 48279635138](https://github.com/saadati-mohammad/libraryBk/actions/runs/48279635138)).
+- چند ماژول جدید (لاگ ممیزی، اعلان‌ها، نقش‌ها و مجوزها، طرح‌های عضویت) فقط جدول و API خواندن و نوشتن دارند. هیچ بخش دیگری از سیستم به آن‌ها داده نمی‌دهد یا از آن‌ها استفاده نمی‌کند.
+- برای هیچ‌کدام از ماژول‌های جدید (جریمه، نسخه فیزیکی، تمدید، طرح عضویت، اعلان، ممیزی، مجوز، تنظیمات) تستی نوشته نشده است. کل پروژه ۴۴ فایل تست و ۲۰۳ تست دارد.
+- مولد کلید لایسنس (`KG.bat`) داخل `src/main/resources` است و همراه برنامه منتشر می‌شود؛ کلید هم امضا ندارد (ردیف ۸۸).
+- در پرداخت جریمه یک باگ منطقی و یک مشکل همزمانی وجود دارد (ردیف‌های ۱۹ و ۲۰).
+
+راهنما:
+- **وضعیت:** «خراب» = الان کار نمی‌کند · «ناقص» = بخشی انجام شده · «انجام‌نشده» = هیچ کدی برایش نیست · «نیاز به تأیید» = باید در محیط واقعی بررسی شود
+- **ستون فرانت:** شماره ردیف مرتبط در چک‌لیست فرانت‌اند
+
+---
+
+## ۱. فوری: build خراب
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 1 | رفع خطای کامپایل | `BookController` خط ۹۴ متد `createBook(book, file, workId)` را با سه آرگومان صدا می‌زند، ولی `BookService` فقط نسخه دوآرگومانی را دارد | `./mvnw clean verify` روی master سبز شود | خراب | `controller/BookController.java`، `service/BookService.java` | 5، 20 | فوری |
+| ☐ 2 | اجرای کامل تست‌ها بعد از رفع build | از PR #9 به بعد هیچ تستی اجرا نشده (`No surefire reports`)، پس مایگریشن V12 و مدل Work/Edition/Item هیچ‌وقت تست نشده‌اند | همه ۲۰۳ تست و مایگریشن‌های H2 سبز شوند | خراب | `src/test`، `db/migration/h2/V12__*` | 5 | فوری |
+| ☐ 3 | جلوگیری از merge با CI قرمز | شش PR با CI شکست‌خورده merge شده‌اند | branch protection روی master با چک اجباری «Build & Test» | انجام‌نشده | تنظیمات GitHub | — | فوری |
+| ☐ 4 | اصلاح README | README می‌گوید «آخرین mergeهای master سبز بوده‌اند»، که الان درست نیست | متن با وضعیت واقعی یکی شود | ناقص | `README.md` | — | پایین |
+
+## ۲. CI و کیفیت کد
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 5 | تست ماژول‌های جدید | هیچ تستی برای `FineService`، `BookItemService`، `MembershipPlanService`، `NotificationService`، `AuditEventService`، `RolePermissionService`، `AppSettingService` و تمدید امانت نیست | تست واحد و یکپارچه برای هر سرویس، شامل مسیرهای خطا و دسترسی | انجام‌نشده | `src/test` | 9–19 | بالا |
+| ☐ 6 | جدی گرفتن اسکن امنیتی وابستگی‌ها | OWASP dependency-check با `continue-on-error: true` اجرا می‌شود، پس آسیب‌پذیری هیچ‌وقت build را متوقف نمی‌کند | خطا برای CVSS ≥ 8 واقعاً build را متوقف کند، با فهرست استثنا | ناقص | `.github/workflows/ci.yml` | — | متوسط |
+| ☐ 7 | CI روی MySQL واقعی | CI فقط روی H2 اجرا می‌شود؛ مایگریشن‌های MySQL هیچ‌وقت اجرا نشده‌اند | job دوم با سرویس MySQL 8 که Flyway و تست‌های یکپارچه را اجرا کند | انجام‌نشده | `ci.yml` | 3 | بالا |
+| ☐ 8 | گزارش پوشش تست و تحلیل ایستا | JaCoCo، SpotBugs یا Checkstyle وجود ندارد | حداقل پوشش تعیین و در CI بررسی شود | انجام‌نشده | `pom.xml` | — | پایین |
+| ☐ 9 | کامنت CI روی هر commit | CI با مجوز `contents: write` برای هر push یک commit comment می‌گذارد که شلوغ‌کننده است و دسترسی بیش از نیاز دارد | گزارش به artifact یا job summary منتقل و مجوز به `read` کاهش یابد | ناقص | `ci.yml` | — | پایین |
+| ☐ 10 | رفع API منسوخ | `ExcelImportController` از API منسوخ استفاده می‌کند (هشدار کامپایل) | هشدار deprecation حذف شود | ناقص | `controller/ExcelImportController.java` | — | پایین |
+
+## ۳. ماژول‌هایی که فقط ظاهرشان ساخته شده
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 11 | ثبت واقعی لاگ ممیزی | جدول `audit_event` و API خواندن هست، ولی هیچ سرویسی `AuditEventService` را صدا نمی‌زند، پس جدول همیشه خالی است | ثبت خودکار رویدادها (ورود، امانت، بازگشت، پرداخت، بخشودگی، تغییر نقش، حذف) با کاربر، زمان، IP و مقدار قبل و بعد، بدون داده حساس | ناقص | `service/AuditEventService.java` | 15، 22 | بالا |
+| ☐ 12 | تولید واقعی اعلان‌ها | API اعلان هست، ولی هیچ بخشی اعلان نمی‌سازد | ساخت اعلان برای نزدیک سررسید، دیرکرد، آماده شدن رزرو و جریمه جدید؛ ارسال زنده با WebSocket | ناقص | `service/NotificationService.java` | 17 | بالا |
+| ☐ 13 | اعمال واقعی مجوزها | جدول `role_permission` و API آن هست، ولی `SecurityConfig` فقط نقش‌های ثابت را بررسی می‌کند و از این جدول استفاده نمی‌شود | بررسی مجوز در هر endpoint (مثل `fines.waive` و `circulation.override`) و تست ماتریس دسترسی | ناقص | `security/SecurityConfig.java`، `service/RolePermissionService.java` | 16 | بالا |
+| ☐ 14 | اتصال طرح عضویت به منطق امانت | `MembershipPlan` فقط در سرویس و کنترلر خودش استفاده می‌شود؛ عضو هیچ ارتباطی با طرح ندارد | ستون `membership_plan_id` روی عضو؛ مدت امانت، سقف امانت، سقف تمدید و نرخ جریمه از طرح خوانده شود | ناقص | `entity/Person.java`، `service/BookLoanService.java` | 13، 58 | بالا |
+| ☐ 15 | استفاده واقعی از تنظیمات | API تنظیمات کلید/مقدار هست، ولی منطق برنامه هیچ مقداری از آن نمی‌خواند | تنظیمات تعریف‌شده با schema و مقدار پیش‌فرض، و استفاده‌شان در سرویس‌ها | ناقص | `service/AppSettingService.java` | 14 | متوسط |
+| ☐ 16 | گزارش‌های کامل | فقط یک گزارش خلاصه هست | گزارش امانت در بازه زمانی، پرامانت‌ترین‌ها، دیرکردها و جریمه‌های وصول‌شده، با خروجی CSV/Excel | ناقص | `controller/ReportsController.java` | 18 | متوسط |
+| ☐ 17 | جست‌وجوی سراسری کامل | جست‌وجوی ساده است | جست‌وجو روی کتاب، عضو، امانت و بارکد با رتبه‌بندی و نرمال‌سازی فارسی | ناقص | `controller/SearchController.java` | 19 | متوسط |
+
+## ۴. منطق امانت، رزرو و جریمه
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 18 | یکی کردن منطق تمدید | تمدید در دو جا جداگانه پیاده شده (`BookLoanService.renewLoan` و `MemberAccountService.renewLoan`) و مقادیر «۲ تمدید» و «۱۴ روز» در کد ثابت نوشته شده‌اند | یک متد مشترک که مقادیر را از طرح عضویت یا تنظیمات بخواند | ناقص | `BookLoanService.java`، `MemberAccountService.java` | 9، 10 | بالا |
+| ☐ 19 | باگ پرداخت ناقص جریمه | اگر مبلغ پرداختی کمتر از مبلغ جریمه باشد، جریمه باز هم کامل «پرداخت‌شده» ثبت می‌شود | پرداخت جزئی وضعیت `PARTIALLY_PAID` و مانده درست داشته باشد؛ پرداخت بیش از مانده رد شود | خراب | `service/FineService.java` (`pay`) | 11 | بالا |
+| ☐ 20 | همزمانی در پرداخت و بخشودگی | قفل یا `@Version` روی `Fine` نیست، پس دو درخواست همزمان می‌توانند دو پرداخت ثبت کنند | قفل خوش‌بینانه یا بدبینانه، با تست همزمانی | انجام‌نشده | `entity/Fine.java` | 11 | بالا |
+| ☐ 21 | دفتر حساب به‌جای ویرایش | وضعیت جریمه مستقیم تغییر داده می‌شود؛ دفتر بدهکار و بستانکار وجود ندارد | ledger فقط‌افزودنی؛ اصلاح فقط با سند معکوس | انجام‌نشده | `entity/Fine.java`، `entity/Payment.java` | 11، 12 | متوسط |
+| ☐ 22 | جریمه خودکار دیرکرد | جریمه فقط دستی ساخته می‌شود؛ job شبانه فقط وضعیت را `OVERDUE` می‌کند | محاسبه روزانه یا هنگام بازگشت، با مهلت ارفاقی، سقف جریمه و حذف روزهای تعطیل | انجام‌نشده | `BookLoanService.scheduledMarkOverdue` | 11 | بالا |
+| ☐ 23 | بررسی رزرو هنگام تمدید | اگر کتاب برای عضو دیگری رزرو شده باشد، تمدید باز هم انجام می‌شود | تمدید با کد خطای `ITEM_ON_HOLD_FOR_OTHER` رد شود | انجام‌نشده | `BookLoanService.renewLoan` | 9، 66 | بالا |
+| ☐ 24 | موتور قوانین امانت | دلیل رد امانت فقط پیام انگلیسی `IllegalStateException` است | کدهای ثابت (`MEMBER_EXPIRED`، `LOAN_LIMIT_REACHED`، `HAS_BLOCKING_FINES`، `ITEM_NOT_FOR_LOAN`) به‌همراه پیام فارسی | انجام‌نشده | `service/BookLoanService.java` | 66 | بالا |
+| ☐ 25 | صف واقعی رزرو | فیلدهای صف در جدول هست، ولی منطق نوبت‌دهی، تخصیص خودکار هنگام بازگشت و مهلت برداشت پیاده نشده | رزرو FIFO برای هر عنوان، اختصاص خودکار نسخه برگشتی، انقضای قفسه رزرو و اعلان | ناقص | `service/ReservationService.java` | 71 | بالا |
+| ☐ 26 | وضعیت‌های تکمیلی امانت | وضعیت‌های گم‌شده، آسیب‌دیده و «عضو می‌گوید برگردانده» و تغییر سررسید وجود ندارد | endpointها و انتقال وضعیت مجاز، با ثبت جریمه جایگزینی | انجام‌نشده | `entity/LoanStatus.java` | 67، 68 | متوسط |
+| ☐ 27 | قفل روی نسخه فیزیکی | قفل `PESSIMISTIC_WRITE` فقط روی `Book` است؛ `BookItem` و `BookLoan` قفل یا `@Version` ندارند | قید یکتایی «یک امانت فعال برای هر نسخه» و تست همزمانی امانت نسخه | ناقص | `entity/BookItem.java`، `repository/BookItemRepository.java` | 65 | بالا |
+| ☐ 28 | تقویم تعطیلات | محاسبه سررسید روزهای تعطیل را در نظر نمی‌گیرد | جدول تعطیلات (تعطیلات رسمی ایران و تعطیلی‌های خاص) و استفاده در محاسبه سررسید | انجام‌نشده | سرویس جدید | 74 | پایین |
+| ☐ 29 | امنیت job زمان‌بندی‌شده در چند نمونه | `@Scheduled` بدون ShedLock است؛ اگر دو نمونه سرور اجرا شود، job دو بار اجرا می‌شود | ShedLock یا قفل دیتابیسی | انجام‌نشده | `SchedulingConfig.java` | — | پایین |
+| ☐ 30 | رسید امانت و پرداخت | endpoint رسید وجود ندارد | خروجی PDF و قالب چاپ حرارتی | انجام‌نشده | سرویس جدید | 70 | پایین |
+
+## ۵. کاتالوگ و مدل داده
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 31 | تکمیل مهاجرت Work/Edition/Item | مایگریشن V12 (H2) و V11 (MySQL) نوشته شده ولی به‌خاطر build خراب هیچ‌وقت اجرا یا تست نشده‌اند | اجرای سالم روی H2 و MySQL، و تست انتقال داده قدیمی (کتاب و امانت‌ها) | نیاز به تأیید | `db/migration/*/V1[12]__work_edition_item_model.sql` | 20 | بالا |
+| ☐ 32 | انتقال تاریخچه امانت به نسخه | امانت‌های قدیمی به کتاب وصل‌اند، نه به نسخه | تخصیص قطعی و قابل تکرار امانت‌های قدیمی به نسخه‌ها، همراه با گزارش مغایرت | ناقص | `BookItemService` (`reconcile`) | 65 | بالا |
+| ☐ 33 | نویسنده، موضوع و ناشر ساخت‌یافته | این فیلدها هنوز رشته‌اند | موجودیت‌های `Author`، `Subject` و `Publisher` با رابطه چندبه‌چند، API پیشنهاد خودکار و مهاجرت داده موجود | انجام‌نشده | `entity/Book.java` | 40 | بالا |
+| ☐ 34 | تشخیص تکراری | فقط ISBN یکتا بررسی می‌شود | تشخیص با ISBN و با عنوان، نویسنده و سال نرمال‌شده؛ پیشنهاد «افزودن نسخه» | ناقص | `BookService` | 42 | متوسط |
+| ☐ 35 | فیلدهای متادیتای بیشتر | قیمت، منبع تهیه، اهدایی، وضعیت فیزیکی، سری و تگ‌ها نیست | ستون‌ها، مایگریشن و DTO | انجام‌نشده | `entity/Book.java`، `entity/BookItem.java` | 44 | پایین |
+| ☐ 36 | موجودی در API عمومی | خروجی کاتالوگ عمومی تعداد موجود از کل را نمی‌دهد | فیلد `available/total` و facetهای موضوع، نویسنده، زبان و سال | ناقص | `PublicCatalogController` | 75، 76 | بالا |
+| ☐ 37 | انبارگردانی | وجود ندارد | جلسه انبارگردانی برای هر محل، ثبت اسکن‌ها و گزارش مغایرت | انجام‌نشده | سرویس جدید | 48 | متوسط |
+| ☐ 38 | عملیات گروهی و چاپ برچسب | وجود ندارد | endpoint تغییر گروهی محل و وضعیت، و تولید PDF برچسب بارکد | انجام‌نشده | سرویس جدید | 45، 46 | متوسط |
+| ☐ 39 | ایمپورت امن و قابل برگشت | پیش‌نمایش و ثبت دو درخواست جدا هستند و توکن پیش‌نمایش ندارند | توکن پیش‌نمایش پایدار، idempotency و امکان undo برای هر ایمپورت | ناقص | `ExcelImportService` | 7، 47 | متوسط |
+| ☐ 40 | MARC21 و UNIMARC | وجود ندارد | ایمپورت و اکسپورت با marc4j | انجام‌نشده | سرویس جدید | — | پایین |
+
+## ۶. امنیت
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 41 | محدودیت نرخ توزیع‌شده | `AuthRateLimitFilter` از `ConcurrentHashMap` درون حافظه استفاده می‌کند و فقط `remoteAddr` را می‌بیند؛ پشت proxy همه کاربران یک IP دارند | پیکربندی proxy مطمئن (`X-Forwarded-For`)، و Redis یا Bucket4j برای چند نمونه | ناقص | `security/AuthRateLimitFilter.java` | — | بالا |
+| ☐ 42 | Swagger در production | `/swagger-ui/**` و `/v3/api-docs/**` در همه پروفایل‌ها عمومی‌اند | در production غیرفعال یا فقط برای ادمین | انجام‌نشده | `SecurityConfig.java` | — | متوسط |
+| ☐ 43 | CORS سخت‌گیرانه | `allowed-headers=*` همراه با `allow-credentials=true` | فهرست صریح هدرها | ناقص | `application.properties` | — | متوسط |
+| ☐ 44 | چرخه عمر توکن | JWT بیست‌وچهار ساعت معتبر است و refresh token ندارد (عمداً، طبق توضیح خود کد) | access token کوتاه و refresh token در کوکی HttpOnly، یا دلیل مستند برای وضعیت فعلی | ناقص | `security/JwtService.java` | 87 | متوسط |
+| ☐ 45 | مدیریت نشست‌ها | فقط ابطال کلی با `authVersion` وجود دارد | جدول نشست‌ها با فهرست، ابطال یکی یا همه، و آخرین ورود | انجام‌نشده | `AuthVersionService` | 87، 89 | متوسط |
+| ☐ 46 | ورود دومرحله‌ای | وجود ندارد | TOTP و کدهای پشتیبان برای کارمندان | انجام‌نشده | سرویس جدید | 88 | پایین |
+| ☐ 47 | قفل حساب بعد از تلاش ناموفق | فقط محدودیت IP وجود دارد، قفل حساب نیست | قفل تدریجی برای هر حساب، همراه با پیام روشن | انجام‌نشده | `AuthController` | 89 | متوسط |
+| ☐ 48 | حذف حساب پیش‌فرض admin | در پروفایل development حساب `admin/admin` پیش‌فرض است | ویزارد راه‌اندازی اولیه؛ در production بدون مقدار env، برنامه بالا نیاید | ناقص | `application-development.properties`، `StaffAccountBootstrap` | 90 | متوسط |
+| ☐ 49 | هدرهای امنیتی | در `SecurityConfig` هیچ تنظیمی برای هدرها (CSP یا HSTS) وجود ندارد | هدرهای امنیتی در `SecurityConfig` و تست آن‌ها | انجام‌نشده | `SecurityConfig.java` | — | متوسط |
+| ☐ 50 | نشست‌های اسکنر در حافظه | جلسه‌های اسکن موبایل و شناسه‌های idempotency در حافظه‌اند و با ری‌استارت پاک می‌شوند | ذخیره در دیتابیس یا Redis | ناقص | `PhoneScannerSessionService` | 6 | پایین |
+| ☐ 51 | اسکن آپلود فایل | hook ویروس‌یاب و تغییر اندازه تصویر وجود ندارد | hook اسکن، تولید thumbnail و WebP | انجام‌نشده | `FileService` | — | پایین |
+| ☐ 52 | بازبینی امنیتی جامع | تا امروز فقط بازبینی موردی انجام شده | بازبینی بر اساس OWASP ASVS L2 و تست نفوذ پایه | انجام‌نشده | — | — | متوسط |
+
+## ۷. هویت و اعضا
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 53 | تأیید ایمیل در ثبت‌نام | وجود ندارد؛ به همین دلیل ثبت‌نام در production خاموش است | توکن یک‌بارمصرف با مهلت انقضا، امکان ارسال دوباره و فعال شدن حساب فقط بعد از تأیید | انجام‌نشده | `MemberRegistrationService` | 84 | بالا |
+| ☐ 54 | ریسک تصاحب حساب با کد ملی | اتصال حساب به رکورد عضو با کد ملی انجام می‌شود؛ کسی که کد ملی و ایمیل را بداند می‌تواند حساب را تصاحب کند | اتصال امن (کد دعوت یا تأیید کتابدار) | ناقص | `MemberRegistrationService` | 84 | بالا |
+| ☐ 55 | CAPTCHA و رضایت‌نامه | وجود ندارد | CAPTCHA قابل تعویض (مثل Turnstile) و ثبت رضایت قوانین و حریم خصوصی | انجام‌نشده | `AuthController` | 84 | متوسط |
+| ☐ 56 | صف ارسال ایمیل | ایمیل مستقیم ارسال می‌شود؛ outbox پایدار وجود ندارد | جدول outbox با تلاش دوباره و قالب‌های ایمیل | انجام‌نشده | `PasswordResetService` | — | متوسط |
+| ☐ 57 | کارت و شماره عضویت | شماره عضویت، تاریخ انقضا و تمدید عضویت وجود ندارد | ستون‌ها، API و تولید PDF کارت | انجام‌نشده | `entity/Person.java` | 60 | متوسط |
+| ☐ 58 | وضعیت‌ها و محدودیت‌های عضو | فقط فعال یا غیرفعال است | وضعیت‌های Pending، Active، Suspended، Expired و Blocked، همراه با یادداشت و دلیل محدودیت | انجام‌نشده | `entity/Person.java` | 59 | متوسط |
+| ☐ 59 | خلاصه پروفایل عضو | endpoint تجمیعی وجود ندارد | یک endpoint برای امانت‌ها، رزروها، بدهی و محدودیت‌های عضو | انجام‌نشده | `PersonController` | 59، 12 | بالا |
+| ☐ 60 | دعوت کارمند با ایمیل | رمز کارمند را ادمین دستی وارد می‌کند | لینک تعیین رمز با مهلت انقضا | انجام‌نشده | `StaffAccountService` | 86 | متوسط |
+| ☐ 61 | حریم خصوصی و نگهداری داده | سیاست نگهداری یا ناشناس‌سازی تاریخچه، و خروجی و حذف داده عضو وجود ندارد | سیاست هر نوع رکورد، endpointهای خروجی و حذف، و job ناشناس‌سازی | انجام‌نشده | — | — | متوسط |
+
+## ۸. دیتابیس و مایگریشن
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 62 | هم‌ترازی شماره مایگریشن‌ها | شماره‌ها بین H2 و MySQL یکی نیست (H2 دوازده نسخه دارد و MySQL یازده؛ مثلاً foundation در H2 نسخه ۱۰ و در MySQL نسخه ۹ است)؛ `use_long_binary_columns` معادل MySQL ندارد | سند تطبیق و تستی که schema نهایی دو دیتابیس را مقایسه کند | ناقص | `db/migration/h2`، `db/migration/mysql` | — | بالا |
+| ☐ 63 | `baseline-on-migrate` در production | `spring.flyway.baseline-on-migrate=true` در production می‌تواند دیتابیس ناقص را بی‌صدا به‌عنوان baseline بپذیرد | در production خاموش شود و baseline دستی و مستند انجام شود | ناقص | `application-production.properties` | — | متوسط |
+| ☐ 64 | تمرین مهاجرت روی کپی داده واقعی | انجام نشده | اجرای مایگریشن روی کپی دیتابیس production در staging و مستند کردن زمان و rollback | انجام‌نشده | — | 3 | بالا |
+| ☐ 65 | پشتیبان‌گیری و بازیابی | وجود ندارد | پشتیبان زمان‌بندی‌شده از دیتابیس و فایل‌ها، تمرین بازیابی، و تعیین RPO و RTO | انجام‌نشده | — | — | بالا |
+| ☐ 66 | بررسی ایندکس‌ها | ایندکس جست‌وجو و فهرست‌ها با EXPLAIN بررسی نشده‌اند | ایندکس‌های لازم و FULLTEXT برای جست‌وجو | انجام‌نشده | مایگریشن جدید | — | متوسط |
+| ☐ 67 | چندکتابخانه‌ای (tenant) | هیچ اشاره‌ای به `tenant` در کد نیست | تصمیم مستند (ستون یا schema) و فیلتر یکسان در همه کوئری‌ها | انجام‌نشده | — | 93 | پایین |
+
+## ۹. استقرار و عملیات
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 68 | روشن شدن مقصد استقرار | هم Dockerfile برای Render هست و هم `liara.json`؛ معلوم نیست کدام فعال است | یک مقصد مستند با فهرست متغیرهای محیطی | ناقص | `Dockerfile`، `liara.json` | 3 | بالا |
+| ☐ 69 | محیط staging | وجود ندارد؛ previewهای فرانت به سرور اصلی وصل‌اند | سرور و دیتابیس staging جدا | انجام‌نشده | — | 4 | بالا |
+| ☐ 70 | تأیید استقرار فعلی | نسخه مستقر، متغیرها، MySQL و SMTP روی Render بررسی نشده‌اند | smoke test فقط‌خواندنی و ثبت نسخه مستقر | نیاز به تأیید | — | 3 | بالا |
+| ☐ 71 | حافظه محدود سرور | heap در Dockerfile روی ۲۸۰ مگابایت تنظیم شده (برای پلن رایگان Render)؛ ایمپورت اکسل تا ۵۰۰۰ ردیف ممکن است حافظه را تمام کند | تست بار ایمپورت و گزارش، و تنظیم حافظه یا پردازش streaming | نیاز به تأیید | `Dockerfile` | — | متوسط |
+| ☐ 72 | لاگ ساخت‌یافته و شناسه درخواست | لاگ JSON و correlation ID وجود ندارد | لاگ JSON، شناسه درخواست و بدون داده حساس | انجام‌نشده | `logback` | — | متوسط |
+| ☐ 73 | health check و مانیتورینگ | `SecurityConfig` مسیر `/actuator/health` را عمومی کرده، ولی وابستگی Actuator در `pom.xml` نیست، پس این مسیر اصلاً وجود ندارد | افزودن Actuator، readiness و liveness، Micrometer و Prometheus، و گزارش خطا (Sentry یا مشابه) | خراب | `pom.xml` | — | متوسط |
+| ☐ 74 | job‌های غیرهمزمان | ایمپورت، گزارش و اعلان همزمان و درون درخواست اجرا می‌شوند | جدول job پایدار با گزارش پیشرفت از طریق WebSocket | انجام‌نشده | — | 47 | پایین |
+| ☐ 75 | ذخیره‌سازی فایل | فایل‌ها روی دیسک محلی (`~/chat-uploads`) ذخیره می‌شوند و روی Render با هر استقرار پاک می‌شوند | لایه انتزاعی و ذخیره در S3 یا MinIO | ناقص | `FileService`، `app.upload.dir` | 49، 61 | بالا |
+
+## ۱۰. قرارداد API
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 76 | قالب استاندارد خطا | `GlobalExceptionHandler` قالب خطای اختصاصی دارد، نه RFC 9457 (Problem Details)؛ پیام‌ها انگلیسی‌اند و کد ثابت ندارند | Problem Details با `code` ثابت، پیام فارسی و خطای هر فیلد | ناقص | `exception/GlobalExceptionHandler.java` | 66 | بالا |
+| ☐ 77 | نسخه‌بندی API | فقط `/api/v1/files` نسخه دارد و بقیه بدون نسخه‌اند | پیشوند `/api/v1` برای همه، با دوره گذار | ناقص | همه کنترلرها | — | پایین |
+| ☐ 78 | تولید خودکار کلاینت TypeScript | فرانت سرویس‌ها را دستی می‌نویسد و ممکن است با بک‌اند ناهماهنگ شود | OpenAPI کامل و تولید کلاینت در CI فرانت | انجام‌نشده | `OpenApiConfig.java` | 5 | متوسط |
+| ☐ 79 | قفل خوش‌بینانه هنگام ویرایش | ETag یا If-Match وجود ندارد؛ دو کارمند همزمان می‌توانند تغییرات هم را پاک کنند | `@Version` و ETag روی کتاب، عضو و نسخه | انجام‌نشده | entityها | — | متوسط |
+| ☐ 80 | دو مسیر برای یک API | `/api/book-items` و `/api/items`، و همچنین `/api/book` و `/api/editions`، به یک کنترلر می‌رسند | یک مسیر رسمی، و مسیر دیگر به‌عنوان deprecated مستند شود | ناقص | `BookItemController`، `BookController` | — | پایین |
+
+## ۱۱. فازهای بعدی محصول
+
+| ☐ | کار | جزئیات | وضعیت | فرانت | اولویت |
+|---|---|---|---|---|---|
+| ☐ 81 | ورود با حساب دانشگاه | OIDC، SAML، LDAP و CAS، و همگام‌سازی با سامانه آموزشی | انجام‌نشده | 95 | پایین |
+| ☐ 82 | استانداردهای کتابخانه‌ای | Z39.50/SRU، OAI-PMH و SIP2 برای دستگاه‌های خودامانت و گیت امنیتی | انجام‌نشده | 92 | پایین |
+| ☐ 83 | پرداخت آنلاین | درگاه‌های زرین‌پال و IDPay پشت یک interface | انجام‌نشده | 79 | پایین |
+| ☐ 84 | پیامک و اعلان push | ارائه‌دهنده پیامک، Web Push و ربات‌های پیام‌رسان | انجام‌نشده | 17 | پایین |
+| ☐ 85 | لایسنس و نسخه‌ها | فایل لایسنس امضاشده، محدودیت‌ها و feature flag برای هر نسخه | انجام‌نشده | 93 | پایین |
+| ☐ 86 | داده نمایشی | تولید و ریست داده نمونه در پروفایل demo | انجام‌نشده | 94 | پایین |
+| ☐ 87 | ماژول‌های جانبی | خرید و سفارش کتاب، نشریات، امانت بین کتابخانه‌ای، رزرو اتاق و مخزن پایان‌نامه | انجام‌نشده | 95 | پایین |
+
+
+## ۱۲. موارد اضافه از سند SPEC: معماری و امنیت
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 88 | مولد کلید لایسنس داخل artifact | `KG.bat` در `src/main/resources` است، پس داخل jar منتشر می‌شود؛ کلید فقط SHA-256 سریال مادربرد و بدون امضاست و هر کسی می‌تواند آن را بسازد (`KeyPromptValidator`) | حذف `KG.bat` از resources؛ فایل لایسنس امضاشده (Ed25519 یا RSA) با مشتری، نسخه (عمومی، دانشگاهی، سازمانی)، سقف‌ها، ماژول‌ها، انقضا و مهلت؛ حالت فقط‌خواندنی بعد از انقضا بدون از دست رفتن داده؛ صفحه لایسنس؛ ابزار جدا برای فروشنده | ناقص | `resources/KG.bat`، `config/KeyPromptValidator.java` | 93 | بالا |
+| ☐ 89 | نشت entity در API | `BookController` و `PersonController` خود entity را با `@RequestPart` می‌گیرند و `MembershipPlanController` entity را با `@RequestBody` می‌گیرد و برمی‌گرداند؛ خطر mass-assignment | DTO برای همه ورودی‌ها و خروجی‌ها، با MapStruct | ناقص | `BookController`، `PersonController`، `MembershipPlanController` | — | بالا |
+| ☐ 90 | API تاریخچه با Envers | `@Audited` فقط روی Book، BookLoan، Message، Person و Reservation است؛ هیچ API برای خواندن revision نیست؛ BookItem، Fine، Work و StaffAccount تاریخچه ندارند | endpoint تاریخچه هر رکورد با diff و بازگردانی | ناقص | `entity/*` | 22 | متوسط |
+| ☐ 91 | حذف نرم و سطل زباله | هیچ حذف نرمی در کد نیست | حذف نرم برای کتاب، نسخه و عضو، با بازگردانی و پاک کردن نهایی | انجام‌نشده | entityها | 143 | متوسط |
+| ☐ 92 | اعتبارسنجی مشترک | کد ملی فقط unique است و چک‌سام ندارد؛ نرمال‌سازی تلفن نیست | validator برای چک‌سام کد ملی، موبایل ایران و E.164، پاسپورت و شماره دانشجویی؛ کد ملی اختیاری و قابل تنظیم برای هر کتابخانه؛ همان قوانین در فرانت | انجام‌نشده | `entity/Person.java` | 138 | بالا |
+| ☐ 93 | کلید idempotency در امانت | idempotency فقط برای اسکنر هست | کلید idempotency برای امانت، بازگشت، تمدید و پرداخت | انجام‌نشده | `BookLoanController`، `FineController` | 6 | متوسط |
+| ☐ 94 | قالب یکسان صفحه‌بندی | قالب پاسخ فهرست‌ها یکدست بودنش بررسی نشده | `Page<T>` یکسان و فیلتر با Specification در همه فهرست‌ها | نیاز به تأیید | کنترلرها | 31 | متوسط |
+| ☐ 95 | کش | هیچ کشی نیست | Caffeine یا Redis برای facetهای کاتالوگ و تنظیمات | انجام‌نشده | — | — | پایین |
+| ☐ 96 | سرویس جست‌وجوی قابل تعویض | `PersianSearchNormalizer` هست، ولی endpoint پیشنهاد هنگام تایپ نیست | interface `SearchService` (MySQL FULLTEXT اول، قابل تعویض با OpenSearch یا Meilisearch)، endpoint suggest، تحمل غلط تایپی | ناقص | `util/PersianSearchNormalizer.java` | 77 | متوسط |
+| ☐ 97 | مدل غنی کاتالوگ | فقط متن آزاد (ردیف ۳۳) | Contributor با نقش (نویسنده، مترجم، ویراستار، تصویرگر) و رابطه چندبه‌چند، ادغام authority با «همچنین ببینید»، موضوع سلسله‌مراتبی (DDC، LCSH، سرعنوان فارسی)، ناشر، سری با شماره جلد، زبان ISO 639 | انجام‌نشده | `entity/Book.java`، `Work.java` | 40 | بالا |
+| ☐ 98 | شعبه و محل | `BookItem.locationCode` فقط یک رشته است | entityهای Branch و Location (بخش، قفسه، ردیف)، ساعات هر شعبه، انتقال بین شعب | انجام‌نشده | `entity/BookItem.java` | 148 | متوسط |
+| ☐ 99 | وضعیت و نوع آیتم | `BookItemStatus` فقط شش وضعیت دارد و IN_TRANSIT، MISSING، REFERENCE_ONLY و NOT_FOR_LOAN را ندارد | وضعیت‌های کامل، نوع آیتم با قوانین امانت خودش، شماره راهنما (دیویی، کاتر، سال)، شماره ثبت، اطلاعات تهیه، شناسه RFID | ناقص | `entity/BookItemStatus.java`، `BookItem.java` | 144 | متوسط |
+| ☐ 100 | منابع متادیتا | چند منبع هست (`docs/METADATA_SOURCES.md`) | منبع هر فیلد، کش و محدودیت هر منبع، Wikidata، انتخاب بین نامزدها، دریافت کاور از منبع | ناقص | `service/BookMetadataService.java` | 142 | پایین |
+| ☐ 101 | وجین مجموعه | وجود ندارد | گزارش آیتم‌های کم‌امانت و خروج از مجموعه با دلیل | انجام‌نشده | — | — | پایین |
+| ☐ 102 | مدل کامل اعضا | فقط Person | MemberCategory، Guardian، MemberNote، MemberBlock؛ تشخیص تکراری هنگام ساخت (نام و تولد، کد، ایمیل، تلفن)؛ فیلدهای دانشگاهی؛ اعضای خارجی فقط با فعال بودن تنظیم مربوط | انجام‌نشده | `entity/Person.java` | 64، 141 | متوسط |
+| ☐ 103 | حالت‌های ثبت‌نام | فقط روشن یا خاموش | باز، نیازمند تأیید، فقط دعوت، فقط SSO؛ OTP پیامکی؛ ورود با لینک جادویی برای اعضا | انجام‌نشده | `MemberRegistrationService` | 85 | متوسط |
+| ☐ 104 | عملیات پیشرفته امانت | تغییر سررسید، بازگشت با تاریخ گذشته و انتقال وجود ندارد | تغییر سررسید با مجوز و دلیل و ثبت ممیزی؛ بازگشت با تاریخ گذشته (با مجوز)؛ انتقال؛ مدت امانت بر اساس نوع آیتم؛ ارسال رسید با ایمیل یا پیامک | انجام‌نشده | `BookLoanService` | 140 | بالا |
+| ☐ 105 | رزرو تکمیلی | فقط فیلد `pickup` در `Reservation` | محل برداشت، تعلیق و فعال‌سازی، رزرو در سطح عنوان یا نسخه، گزارش «اقلامی که باید از قفسه برداشت» و «رزروهای آماده» | انجام‌نشده | `ReservationService` | 71 | متوسط |
+| ☐ 106 | انواع جریمه و صندوق | فقط جریمه عمومی | جریمه گم‌شدن (هزینه و کارمزد)، آسیب، حق عضویت، کارت المثنی؛ سقف و آستانه مسدودی؛ صندوق نقدی (باز و بسته کردن، جمع روزانه) | انجام‌نشده | `FineService` | 11، 149 | متوسط |
+| ☐ 107 | نقش‌های پیش‌ساخته | فقط دو نقش ثابت | نقش‌های Owner، Admin، Head Librarian، Librarian، Circulation Clerk، Cataloger، Read-only و Auditor؛ نقش سفارشی؛ مجوز محدود به شعبه؛ نام‌گذاری `catalog.edit`، `circulation.override`، `fines.waive` و… | انجام‌نشده | `entity/StaffRole.java` | 16، 128 | بالا |
+| ☐ 108 | ممیزی ضد دستکاری | وجود ندارد | زنجیره hash اختیاری و خروجی لاگ ممیزی | انجام‌نشده | `AuditEventService` | 15 | پایین |
+| ☐ 109 | تست‌های امنیتی | `StompAuthChannelInterceptor` هست، ولی ماتریس دسترسی تست نشده | تست ماتریس هر endpoint × نقش، تست IDOR، تست مجوز STOMP، تست جداسازی tenant، اسکن پایه ZAP در CI، secret scanning، SBOM با CycloneDX، `docs/THIRD_PARTY.md` | انجام‌نشده | `src/test`، `ci.yml` | — | بالا |
+| ☐ 110 | سیاست رمز | BCrypt هست | حداقل ۱۲ نویسه در بک‌اند، بررسی اختیاری رمز لو رفته (HIBP با k-anonymity) | نیاز به تأیید | `security/` | 105 | متوسط |
+
+## ۱۳. موارد اضافه از سند SPEC: گزارش، یکپارچه‌سازی و عملیات
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 111 | گزارش‌های کامل | فقط خلاصه (ردیف ۱۶) | heatmap ساعات اوج، رشد مجموعه، مقایسه شعب، اقلامی که هرگز امانت نرفته‌اند، گزارش مالی، فعالیت کارمندان، نتایج انبارگردانی؛ زمان‌بندی و ارسال ایمیلی؛ ذخیره پارامترها | انجام‌نشده | `ReportsController` | 18 | متوسط |
+| ☐ 112 | اعلان‌های کامل | فقط پوسته (ردیف ۱۲) | اخطار اول، دوم و سوم دیرکرد، انقضای کارت، خوشامد، خلاصه تازه‌ها؛ قالب HTML و متنی برای هر زبان؛ ترجیحات هر عضو؛ لاگ ارسال با تلاش دوباره؛ ساعات سکوت | انجام‌نشده | `NotificationService` | 17، 147 | متوسط |
+| ☐ 113 | API عمومی | وجود ندارد | webhookها (`loan.created`، `hold.ready`، `member.created`) و API key با scope و محدودیت تعداد | انجام‌نشده | — | 151 | پایین |
+| ☐ 114 | ابزار مهاجرت | وجود ندارد | ایمپورت از Koha، Evergreen، Excel/CSV، فایل MARC و نرم‌افزارهای رایج ایرانی، با ویزارد و گزارش اعتبارسنجی | انجام‌نشده | — | 47 | پایین |
+| ☐ 115 | همگام‌سازی سامانه آموزشی | وجود ندارد | ایمپورت زمان‌بندی‌شده CSV، API یا LDAP با نگاشت، dry-run و ثبت ممیزی؛ انقضای خودکار عضویت هنگام فارغ‌التحصیلی | انجام‌نشده | — | 95 | پایین |
+| ☐ 116 | چاپگرها | وجود ندارد | ZPL و ESC-POS برای برچسب، رسید حرارتی ۵۸ و ۸۰ میلی‌متری، کارت PDF | انجام‌نشده | — | 45، 70 | پایین |
+| ☐ 117 | SaaS و ماژول‌ها | وجود ندارد | طرح اشتراک، اندازه‌گیری مصرف (عضو، آیتم، فضا)، صورت‌حساب (Stripe و زرین‌پال پشت یک interface)، دوره آزمایشی، دامنه اختصاصی؛ feature flag برای هر نسخه | انجام‌نشده | — | 93 | پایین |
+| ☐ 118 | پیکربندی | `BusinessClockConfiguration` هست | پروفایل‌های `dev`، `test`، `prod` و `demo`؛ اعتبارسنجی پیکربندی هنگام شروع با پیام روشن؛ secretها فقط از env یا Vault؛ ذخیره UTC و منطقه زمانی هر کتابخانه (پیش‌فرض Asia/Tehran) | ناقص | `application*.properties` | — | متوسط |
+| ☐ 119 | داده مرجع | وجود ندارد | Flyway repeatable seed برای زبان‌ها، نقش‌ها، مجوزها و تنظیمات پیش‌فرض | انجام‌نشده | `db/migration` | — | متوسط |
+| ☐ 120 | معماری ماژولار | همه کد در لایه‌های مشترک است | ماژول‌های catalog، circulation، members، holds، fines، notifications، reports، admin، licensing و audit (مثلاً با Spring Modulith)؛ تست معماری با ArchUnit؛ پوشش حداقل ۸۰٪ برای کد سیاست‌ها | انجام‌نشده | `src/main/java` | — | پایین |
+| ☐ 121 | تست‌های تکمیلی | وجود ندارد | تست مهاجرت از schema قدیم به جدید، تست همزمانی امانت و بازگشت، تست بار با k6 یا Gatling (یک میلیون آیتم، ۲۰۰ هزار عضو، ۵۰ کاربر میز امانت، p95 خواندن کمتر از ۳۰۰ms و نوشتن کمتر از ۶۰۰ms) | انجام‌نشده | `src/test` | — | متوسط |
+| ☐ 122 | نصب و به‌روزرسانی | فقط Dockerfile | Docker Compose، Helm chart، اسکریپت نصب یک‌خطی، سرویس ویندوز، به‌روزرسانی خودکار با پیش‌بررسی مایگریشن، داشبورد سلامت، نمایش لاگ، دانلود support bundle؛ نصب on-prem در کمتر از ۱۵ دقیقه | انجام‌نشده | `Dockerfile` | 151 | متوسط |
+| ☐ 123 | API همگام‌سازی آفلاین | وجود ندارد | پذیرش صف تراکنش‌های آفلاین میز امانت با حل تعارض | انجام‌نشده | — | 91 | پایین |
+| ☐ 124 | ماژول‌های فاز ۴ و ۵ | فقط در ردیف ۸۷ نام برده شده‌اند | پیشنهاد خرید، تأیید، سفارش، دریافت و ساخت خودکار آیتم، فروشنده، بودجه و فاکتور؛ نشریات (پیش‌بینی شماره، دریافت، پیگیری، صحافی)؛ امانت کتاب الکترونیکی با URL امضاشده؛ مخزن پایان‌نامه با embargo؛ رزرو درسی؛ امانت بین کتابخانه‌ای؛ رویدادها با ثبت‌نام و بنر اطلاعیه؛ بسته‌ها و تجهیزات؛ رزرو اتاق با QR؛ gamification؛ پیشنهاد کتاب؛ مدیریت نقد و فیلتر الفاظ فارسی؛ نامه تسویه‌حساب PDF | انجام‌نشده | — | 83، 95، 151 | پایین |
+| ☐ 125 | مستندات و موارد حقوقی | بخشی از سندها هست | راهنمای مدیر، شروع سریع کتابدار، راهنمای نصب، whitepaper امنیتی به فارسی و انگلیسی؛ قالب سیاست حریم خصوصی و کوکی؛ `docs/CHANGELOG.md` و `docs/DECISIONS.md` به‌روز؛ status page؛ analytics اختیاری و حافظ حریم خصوصی | ناقص | `docs/` | 132، 156 | پایین |
+
+## ۱۴. ردگیری بخش‌های SPEC
+
+هر بخش سند [`LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md`](product/LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md) به ردیف‌های این چک‌لیست وصل شده است. ردگیری نقص‌های بخش ۱ (P1 تا D4) در [چک‌لیست فرانت](https://github.com/saadati-mohammad/LibraryUI/blob/master/docs/CHECKLIST.md) آمده است.
+
+| بخش SPEC | موضوع | ردیف‌های بک‌اند |
+|---|---|---|
+| 0 | روش کار، Flyway، THIRD_PARTY، CHANGELOG | 1 تا 4، 62، 109، 125 |
+| 3.1 | چند tenant، لایسنس، SaaS، feature flag | 67، 85، 88، 117 |
+| 3.2 | ماژول‌ها، DTO، RFC 9457، صفحه‌بندی، ETag، اعتبارسنجی، همزمانی، کار پس‌زمینه، فایل، کش، جست‌وجو، observability، پیکربندی، دیتابیس، API | 20، 27، 29، 51، 66، 72 تا 80، 89، 92، 94، 95، 96، 118، 119، 120 |
+| 6.1 | کاتالوگ، وضعیت و نوع آیتم، MARC، authority، تکراری، کاور، وجین، انبارگردانی، برچسب | 31 تا 40، 97، 98، 99، 100، 101 |
+| 6.2 | اعضا، طرح‌ها، وضعیت‌ها، تکراری، دانشگاه، حریم خصوصی | 14، 57، 58، 61، 102 |
+| 6.3 | میز امانت، سیاست‌ها، تقویم، آفلاین | 18، 23، 24، 26، 28، 30، 104، 123 |
+| 6.4 | رزرو | 25، 105 |
+| 6.5 | جریمه و پرداخت | 19 تا 22، 83، 106 |
+| 6.6 و 6.7 | سفارش، نشریات، دیجیتال، پایان‌نامه، امانت بین کتابخانه‌ای | 87، 124 |
+| 6.8 | نقش‌ها، ممیزی، امنیت ASVS، پشتیبان | 11، 13، 41 تا 52، 65، 107، 108، 109، 110 |
+| 6.9 | گزارش‌ها | 16، 111 |
+| 6.10 | اعلان‌ها | 12، 56، 84، 112 |
+| 6.11 | مرکز تنظیمات | 15 |
+| 8 | استانداردها، هویت، SIS، API عمومی، پرداخت، پیام، مهاجرت، سخت‌افزار | 40، 81، 82، 83، 84، 113، 114، 115، 116 |
+| 9 | ویزارد، داده نمونه، جست‌وجوی سراسری، نصب، تست بار و بقیه | 17، 48، 86، 121، 122، 124، 125 |
+| 11 و 12 | کارایی، پایداری، تست و دروازه‌های CI | 5 تا 9، 93، 109، 121 |
+
+## ۱۵. موارد باقی‌مانده از اسناد قدیمی ریپو
+
+این ردیف‌ها از بخش‌های «remaining»، «Known risks» و «Still not implemented» در `docs/AUDIT_PROGRESS.md`، `docs/AUDIT_REPORT.md`، `docs/BACKEND_STATUS_2026-12-09.md` و `docs/METADATA_SOURCES.md` آمده‌اند و در ردیف‌های قبلی نبودند.
+
+| ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
+|---|---|---|---|---|---|---|---|
+| ☐ 126 | یکتایی ISBN در دیتابیس | تکراری فقط در زمان ایمپورت و داخل یک فایل بررسی می‌شود؛ دو ایمپورت همزمان روی چند نمونه سرور می‌توانند رکورد تکراری بسازند | سیاست تطبیق رکوردهای تکراری قدیمی تعریف و اجرا شود، سپس unique constraint روی ISBN نرمال‌شده (یا روی Edition بعد از ردیف ۳۱) در هر دو مسیر Flyway اضافه شود؛ تست همزمانی | ناقص | `BookService`، `db/migration` | 7، 42 | بالا |
+| ☐ 127 | منبع متادیتای کتاب ایرانی | تست زنده با ISBN ایرانی `9786001181146`: Open Library پاسخ 404 و Google Books بدون کلید پاسخ 403 داد (`METADATA_SOURCES.md`، T-037) | یک منبع مستند یا دارای مجوز برای کتاب فارسی اضافه شود (بدون استفاده از منبع غیرمستند)؛ تست زنده موفق با یک رکورد ایرانی واقعی ثبت شود | انجام‌نشده | `metadata/` | 44 | متوسط |
+| ☐ 128 | چرخش رمزها و حداقل دسترسی | دروازه‌های ۳ و ۵ در `production-readiness.md` باز است | روش چرخش `JWT_SECRET` بدون خروج همه کاربران، چرخش رمز دیتابیس، TLS، ساخت و چرخش رمز حساب کتابدار و مدیر، و بررسی حداقل دسترسی برای هر نقش، مستند و تمرین شود | انجام‌نشده | `application*.yml`، README | — | بالا |
+| ☐ 129 | ماتریس مجوز برای کاربران واردشده | تست فعلی فقط نشان می‌دهد همه مسیرهای غیرعمومی برای کاربر ناشناس 401 می‌دهند (T-015) | تست برای هر نقش (عضو، کتابدار، مدیر، دستگاه) روی هر endpoint، شامل WebSocket و STOMP؛ رفتار قفل pessimistic در بازیابی رمز روی MySQL واقعی تأیید شود | ناقص | `src/test` | 128 | بالا |
+
+## ۱۶. ترتیب اجرا (SPEC بخش ۱۴)
+
+فازها به همین ترتیب اجرا شوند. فاز بعدی وقتی شروع شود که معیارهای فاز قبل با شواهد تأیید شده باشد. بخش ۱ (build خراب) پیش‌نیاز همه فازهاست.
+
+| فاز | محتوا | ردیف‌های بک‌اند | ردیف‌های فرانت |
+|---|---|---|---|
+| ۰. پایه | سندهای ممیزی، CI، کامپایل و تست سبز، خطای problem-details، Flyway، تولید کلاینت از OpenAPI، زیرساخت تست (Testcontainers)، اسکلت ویزارد، حذف رمزهای پیش‌فرض | 1 تا 9، 48، 62، 63، 76، 78 | 1 تا 8، 23، 34، 96 تا 104، 126، 127، 152 |
+| ۱. محصول اصلی | Work/Edition/Item و مهاجرت، نویسنده و موضوع ساخت‌یافته، اعضا و طرح‌ها، موتور قوانین امانت، تمدید، جریمه پایه، رسید، صف رزرو، RBAC و ممیزی، مرکز تنظیمات، ایمپورت و اکسپورت با گزارش خطا، API عمومی کاتالوگ، اعلان ایمیل و داخل برنامه، گزارش‌ها، داده نمایشی | 10 تا 40، 53 تا 61، 89 تا 112، 126، 127، 129 | 9 تا 22، 24 تا 33، 35 تا 80، 105 تا 125، 128 تا 150، 153 تا 158، 160 تا 164 |
+| ۲. آمادگی تجاری | لایسنس و ابزار کلید، SaaS چند tenant، پرداخت آنلاین، پیامک و push، 2FA، مدیریت نشست، پشتیبان و بازیابی، Docker و نصب و به‌روزرسانی، observability، مستندات، تست بار | 41 تا 47، 49 تا 52، 64 تا 75، 83 تا 85، 88، 117 تا 122، 128 | 87، 88، 89، 93، 131، 132 |
+| ۳. دانشگاه و سازمان | SSO، همگام‌سازی سامانه آموزشی، عضو خارجی، رزرو درسی، پایان‌نامه، رزرو اتاق، چند شعبه، SIP2، Z39.50/SRU، OAI-PMH، webhook و API key، گزارش زمان‌بندی‌شده | 81، 82، 113، 115، 116 | 64، 95، 148، 151 |
+| ۴. وجه تمایز | همگام‌سازی آفلاین، RFID، کیوسک، سفارش و نشریات، امانت بین کتابخانه‌ای، پیشنهاد کتاب، رویدادها، ربات تلگرام و بله، ابزار مهاجرت | 87، 114، 123، 124 | 83، 91، 92، 95، 151، 159 |
+| ۵. پرداخت نهایی | رفع یافته‌های تست نفوذ، release notes، پرچم نسخه‌ها، محیط دمو | 52، 86، 125 | 1، 2، 37، 39، 94، 154 تا 157، 165 |
+
+## ۱۷. تعریف انجام (SPEC بخش ۱۵)
+
+پروژه وقتی تمام است که همه این معیارها با شواهد تأیید شده باشند.
+
+| ☐ | معیار | ردیف‌های بک‌اند | ردیف‌های فرانت |
+|---|---|---|---|
+| ☐ D1 | کتابدار تازه‌کار بدون راهنما: ویزارد، اسکن ISBN با گوشی، چاپ برچسب ۳ نسخه، ثبت عضو با کارت، امانت دو آیتم با اسکن، رسید سررسید و بازگشت یکی | 30، 31، 57، 116 | 45، 51، 60، 65، 70، 90، 154 |
+| ☐ D2 | هر صفحه حالت loading، خالی، خطا و موفقیت دارد و axe خطای critical یا serious ندارد | — | 1، 2، 30، 36، 124، 152، 162 |
+| ☐ D3 | هیچ صفحه‌ای اصطلاح فنی یا متن انگلیسی جامانده ندارد (پیام‌های خطای API هم شامل می‌شود) | 76 | 27، 37، 125، 155 |
+| ☐ D4 | همه حالت‌های مرزی امانت (سقف، عضو منقضی، جریمه، رزرو، گمشده، آسیب‌دیده، بازگشت با تاریخ قبل، سقف تمدید) تست خودکار دارند | 5، 24، 26، 121 | 153 |
+| ☐ D5 | جداسازی tenant، ماتریس مجوزها و امنیت STOMP/WebSocket با تست خودکار تأیید شده‌اند | 67، 109، 129 | 128 |
+| ☐ D6 | tenant دانشگاهی SSO و عضو خارجی دارد؛ tenant عمومی هیچ فیلد دانشگاهی ندارد | 81، 102، 117 | 64، 93 |
+| ☐ D7 | نصب on-prem با Docker و لایسنس معتبر کمتر از ۱۵ دقیقه؛ لایسنس نامعتبر یا منقضی بدون از دست رفتن داده رفتار مشخص دارد | 85، 88، 122 | 93 |
+| ☐ D8 | محیط دمو با داده نمونه چشمگیر و بدون اصلاح دستی | 86 | 94 |
+| ☐ D9 | مستندات، changelog، فهرست third-party و SBOM وجود دارند | 4، 125 | 156 |
+
+## ۱۸. نگاشت شناسه‌های چک‌لیست قدیمی
+
+چک‌لیست قدیمی `docs/CHECKLIST.md` (۲۵۲ رکورد که همه از SPEC آمده بودند) در این سند ادغام شد و جای آن را گرفت. نسخه قبلی در تاریخچه git هست ([commit `e54ce7c`](https://github.com/saadati-mohammad/libraryBk/blob/e54ce7c9355262cd23b2b9ffb90989fd644a0954/docs/CHECKLIST.md)). شناسه‌های `P0-DOC-001` تا `P0-DOC-004` و `P1-UX-VER-*` و `P0-TEST-VER-001` در نسخه قدیمی انجام‌شده علامت خورده بودند. ستون «ردیف فرانت» به [چک‌لیست فرانت](https://github.com/saadati-mohammad/LibraryUI/blob/master/docs/CHECKLIST.md) اشاره دارد و «بخش ۱۶» در جدول اول یعنی جدول ردگیری SPEC بخش ۱ در همان فایل.
+
+| شناسه قدیمی | منبع SPEC | ردیف فرانت | ردیف بک‌اند |
+|---|---|---|---|
+| `P1-UX-001` | §1 P1 | 1، 30، 133 | — |
+| `P1-UX-002` | §1 P2 | 80، 133 | — |
+| `P1-UX-003` | §1 P3 | 29، 130 | — |
+| `P1-FE-001` | §1 P4 | 75، 76، 78، 134، 135 | 36 |
+| `P1-BE-001` | §1 P5 | 116 | — |
+| `P1-UX-004` | §1 P6 | 28 | — |
+| `P1-SEC-001` | §1 R1 | 121، 138 | — |
+| `P1-UX-005` | §1 R2 | 105 | — |
+| `P1-SEC-002` | §1 R3 | 138 | 54، 92 |
+| `P1-UX-006` | §1 R4 | 84 | 55 |
+| `P1-UX-007` | §1 R5 | 84، 105 | 92 |
+| `P1-UX-008` | §1 R6 | 85 | 103 |
+| `P1-SEC-003` | §1 L1 | 136 | — |
+| `P1-SEC-004` | §1 L2 | 137 | 56 |
+| `P1-BE-002` | §1 L3 | 90 | 48 |
+| `P1-SEC-005` | §1 L4 | 87، 88، 89 | 44، 45، 46، 47 |
+| `P1-UX-009` | §1 A1 | 19، 26، 114 | — |
+| `P1-DB-001` | §1 A2 | 24، 27، 96 تا 104 | — |
+| `P1-SEC-006` | §1 A3 | 36، 152 | — |
+| `P1-UX-010` | §1 A4 | 139 | — |
+| `P1-DB-002` | §1 A5 | 31، 119 | — |
+| `P1-UX-011` | §1 A6 | 32 | — |
+| `P1-UX-012` | §1 A7 | 30 | — |
+| `P1-UX-013` | §1 A8 | 39، 93 | — |
+| `P1-UX-014` | §1 B1 | 20، 65 | 1، 31، 32 |
+| `P1-DB-003` | §1 B2 | 43 | — |
+| `P1-DB-004` | §1 B3 | 40 | 33، 97 |
+| `P1-UX-015` | §1 B4 | 142 | — |
+| `P1-BE-003` | §1 B5 | 42، 142 | 34 |
+| `P1-BE-004` | §1 B6 | 41، 108، 142 | — |
+| `P1-BE-005` | §1 B7 | 142 | 100 |
+| `P1-UX-016` | §1 B8 | 51، 52، 53، 158 | — |
+| `P1-DB-005` | §1 B9 | 44، 144 | 35، 99 |
+| `P1-UX-017` | §1 B10 | 47 | 39، 40 |
+| `P1-UX-018` | §1 B11 | 45، 46 | 38 |
+| `P1-OPS-001` | §1 B12 | 22، 143 | 90، 91 |
+| `P1-DB-006` | §1 M1 | 58 | 14 |
+| `P1-DB-007` | §1 M2 | 60 | 57 |
+| `P1-BE-006` | §1 M3 | 64 | 102 |
+| `P1-DOC-001` | §1 M4 | 12، 59، 141 | 58، 59، 102 |
+| `P1-FE-002` | §1 M5 | 61، 108 | — |
+| `P1-BE-007` | §1 M6 | 32 | — |
+| `P1-FE-003` | §1 M7 | 63، 107 | — |
+| `P1-BE-008` | §1 M8 | 47 | 115 |
+| `P1-DB-008` | §1 LN1 | 65، 140 | 104 |
+| `P1-BE-009` | §1 LN2 | 65، 140 | 104 |
+| `P1-BE-010` | §1 LN3 | 9، 10، 11، 66، 70 | 18، 19، 22، 24، 30 |
+| `P1-UX-019` | §1 LN4 | 67 | 26 |
+| `P1-SEC-007` | §1 LN5 | 69 | — |
+| `P1-UX-020` | §1 LN6 | 65 | — |
+| `P1-UX-021` | §1 RS1 | 73 | — |
+| `P1-BE-011` | §1 RS2 | 71 | 25، 105 |
+| `P1-BE-012` | §1 RS3 | 72 | — |
+| `P1-BE-013` | §1 RS4 | 62 | — |
+| `P1-SEC-008` | §1 S1 | 16 | 13، 107 |
+| `P1-SEC-009` | §1 S2 | 86، 145 | 60 |
+| `P1-UX-022` | §1 S3 | 27 | — |
+| `P1-UX-023` | §1 D1 | 37 | — |
+| `P1-UX-024` | §1 D2 | 56 | — |
+| `P1-DB-009` | §1 D3 | 56 | — |
+| `P1-SEC-010` | §1 D4 | 56 | — |
+| `P1-UX-025` | SPEC §1 | 24، 104 | — |
+| `P1-UX-026` | SPEC §1 | 33، 106 | — |
+| `P1-DB-010` | SPEC §1 | 35، 125 | — |
+| `P1-UX-027` | SPEC §1 | 14، 17، 34 | 12، 15، 117 |
+| `P0-DOC-005` | SPEC §0, §3–§9, §13–§15 | کل این سند | کل این سند |
+| `P1-UX-VER-001` | SPEC §1.2 R1–R2, §13.2 | 121 (انجام‌شده) | — |
+| `P1-UX-VER-002` | SPEC §1.1 P1, §13.1 | 1، 30 (انجام‌شده) | — |
+| `P1-UX-VER-003` | SPEC §1.4 A4, §13.5 | 139 (انجام‌شده) | — |
+| `P0-TEST-VER-001` | SPEC §12, §15 | 153 (انجام‌شده) | — |
+
+شناسه‌های بخش‌های دیگر SPEC گروهی نگاشت شده‌اند، چون هر رکورد قدیمی یک جمله از همان بخش بود و ردیف‌های این چک‌لیست همان جمله‌ها را با جزئیات بیشتر پوشش می‌دهند:
+
+| منبع SPEC | موضوع | شناسه‌های قدیمی | ردیف فرانت | ردیف بک‌اند |
+|---|---|---|---|---|
+| §0 | سند ممیزی، چک‌لیست، لاگ پیشرفت و تصمیم‌ها (انجام‌شده) | `P0-DOC-001`، `P0-DOC-002`، `P0-DOC-003`، `P0-DOC-004` | 156 | 125 |
+| §3 | معماری، چند tenant، لایسنس، i18n، design system | `P0-DB-001`، `P0-FE-001`، `P0-BE-001`، `P0-BE-002`، `P0-UX-001`، `P0-DB-002`، `P0-OPS-001`، `P0-BE-003`، `P0-SEC-001`، `P0-OPS-002`، `P0-DB-003`، `P0-FE-002`، `P0-FE-003`، `P0-BE-004`، `P0-DB-004`، `P0-OPS-003`، `P0-TEST-001`، `P0-DB-005`، `P0-DB-006`، `P0-DB-007`، `P0-BE-005`، `P0-BE-006`، `P0-SEC-002`، `P0-BE-007`، `P0-DB-008`، `P0-UX-002`، `P0-UX-003`، `P0-BE-008`، `P0-UX-004`، `P0-OPS-004`، `P0-UX-005`، `P0-UX-006` | 23، 24، 26، 34، 96 تا 115، 126 تا 128 | 67، 72 تا 80، 85، 88، 89، 92، 94 تا 96، 117 تا 120 |
+| §3.2 | قرارداد API | `P0-API-001` | 78، 127 | 76 تا 80، 89، 94 |
+| §4 | اصول UX، چیدمان، فرم، حرکت، دسترس‌پذیری | `P0-BE-009`، `P0-SEC-003`، `P0-BE-010`، `P0-DB-009`، `P0-UX-007`، `P0-DB-010`، `P0-UX-008`، `P0-BE-011`، `P0-BE-012`، `P0-UX-009`، `P0-BE-013`، `P0-BE-014`، `P0-UX-010`، `P0-BE-015`، `P0-BE-016`، `P0-BE-017`، `P0-BE-018`، `P0-DB-011`، `P0-UX-011` | 96 تا 132 | 76، 79 |
+| §5 | OPAC و پرتال عضو | `P1-SEC-011`، `P1-BE-014`، `P1-SEC-012`، `P1-DB-011`، `P1-DB-012`، `P1-FE-004`، `P1-UX-028`، `P1-BE-015`، `P1-BE-016`، `P1-SEC-013` | 75 تا 80، 133 تا 137، 150 | 36، 96، 100 |
+| §6 | ماژول‌های کاتالوگ، اعضا، امانت، رزرو، جریمه، امنیت، گزارش، اعلان، تنظیمات | `P4-SEC-001`، `P1-BE-017`، `P3-UX-001`، `P1-BE-018`، `P3-BE-001`، `P1-SEC-014`، `P1-SEC-015`، `P1-BE-019`، `P1-OPS-002`، `P4-UX-001`، `P1-UX-029`، `P1-BE-020`، `P3-BE-002`، `P1-BE-021`، `P1-BE-022`، `P3-BE-003`، `P1-BE-023`، `P2-BE-001`، `P3-SEC-001`، `P1-SEC-016`، `P1-SEC-017`، `P1-BE-024`، `P4-FE-001`، `P4-UX-002`، `P1-BE-025`، `P2-BE-002`، `P4-BE-001`، `P4-BE-002`، `P1-SEC-018`، `P3-SEC-002`، `P1-UX-030`، `P2-DB-001`، `P2-UX-001`، `P3-SEC-003`، `P4-UX-003`، `P3-UX-002` | 9 تا 22، 40 تا 50، 58 تا 74، 140 تا 149 | 11 تا 40، 57 تا 61، 97 تا 108، 111، 112 |
+| §7 | اسکنر و دستگاه‌ها | `P1-UX-031`، `P1-UX-032`، `P1-UX-033`، `P1-UX-034`، `P1-BE-026`، `P1-SEC-019`، `P1-UX-035`، `P1-BE-027`، `P1-UX-036`، `P1-UX-037`، `P1-SEC-020`، `P1-BE-028` | 51 تا 57، 158، 160، 161 | 50، 93 |
+| §8 | یکپارچه‌سازی‌ها | `P3-DB-001`، `P3-DB-002`، `P3-UX-003`، `P3-FE-001`، `P3-BE-004`، `P3-FE-002`، `P3-DB-003`، `P3-UX-004`، `P3-BE-005` | 83، 95، 151، 159 | 40، 81 تا 84، 113 تا 116، 127 |
+| §9 | ویزارد، داده نمایشی، جست‌وجوی سراسری، نصب و بقیه | `P3-BE-006`، `P1-TEST-001`، `P1-BE-029`، `P1-FE-005`، `P1-DOC-002`، `P1-SEC-021`، `P1-UX-038`، `P4-BE-003`، `P1-BE-030`، `P4-BE-004`، `P3-OPS-001`، `P1-UX-039`، `P3-BE-007`، `P3-BE-008`، `P1-DB-013`، `P2-DOC-001`، `P2-DB-002`، `P2-UX-002`، `P1-BE-031`، `P1-BE-032`، `P1-SEC-022`، `P2-BE-003`، `P2-DB-003` | 19، 82، 90 تا 94، 114، 150، 151 | 17، 48، 86، 121، 122، 124، 125 |
+| §13 | اصلاحات فوری | `P1-UX-040`، `P1-TEST-002`، `P1-BE-033`، `P1-BE-034`، `P1-UX-041`، `P1-UX-042`، `P1-BE-035`، `P1-BE-036`، `P1-UX-043`، `P1-BE-037`، `P1-OPS-003`، `P1-SEC-023` | جدول بخش ۱۶ | 1 تا 3 |
+| §14 | فازهای تحویل | `P5-DOC-001`، `P5-SEC-001`، `P5-DB-001`، `P5-DOC-002`، `P5-DB-002`، `P5-SEC-002`، `P5-BE-001`، `P5-UX-001`، `P5-OPS-001`، `P5-OPS-002`، `P5-OPS-003`، `P5-UX-002`، `P5-FE-001`، `P5-DB-003`، `P5-SEC-003` | بخش ۱۸ | بخش ۱۶ |
+| §15 | تعریف انجام | `P5-UX-003`، `P5-DB-004`، `P5-BE-002`، `P5-OPS-004`، `P5-SEC-004`، `P5-BE-003`، `P5-UX-004`، `P5-UX-005`، `P5-DOC-003` | بخش ۱۹ | بخش ۱۷ |
+
+
+---
+
+منابع: کد master در [libraryBk](https://github.com/saadati-mohammad/libraryBk)، [BACKEND_STATUS_2026-12-09.md](https://github.com/saadati-mohammad/libraryBk/blob/master/docs/BACKEND_STATUS_2026-12-09.md)، [AUDIT_PROGRESS.md](https://github.com/saadati-mohammad/libraryBk/blob/master/docs/AUDIT_PROGRESS.md)، [CHECKLIST.md قدیمی](https://github.com/saadati-mohammad/libraryBk/blob/e54ce7c9355262cd23b2b9ffb90989fd644a0954/docs/CHECKLIST.md)، [README.md](https://github.com/saadati-mohammad/libraryBk/blob/master/README.md) و [تاریخچه GitHub Actions](https://github.com/saadati-mohammad/libraryBk/actions).

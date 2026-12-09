@@ -1,3 +1,5 @@
+> **وضعیت کارها فقط در [`CHECKLIST.md`](CHECKLIST.md) به‌روز می‌شود.** این فایل تاریخچه و شواهد است و فهرست کار جداگانه نیست.
+
 # Deep System Audit — Baseline Findings
 
 **Review date:** 2026-10-11 · **Scope:** source, tests and local H2-backed real-browser flows on `feature/system-overhaul`. Findings are ranked by plausible user/safety impact, not by how much code is needed. “Not implemented” is a product gap unless it creates data/security risk. Each actionable finding maps to backlog IDs in `AUDIT_PROGRESS.md`.

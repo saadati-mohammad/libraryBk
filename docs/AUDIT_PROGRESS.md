@@ -1,3 +1,5 @@
+> **وضعیت کارها فقط در [`CHECKLIST.md`](CHECKLIST.md) به‌روز می‌شود.** این فایل تاریخچه و شواهد است و فهرست کار جداگانه نیست.
+
 # Full-System Overhaul Progress
 
 This file is the durable source of truth for the coordinated `LibraryUI` and `libraryBk` overhaul. Re-read it and both `git log`s at the start of every phase/continuation.

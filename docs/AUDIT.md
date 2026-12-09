@@ -1,3 +1,5 @@
+> **وضعیت کارها فقط در [`CHECKLIST.md`](CHECKLIST.md) به‌روز می‌شود.** این فایل تاریخچه و شواهد است و فهرست کار جداگانه نیست.
+
 # Product transformation audit
 
 This audit complements the pre-existing `AUDIT_REPORT.md`, `SYSTEM_MAP.md`, and `AUDIT_PROGRESS.md`. It does not claim the full transformation is complete.

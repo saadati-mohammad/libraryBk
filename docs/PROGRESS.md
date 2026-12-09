@@ -1,3 +1,5 @@
+> **وضعیت کارها فقط در [`CHECKLIST.md`](CHECKLIST.md) به‌روز می‌شود.** این فایل تاریخچه و شواهد است و فهرست کار جداگانه نیست.
+
 # Product transformation progress
 
 ## Current position
