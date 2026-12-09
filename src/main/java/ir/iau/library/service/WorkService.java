@@ -32,7 +32,10 @@ public class WorkService {
 
     public Page<WorkDto> list(String q, Pageable pageable) {
         String query = q == null ? "" : q.trim();
-        return workRepository.search(query, pageable).map(this::toDto);
+        Page<Work> page = query.isEmpty()
+                ? workRepository.findAll(pageable)
+                : workRepository.search(query, pageable);
+        return page.map(this::toDto);
     }
 
     public WorkDto get(Long id) {
