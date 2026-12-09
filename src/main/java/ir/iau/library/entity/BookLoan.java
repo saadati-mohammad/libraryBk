@@ -3,6 +3,7 @@ package ir.iau.library.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.envers.Audited;
+import org.hibernate.envers.RelationTargetAuditMode;
 
 import java.time.LocalDate;
 @Entity
@@ -27,6 +28,7 @@ public class BookLoan {
     private Book book;
 
     /** Optional copy-level link. NULL means legacy/title-level loan (no guessed copy assignment). */
+    @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "book_item_id")
     private BookItem bookItem;
