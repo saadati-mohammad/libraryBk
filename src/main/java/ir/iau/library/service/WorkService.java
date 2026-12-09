@@ -89,10 +89,11 @@ public class WorkService {
         if (title.isEmpty()) {
             throw new IllegalArgumentException("عنوان اثر الزامی است");
         }
+        if (title.length() > 255) title = title.substring(0, 255);
         work.setTitle(title);
         work.setNormalizedTitle(normalizeTitle(title));
-        work.setDescription(trimToNull(dto.getDescription()));
-        work.setSubject(trimToNull(dto.getSubject()));
+        work.setDescription(trimToNull(dto.getDescription(), 2000));
+        work.setSubject(trimToNull(dto.getSubject(), 255));
     }
 
     private WorkDto toDto(Work work) {
@@ -115,8 +116,13 @@ public class WorkService {
     }
 
     private static String trimToNull(String s) {
+        return trimToNull(s, Integer.MAX_VALUE);
+    }
+
+    private static String trimToNull(String s, int max) {
         if (s == null) return null;
         String t = s.trim();
-        return t.isEmpty() ? null : t;
+        if (t.isEmpty()) return null;
+        return t.length() <= max ? t : t.substring(0, max);
     }
 }

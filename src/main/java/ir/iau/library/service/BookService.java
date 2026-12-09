@@ -241,15 +241,23 @@ public class BookService {
     public Work newWorkFromBook(Book book) {
         String title = book.getTitle() == null ? "Untitled work" : book.getTitle().trim();
         if (title.isEmpty()) title = "Untitled work";
+        if (title.length() > 255) title = title.substring(0, 255);
         Instant now = Instant.now();
         return Work.builder()
                 .title(title)
                 .normalizedTitle(normalizeWorkTitle(title))
-                .description(book.getDescription())
-                .subject(book.getSubject())
+                .description(truncate(book.getDescription(), 2000))
+                .subject(truncate(book.getSubject(), 255))
                 .createdAt(now)
                 .updatedAt(now)
                 .build();
+    }
+
+    private static String truncate(String value, int max) {
+        if (value == null) return null;
+        String t = value.trim();
+        if (t.isEmpty()) return null;
+        return t.length() <= max ? t : t.substring(0, max);
     }
 
     public static String normalizeWorkTitle(String title) {

@@ -32,9 +32,9 @@ SELECT COALESCE(NULLIF(TRIM(b.title), ''), 'Untitled work'),
 FROM books b
 WHERE b.work_id IS NULL;
 
-UPDATE books b
-SET work_id = (SELECT w.id FROM works w WHERE w.legacy_book_id = b.id)
-WHERE b.work_id IS NULL
-  AND EXISTS (SELECT 1 FROM works w WHERE w.legacy_book_id = b.id);
+UPDATE books
+SET work_id = (SELECT w.id FROM works w WHERE w.legacy_book_id = books.id)
+WHERE work_id IS NULL
+  AND EXISTS (SELECT 1 FROM works w WHERE w.legacy_book_id = books.id);
 
 ALTER TABLE works DROP COLUMN IF EXISTS legacy_book_id;
