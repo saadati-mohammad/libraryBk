@@ -63,6 +63,30 @@ public class MemberAccountService {
         reservationService.cancelReservationForPerson(reservationId, person.getId());
     }
 
+    public ir.iau.library.dto.MemberLoanDto renewLoan(String username, Long loanId) {
+        Person person = member(username).getPerson();
+        ir.iau.library.entity.BookLoan loan = loans.findById(loanId)
+                .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
+        if (!loan.getPerson().getId().equals(person.getId())) {
+            throw new AccessDeniedException("Loan belongs to another member");
+        }
+        if (loan.getStatus() == ir.iau.library.entity.LoanStatus.RETURNED) {
+            throw new IllegalStateException("Returned loans cannot be renewed.");
+        }
+        if (loan.getStatus() == ir.iau.library.entity.LoanStatus.OVERDUE) {
+            throw new IllegalStateException("Overdue loans must be returned or resolved before renewal.");
+        }
+        int current = loan.getRenewalCount() == null ? 0 : loan.getRenewalCount();
+        if (current >= 2) throw new IllegalStateException("Renewal limit reached for this loan.");
+        LocalDate today = LocalDate.now(clock);
+        LocalDate base = loan.getDueDate() != null && loan.getDueDate().isAfter(today) ? loan.getDueDate() : today;
+        loan.setDueDate(base.plusDays(14));
+        loan.setRenewalCount(current + 1);
+        loan.setLastRenewedAt(today);
+        loan.setStatus(ir.iau.library.entity.LoanStatus.ON_LOAN);
+        return ir.iau.library.dto.MemberLoanDto.from(loans.save(loan));
+    }
+
     private MemberAccount member(String username) {
         MemberAccount account = accounts.findByUsernameIgnoreCase(username)
                 .orElseThrow(() -> new EntityNotFoundException("Member account not found"));

@@ -58,4 +58,9 @@ public class MemberAccountController {
         accountService.cancelReservation(AccessControl.requireUsername(principal), id);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/loans/{id}/renew")
+    public MemberLoanDto renewLoan(Principal principal, @PathVariable Long id) {
+        return accountService.renewLoan(AccessControl.requireUsername(principal), id);
+    }
 }
