@@ -77,7 +77,7 @@ public class WorkService {
 
     public java.util.List<BookItemDto> items(Long workId) {
         getEntity(workId); // ensure exists
-        return bookItemRepository.findItemsByWorkId(workId)
+        return bookItemRepository.findByBook_Work_IdOrderByIdAsc(workId)
                 .stream().map(BookItemDto::from).toList();
     }
 
