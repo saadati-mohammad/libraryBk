@@ -37,4 +37,4 @@ INNER JOIN works w ON w.legacy_book_id = b.id
 SET b.work_id = w.id
 WHERE b.work_id IS NULL;
 
-ALTER TABLE works DROP COLUMN legacy_book_id;
+-- legacy_book_id kept as harmless nullable trace column (drop is not required)
