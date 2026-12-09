@@ -14,3 +14,5 @@
 10. Public auth throttling: rate-limit registration and reset-password redemption in-process by `remoteAddr` with separate buckets. This is abuse throttling, not identity proof, CAPTCHA, or a distributed/global limiter.
 11. Registration conflicts return a generic message (no email/national-id/staff-username enumeration). Public registration remains disabled by default in production until ownership verification/abuse/privacy controls are implemented.
 12. No Render/Vercel production or preview mutation was performed in this pass. Deployment/config status must be reported only from observed environment evidence.
+
+13. Historical loan-to-copy allocation (item 2): do not guess which physical copy an old title-level loan belonged to. Historical loans remain `book_item_id = NULL`. New loans may optionally bind a specific `BookItem` (by id/barcode); when bound, item status is updated on loan/return. Reconciliation can generate missing deterministic item rows (`BK-<bookId>-<n>`) from `copyCount` without modifying historical loans.

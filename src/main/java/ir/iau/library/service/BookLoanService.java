@@ -4,9 +4,12 @@ import ir.iau.library.dto.BookLoanDto;
 import ir.iau.library.dto.BookLoanFilterDto;
 import ir.iau.library.dto.CreateLoanRequestDto;
 import ir.iau.library.entity.Book;
+import ir.iau.library.entity.BookItem;
+import ir.iau.library.entity.BookItemStatus;
 import ir.iau.library.entity.BookLoan;
 import ir.iau.library.entity.LoanStatus;
 import ir.iau.library.entity.Person;
+import ir.iau.library.repository.BookItemRepository;
 import ir.iau.library.repository.BookLoanRepository;
 import ir.iau.library.repository.BookRepository;
 import ir.iau.library.repository.PersonRepository;
@@ -33,6 +36,7 @@ public class BookLoanService {
     private BookLoanRepository loanRepository;
     @Autowired private PersonRepository personRepository;
     @Autowired private BookRepository bookRepository;
+    @Autowired private BookItemRepository bookItemRepository;
     @Autowired private Clock clock = Clock.systemDefaultZone();
 
     private static final int LOAN_DURATION_DAYS = 14;
@@ -57,24 +61,36 @@ public class BookLoanService {
             throw new IllegalStateException("Book is not active and cannot be loaned.");
         }
 
-        // Inventory is intentionally tracked as an aggregate number of copies per title.
-        // The pessimistic lock serializes this capacity check and loan insert for the title.
-        int totalCopies = book.getCopyCount() == null ? 1 : book.getCopyCount();
-        long activeLoans = loanRepository.countActiveLoansByBook(book);
-        if (activeLoans >= totalCopies) {
-            throw new IllegalStateException("No copies of this book are currently available.");
+        BookItem item = resolveRequestedItem(request, book);
+
+        // If a specific physical item is selected, item availability is the source of truth.
+        // Otherwise keep legacy aggregate title-level capacity check.
+        if (item == null) {
+            int totalCopies = book.getCopyCount() == null ? 1 : book.getCopyCount();
+            long activeLoans = loanRepository.countActiveLoansByBook(book);
+            if (activeLoans >= totalCopies) {
+                throw new IllegalStateException("No copies of this book are currently available.");
+            }
         }
 
         BookLoan newLoan = BookLoan.builder()
                 .person(person)
                 .book(book)
+                .bookItem(item)
                 .loanDate(LocalDate.now(clock))
                 .dueDate(LocalDate.now(clock).plusDays(LOAN_DURATION_DAYS))
                 .status(LoanStatus.ON_LOAN)
                 .notes(request.getNotes())
+                .renewalCount(0)
                 .build();
 
-        return convertToDto(loanRepository.save(newLoan));
+        BookLoan saved = loanRepository.save(newLoan);
+        if (item != null) {
+            item.setStatus(BookItemStatus.ON_LOAN);
+            item.setUpdatedAt(java.time.Instant.now());
+            bookItemRepository.save(item);
+        }
+        return convertToDto(saved);
     }
 
     public BookLoanDto returnBook(Long loanId) {
@@ -87,8 +103,14 @@ public class BookLoanService {
 
         loan.setStatus(LoanStatus.RETURNED);
         loan.setReturnDate(LocalDate.now(clock));
-
-        return convertToDto(loanRepository.save(loan));
+        BookLoan saved = loanRepository.save(loan);
+        if (saved.getBookItem() != null) {
+            BookItem item = saved.getBookItem();
+            item.setStatus(BookItemStatus.AVAILABLE);
+            item.setUpdatedAt(java.time.Instant.now());
+            bookItemRepository.save(item);
+        }
+        return convertToDto(saved);
     }
 
     public Page<BookLoanDto> findAllFiltered(BookLoanFilterDto filter, Pageable pageable) {
@@ -157,6 +179,7 @@ public class BookLoanService {
     }
 
     public BookLoanDto convertToDto(BookLoan loan) {
+        BookItem item = loan.getBookItem();
         return BookLoanDto.builder()
                 .id(loan.getId())
                 .loanDate(loan.getLoanDate())
@@ -171,6 +194,41 @@ public class BookLoanService {
                 .bookTitle(loan.getBook().getTitle())
                 .renewalCount(loan.getRenewalCount() == null ? 0 : loan.getRenewalCount())
                 .lastRenewedAt(loan.getLastRenewedAt())
+                .bookItemId(item == null ? null : item.getId())
+                .bookItemBarcode(item == null ? null : item.getBarcode())
                 .build();
+    }
+
+    /**
+     * Resolve optional copy-level binding. Legacy title-level loans remain valid when no item is specified.
+     * If an item is specified, it must belong to the same book and be available.
+     */
+    private BookItem resolveRequestedItem(CreateLoanRequestDto request, Book book) {
+        Long itemId = request.getBookItemId();
+        String barcode = request.getBookItemBarcode() == null ? null : request.getBookItemBarcode().trim();
+        if (itemId == null && (barcode == null || barcode.isEmpty())) return null;
+
+        BookItem item;
+        if (itemId != null) {
+            item = bookItemRepository.findById(itemId)
+                    .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
+        } else {
+            item = bookItemRepository.findByBarcode(barcode)
+                    .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
+        }
+        if (item.getBook() == null || !item.getBook().getId().equals(book.getId())) {
+            throw new IllegalStateException("Book item does not belong to the selected book.");
+        }
+        if (!Boolean.TRUE.equals(item.getActive())) {
+            throw new IllegalStateException("Book item is not active.");
+        }
+        if (item.getStatus() != BookItemStatus.AVAILABLE) {
+            throw new IllegalStateException("Book item is not available for loan.");
+        }
+        // Ensure barcode matches if both provided
+        if (barcode != null && !barcode.isEmpty() && !barcode.equals(item.getBarcode())) {
+            throw new IllegalStateException("Book item id/barcode mismatch.");
+        }
+        return item;
     }
 }

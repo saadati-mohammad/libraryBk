@@ -41,4 +41,9 @@ public class BookItemController {
         service.delete(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/book/{bookId}/reconcile")
+    public List<BookItem> reconcile(@PathVariable Long bookId) {
+        return service.reconcileForBook(bookId);
+    }
 }
