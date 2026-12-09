@@ -26,6 +26,11 @@ public class BookLoan {
     @JoinColumn(name = "book_id", nullable = false)
     private Book book;
 
+    /** Optional copy-level link. NULL means legacy/title-level loan (no guessed copy assignment). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "book_item_id")
+    private BookItem bookItem;
+
     @Column(nullable = false)
     private LocalDate loanDate;
 

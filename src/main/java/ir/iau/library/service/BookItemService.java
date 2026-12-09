@@ -58,4 +58,38 @@ public class BookItemService {
         item.setUpdatedAt(Instant.now());
         items.save(item);
     }
+
+    /**
+     * Deterministic reconciliation: create missing physical-item rows for a book based on copyCount.
+     * Existing items are never modified or guessed. Historical title-level loans remain unassigned.
+     * Barcodes are stable: BK-<bookId>-<sequence>.
+     */
+    @Transactional
+    public List<BookItem> reconcileForBook(Long bookId) {
+        Book book = books.findById(bookId).orElseThrow(() -> new EntityNotFoundException("Book not found"));
+        int desired = book.getCopyCount() == null ? 0 : Math.max(0, book.getCopyCount());
+        List<BookItem> existing = items.findByBookIdOrderByIdAsc(bookId);
+        int existingCount = existing.size();
+        for (int seq = existingCount + 1; seq <= desired; seq++) {
+            String barcode = "BK-" + book.getId() + "-" + seq;
+            // If a deterministic barcode was taken by another row (unlikely), skip to next suffix.
+            String candidate = barcode;
+            int suffix = seq;
+            while (items.existsByBarcode(candidate)) {
+                suffix++;
+                candidate = "BK-" + book.getId() + "-" + suffix;
+                if (suffix > desired + 1000) throw new IllegalStateException("Unable to allocate deterministic barcode");
+            }
+            BookItem item = BookItem.builder()
+                    .book(book)
+                    .barcode(candidate)
+                    .status(BookItemStatus.AVAILABLE)
+                    .active(true)
+                    .createdAt(Instant.now())
+                    .updatedAt(Instant.now())
+                    .build();
+            items.save(item);
+        }
+        return items.findByBookIdOrderByIdAsc(bookId);
+    }
 }

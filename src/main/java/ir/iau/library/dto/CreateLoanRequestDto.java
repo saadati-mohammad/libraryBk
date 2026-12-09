@@ -15,4 +15,11 @@ public class CreateLoanRequestDto {
 
     @Size(max = 1000, message = "notes must be at most 1000 characters")
     private String notes;
+
+    /** Optional: bind loan to a specific physical copy. */
+    private Long bookItemId;
+
+    /** Optional alternative to bookItemId. */
+    @Size(max = 64, message = "bookItemBarcode must be at most 64 characters")
+    private String bookItemBarcode;
 }

@@ -28,4 +28,8 @@ public class BookLoanDto {
 
     private Integer renewalCount;
     private LocalDate lastRenewedAt;
+
+    // Optional copy-level fields (null for legacy title-level loans)
+    private Long bookItemId;
+    private String bookItemBarcode;
 }
