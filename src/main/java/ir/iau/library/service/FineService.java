@@ -1,5 +1,7 @@
 package ir.iau.library.service;
 
+import ir.iau.library.dto.FineDto;
+import ir.iau.library.dto.PaymentDto;
 import ir.iau.library.entity.BookLoan;
 import ir.iau.library.entity.Fine;
 import ir.iau.library.entity.FineStatus;
@@ -28,17 +30,21 @@ public class FineService {
     private final BookLoanRepository loans;
 
     @Transactional(readOnly = true)
-    public Page<Fine> list(String status, int page, int size) {
+    public Page<FineDto> list(String status, int page, int size) {
         var pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100));
-        if (status == null || status.isBlank()) return fines.findAllByOrderByCreatedAtDesc(pageable);
-        return fines.findByStatus(FineStatus.valueOf(status.trim().toUpperCase()), pageable);
+        Page<Fine> result = (status == null || status.isBlank())
+                ? fines.findAllByOrderByCreatedAtDesc(pageable)
+                : fines.findByStatus(FineStatus.valueOf(status.trim().toUpperCase()), pageable);
+        return result.map(FineDto::from);
     }
 
     @Transactional(readOnly = true)
-    public List<Fine> listForPerson(Long personId) { return fines.findByPersonIdOrderByCreatedAtDesc(personId); }
+    public List<FineDto> listForPerson(Long personId) {
+        return fines.findByPersonIdOrderByCreatedAtDesc(personId).stream().map(FineDto::from).toList();
+    }
 
     @Transactional
-    public Fine create(Long personId, Long loanId, Integer amount, String reason, String note) {
+    public FineDto create(Long personId, Long loanId, Integer amount, String reason, String note) {
         Person person = people.findById(personId).orElseThrow(() -> new EntityNotFoundException("Person not found"));
         BookLoan loan = null;
         if (loanId != null) loan = loans.findById(loanId).orElseThrow(() -> new EntityNotFoundException("Loan not found"));
@@ -53,11 +59,11 @@ public class FineService {
                 .createdAt(Instant.now())
                 .note(note)
                 .build();
-        return fines.save(fine);
+        return FineDto.from(fines.save(fine));
     }
 
     @Transactional
-    public Fine pay(Long fineId, String actor, Integer amount, String method, String referenceCode, String note) {
+    public FineDto pay(Long fineId, String actor, Integer amount, String method, String referenceCode, String note) {
         Fine fine = fines.findById(fineId).orElseThrow(() -> new EntityNotFoundException("Fine not found"));
         if (fine.getStatus() != FineStatus.OUTSTANDING) throw new IllegalStateException("Only outstanding fines can be paid");
         int paidAmount = amount == null ? fine.getAmount() : amount;
@@ -75,19 +81,21 @@ public class FineService {
                 .build());
         fine.setStatus(FineStatus.PAID);
         fine.setPaidAt(Instant.now());
-        return fines.save(fine);
+        return FineDto.from(fines.save(fine));
     }
 
     @Transactional
-    public Fine waive(Long fineId, String reason) {
+    public FineDto waive(Long fineId, String reason) {
         Fine fine = fines.findById(fineId).orElseThrow(() -> new EntityNotFoundException("Fine not found"));
         if (fine.getStatus() != FineStatus.OUTSTANDING) throw new IllegalStateException("Only outstanding fines can be waived");
         fine.setStatus(FineStatus.WAIVED);
         fine.setWaivedAt(Instant.now());
         fine.setWaivedReason(reason);
-        return fines.save(fine);
+        return FineDto.from(fines.save(fine));
     }
 
     @Transactional(readOnly = true)
-    public List<Payment> paymentsForFine(Long fineId) { return payments.findByFineIdOrderByCreatedAtDesc(fineId); }
+    public List<PaymentDto> paymentsForFine(Long fineId) {
+        return payments.findByFineIdOrderByCreatedAtDesc(fineId).stream().map(PaymentDto::from).toList();
+    }
 }

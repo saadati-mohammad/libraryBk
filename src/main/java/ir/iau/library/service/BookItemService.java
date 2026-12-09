@@ -1,5 +1,6 @@
 package ir.iau.library.service;
 
+import ir.iau.library.dto.BookItemDto;
 import ir.iau.library.entity.Book;
 import ir.iau.library.entity.BookItem;
 import ir.iau.library.entity.BookItemStatus;
@@ -20,10 +21,19 @@ public class BookItemService {
     private final BookRepository books;
 
     @Transactional(readOnly = true)
-    public List<BookItem> listForBook(Long bookId) { return items.findByBookIdOrderByIdAsc(bookId); }
+    public List<BookItemDto> listForBook(Long bookId) {
+        return items.findByBookIdOrderByIdAsc(bookId).stream().map(BookItemDto::from).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public BookItemDto getByBarcode(String barcode) {
+        BookItem item = items.findByBarcode(barcode == null ? "" : barcode.trim())
+                .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
+        return BookItemDto.from(item);
+    }
 
     @Transactional
-    public BookItem create(Long bookId, String barcode, String locationCode, String conditionNote) {
+    public BookItemDto create(Long bookId, String barcode, String locationCode, String conditionNote) {
         Book book = books.findById(bookId).orElseThrow(() -> new EntityNotFoundException("Book not found"));
         String normalized = barcode == null ? "" : barcode.trim();
         if (normalized.isEmpty()) throw new IllegalArgumentException("barcode is required");
@@ -38,16 +48,16 @@ public class BookItemService {
                 .createdAt(Instant.now())
                 .updatedAt(Instant.now())
                 .build();
-        return items.save(item);
+        return BookItemDto.from(items.save(item));
     }
 
     @Transactional
-    public BookItem updateStatus(Long itemId, BookItemStatus status, String conditionNote) {
+    public BookItemDto updateStatus(Long itemId, BookItemStatus status, String conditionNote) {
         BookItem item = items.findById(itemId).orElseThrow(() -> new EntityNotFoundException("Book item not found"));
         if (status != null) item.setStatus(status);
         if (conditionNote != null) item.setConditionNote(conditionNote);
         item.setUpdatedAt(Instant.now());
-        return items.save(item);
+        return BookItemDto.from(items.save(item));
     }
 
     @Transactional
@@ -65,14 +75,13 @@ public class BookItemService {
      * Barcodes are stable: BK-<bookId>-<sequence>.
      */
     @Transactional
-    public List<BookItem> reconcileForBook(Long bookId) {
+    public List<BookItemDto> reconcileForBook(Long bookId) {
         Book book = books.findById(bookId).orElseThrow(() -> new EntityNotFoundException("Book not found"));
         int desired = book.getCopyCount() == null ? 0 : Math.max(0, book.getCopyCount());
         List<BookItem> existing = items.findByBookIdOrderByIdAsc(bookId);
         int existingCount = existing.size();
         for (int seq = existingCount + 1; seq <= desired; seq++) {
             String barcode = "BK-" + book.getId() + "-" + seq;
-            // If a deterministic barcode was taken by another row (unlikely), skip to next suffix.
             String candidate = barcode;
             int suffix = seq;
             while (items.existsByBarcode(candidate)) {
@@ -90,6 +99,6 @@ public class BookItemService {
                     .build();
             items.save(item);
         }
-        return items.findByBookIdOrderByIdAsc(bookId);
+        return items.findByBookIdOrderByIdAsc(bookId).stream().map(BookItemDto::from).toList();
     }
 }
