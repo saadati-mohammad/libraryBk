@@ -25,4 +25,7 @@ public class BookLoanDto {
     // Book Info
     private Long bookId;
     private String bookTitle;
+
+    private Integer renewalCount;
+    private LocalDate lastRenewedAt;
 }

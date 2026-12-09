@@ -32,4 +32,16 @@ public class Reservation {
     @ManyToOne(optional = false)
     @JoinColumn(name = "book_id")
     private Book book;
+
+    @Column(name = "queue_position")
+    private Integer queuePosition;
+
+    @Column(name = "notified_at")
+    private java.time.Instant notifiedAt;
+
+    @Column(name = "pickup_expiry_date")
+    private LocalDate pickupExpiryDate;
+
+    @Column(length = 1000)
+    private String notes;
 }

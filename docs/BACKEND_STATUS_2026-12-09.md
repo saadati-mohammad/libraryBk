@@ -57,3 +57,28 @@ This note records what was actually changed in the backend working branch during
 - Static/code review only in this environment.
 - Python brace-balance sanity check passed for modified Java files.
 - `git apply --check` confirmed patches 003 and 004 apply to `7b04b49`; patch 001 was adapted manually; patch 002 content was incorporated into the rewritten README.
+
+## Follow-up implementation pass (same session, additive)
+
+This pass added backend foundations (not full product completion). No local Maven/CI run in this environment.
+
+### Added (code + migrations)
+- **Schema (additive, H2 V10 / MySQL V9):** `renewal_count`/`last_renewed_at` on `book_loans` (+ audit tables), queue/notification fields on `reservations` (+ audit tables), and new tables for `membership_plan`, `book_item`, `fine`, `payment`, `notification`, `app_setting`, `audit_event`, `role_permission`.
+- **Circulation:** `PUT /api/loan/{id}/renew` and service-level renewal limit/date handling.
+- **Fines/Payments:** basic fine create/list/pay/waive and payment recording endpoints (`/api/fines/**`, staff-only).
+- **Catalog copies:** basic `book_item` CRUD/status endpoints (`/api/book-items/**`, staff-only) as an additive bridge toward copy-level tracking.
+- **Membership plans:** admin CRUD (`/api/admin/membership-plans`).
+- **Settings:** admin key/value settings API (`/api/admin/settings`).
+- **Audit events:** admin list API (`/api/admin/audit-events`) backed by `audit_event` table.
+- **Notifications:** authenticated user list/unread-count/mark-read (`/api/notifications/**`).
+- **RBAC foundation:** role-permission store/API (`/api/admin/role-permissions`); existing role enforcement remains in place.
+- **Reports/Search:** basic staff summary report (`/api/reports/summary`) and simple staff search (`/api/search?q=`).
+
+### Still not implemented (must not be claimed done)
+- Full Work/Edition/Item migration for existing loan history, true hold-queue workflow (auto-assign on return, hold shelf pickup/expiry automation, notices), full fines policy engine, receipts, patron/staff UIs.
+- Multi-tenant isolation (`tenant_id`/schema strategy) across all business tables, licensing vendor tool/SaaS billing, branding-per-tenant runtime.
+- SSO/OIDC/SAML/LDAP/CAS/SIS sync, course reserves, thesis repo, room booking, multi-branch transit.
+- MARC21/UNIMARC, Z39.50/SRU server/client, OAI-PMH, SIP2, NCIP, webhooks/API keys.
+- RFID, offline-first desk sync/conflict resolution, self-checkout kiosk, acquisitions/serials/ILL.
+- Real SMS/push/Telegram/email template system, recommendation engine, gamification, migration wizards.
+- MySQL staging migration verification, real SMTP/Mail delivery verification, Render deployment, and full frontend/backend integration matrix.

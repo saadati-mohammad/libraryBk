@@ -40,4 +40,11 @@ public class BookLoan {
 
     @Column(length = 1000)
     private String notes; // یادداشت
+
+    @Column(name = "renewal_count", nullable = false)
+    @Builder.Default
+    private Integer renewalCount = 0;
+
+    @Column(name = "last_renewed_at")
+    private LocalDate lastRenewedAt;
 }
