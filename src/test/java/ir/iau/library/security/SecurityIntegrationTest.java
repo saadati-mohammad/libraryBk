@@ -45,6 +45,7 @@ class SecurityIntegrationTest {
     private JwtService jwtService;
 
     @Autowired
+    @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
     private RequestMappingHandlerMapping handlerMapping;
 
     @Test
