@@ -17,7 +17,10 @@ import java.util.List;
 
 
 @Repository
+import java.util.List;
+
 public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSpecificationExecutor<BookLoan> {
+    List<BookLoan> findByStatus(LoanStatus status);
     @EntityGraph(attributePaths = "book")
     Page<BookLoan> findByPersonIdOrderByLoanDateDescIdDesc(Long personId, Pageable pageable);
     /** Number of copies of this title currently out, including overdue loans. */
