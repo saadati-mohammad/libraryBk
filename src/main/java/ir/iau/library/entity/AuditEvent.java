@@ -24,7 +24,7 @@ public class AuditEvent {
     @Column(name = "entity_id", length = 120)
     private String entityId;
 
-    @Column(name = "detail_json")
+    @Column(name = "detail_json", length = 65535)
     @Lob
     private String detailJson;
 
