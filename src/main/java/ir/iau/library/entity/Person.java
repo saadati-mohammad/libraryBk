@@ -83,13 +83,13 @@ public class Person {
     @NotAudited
     private MembershipPlan membershipPlan;
 
-    @Column(name = "membership_number", unique = true)
+    @Column(name = "membership_number", unique = true, length = 80)
     private String membershipNumber;
 
     @Column(name = "membership_expiry_date")
     private java.time.LocalDate membershipExpiryDate;
 
-    @Column(name = "member_status")
+    @Column(name = "member_status", length = 40)
     private String memberStatus; // PENDING/ACTIVE/SUSPENDED/EXPIRED/BLOCKED
 
     @NotAudited
