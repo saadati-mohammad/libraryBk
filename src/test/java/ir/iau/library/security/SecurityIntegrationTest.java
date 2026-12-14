@@ -86,6 +86,8 @@ class SecurityIntegrationTest {
     private static boolean isPublicOrCapabilityPath(String path) {
         return path.equals("/api/auth/login") || path.equals("/api/auth/register")
                 || path.equals("/api/auth/forgot-password") || path.equals("/api/auth/reset-password")
+                || path.startsWith("/api/auth/email-verification/")
+                || path.equals("/api/auth/staff-invitations/accept")
                 || path.startsWith("/api/public/") || path.startsWith("/api/phone-scanner/")
                 // Device heartbeat is bearer-token public at the JWT layer; its device
                 // credential is validated by InputDeviceController before it can mutate state.

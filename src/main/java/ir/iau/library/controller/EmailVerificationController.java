@@ -16,13 +16,21 @@ public class EmailVerificationController {
     @PostMapping("/issue")
     @ResponseStatus(HttpStatus.CREATED)
     public Map<String,Object> issue(@RequestBody Map<String,String> body) {
-        var t = service.issue(body.get("email"));
+        String email = body == null ? null : body.get("email");
+        if (email == null || email.isBlank()) {
+            throw new IllegalArgumentException("email is required");
+        }
+        var t = service.issue(email);
         return Map.of("status","issued","email",t.getEmail(),"token",t.getToken(),"expiresAt",t.getExpiresAt().toString());
     }
 
     @PostMapping("/verify")
     public Map<String,Object> verify(@RequestBody Map<String,String> body) {
-        boolean ok = service.verify(body.get("token"));
+        String token = body == null ? null : body.get("token");
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("token is required");
+        }
+        boolean ok = service.verify(token);
         return Map.of("verified", ok);
     }
 }

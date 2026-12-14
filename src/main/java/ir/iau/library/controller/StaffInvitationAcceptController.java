@@ -13,7 +13,11 @@ public class StaffInvitationAcceptController {
 
     @PostMapping("/accept")
     public Map<String,Object> accept(@RequestBody Map<String,String> body) {
-        var inv = service.accept(body.get("token"));
+        String token = body == null ? null : body.get("token");
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("token is required");
+        }
+        var inv = service.accept(token);
         return Map.of("accepted", true, "email", inv.getEmail(), "role", inv.getRole());
     }
 }
