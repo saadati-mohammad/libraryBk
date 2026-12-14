@@ -27,8 +27,11 @@ public class MemberRegistrationService {
     private final StaffAccountRepository staffAccounts;
     private final AdminCredentials adminCredentials;
     private final PasswordEncoder passwordEncoder;
+    private final ir.iau.library.repository.EmailVerificationTokenRepository emailVerificationTokenRepository;
     @Value("${app.registration.enabled:true}")
     private boolean registrationEnabled;
+    @Value("${app.registration.require-verified-email:false}")
+    private boolean requireVerifiedEmail;
 
     @Transactional
     public MemberProfileDto register(RegisterMemberRequestDto request) {
@@ -44,6 +47,14 @@ public class MemberRegistrationService {
                 || people.existsByNationalId(nationalId)
                 || accounts.existsByUsernameIgnoreCase(email)) {
             throw new IllegalStateException("امکان ثبت‌نام با اطلاعات واردشده وجود ندارد. اگر قبلاً حساب ساخته‌اید، از ورود یا بازیابی رمز استفاده کنید.");
+        }
+        if (requireVerifiedEmail) {
+            boolean verified = emailVerificationTokenRepository.findAll().stream()
+                    .anyMatch(t -> t.getEmail() != null && t.getEmail().equalsIgnoreCase(email)
+                            && t.getUsedAt() != null && t.getExpiresAt().isAfter(java.time.Instant.now().minusSeconds(3600)));
+            if (!verified) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Email verification is required before registration");
+            }
         }
         Person person = Person.builder()
                 .firstName(request.firstName().strip())

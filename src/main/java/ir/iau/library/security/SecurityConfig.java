@@ -107,7 +107,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/device-inputs/*/heartbeat").permitAll()
                         // Login and account creation are public authentication operations.
                         .requestMatchers("/api/auth/login", "/api/auth/register",
-                                "/api/auth/forgot-password", "/api/auth/reset-password").permitAll()
+                                "/api/auth/forgot-password", "/api/auth/reset-password",
+                                "/api/auth/email-verification/**", "/api/auth/staff-invitations/accept").permitAll()
                         // The public catalog is read-only and exposes a restricted DTO.
                         .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
                         // Operational / documentation endpoints.
@@ -123,7 +124,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/book/**", "/api/editions/**", "/api/person/**", "/api/persons/**", "/api/loan/**",
                                 "/api/reservations/**", "/api/dashboard/**", "/api/excel-import/**",
                                 "/api/fines/**", "/api/book-items/**", "/api/items/**", "/api/works/**", "/api/reports/**", "/api/search/**",
-                                "/api/history/**", "/api/receipts/**", "/api/import/**", "/api/admin/**")
+                                "/api/history/**", "/api/receipts/**", "/api/import/**", "/api/admin/**",
+                                "/api/catalog/**", "/api/sync/**")
                                 .hasAnyRole("ADMIN", "LIBRARIAN")
                         // Everything else under the API requires a valid token.
                         .requestMatchers("/api/**").authenticated()

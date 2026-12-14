@@ -28,14 +28,31 @@ public class AuditEventService {
             try { json = objectMapper.writeValueAsString(detail); }
             catch (JsonProcessingException ignored) { json = String.valueOf(detail); }
         }
+        String prevHash = repository.findTopByOrderByIdDesc().map(AuditEvent::getEntryHash).orElse("GENESIS");
+        Instant now = Instant.now();
+        String entryHash = sha256(prevHash + "|" + actorUsername + "|" + action + "|" + entityType + "|" + entityId + "|" + json + "|" + now);
         repository.save(AuditEvent.builder()
                 .actorUsername(actorUsername)
                 .action(action)
                 .entityType(entityType)
                 .entityId(entityId)
                 .detailJson(json)
-                .createdAt(Instant.now())
+                .prevHash(prevHash)
+                .entryHash(entryHash)
+                .createdAt(now)
                 .build());
+    }
+
+    private static String sha256(String value) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            byte[] digest = md.digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** Best-effort audit recording: never breaks the main business flow. */

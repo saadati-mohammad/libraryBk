@@ -28,6 +28,7 @@ public class FineService {
     private final PaymentRepository payments;
     private final PersonRepository people;
     private final BookLoanRepository loans;
+    private final FineLedgerService fineLedgerService;
 
     @Transactional(readOnly = true)
     public Page<FineDto> list(String status, int page, int size) {

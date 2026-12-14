@@ -121,6 +121,15 @@ public class Book {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long workId;
 
+    @Column(name = "series_name", length = 200)
+    private String seriesName;
+
+    @Column(name = "series_number", length = 40)
+    private String seriesNumber;
+
+    @Column(name = "language_code", length = 16)
+    private String languageCode;
+
     @NotAudited
     @Version
     private Long version;

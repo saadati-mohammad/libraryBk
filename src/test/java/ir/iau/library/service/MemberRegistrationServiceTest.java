@@ -21,7 +21,8 @@ class MemberRegistrationServiceTest {
         StaffAccountRepository staffAccounts = mock(StaffAccountRepository.class);
         AdminCredentials adminCredentials = mock(AdminCredentials.class);
         var service = new MemberRegistrationService(people, accounts, staffAccounts, adminCredentials,
-                mock(org.springframework.security.crypto.password.PasswordEncoder.class));
+                mock(org.springframework.security.crypto.password.PasswordEncoder.class),
+                mock(ir.iau.library.repository.EmailVerificationTokenRepository.class));
         ReflectionTestUtils.setField(service, "registrationEnabled", false);
         var request = new RegisterMemberRequestDto("A", "B", "a@example.test", "0123456789", null,
                 "long-test-password-123");

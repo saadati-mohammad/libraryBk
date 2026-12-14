@@ -28,6 +28,12 @@ public class AuditEvent {
     @Lob
     private String detailJson;
 
+    @Column(name = "prev_hash", length = 128)
+    private String prevHash;
+
+    @Column(name = "entry_hash", length = 128)
+    private String entryHash;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 }
