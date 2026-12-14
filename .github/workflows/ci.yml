@@ -69,6 +69,11 @@ jobs:
           {
             echo "### CI build/test report (H2)"
             echo
+            echo '#### Root causes (first matches)'
+            echo '```'
+            (grep -B 5 -A 80 "Caused by:" target/surefire-reports/*.txt target/surefire-reports/*.dumpstream /tmp/build.log 2>/dev/null || true) | head -200
+            echo '```'
+            echo
             echo '#### Surefire summary tail'
             echo '```'
             if ls target/surefire-reports/*.txt >/dev/null 2>&1; then
@@ -78,17 +83,17 @@ jobs:
             fi
             echo '```'
             echo
-            echo '#### Root causes (first matches)'
+            echo '#### Build log (key lines)'
             echo '```'
-            grep -B 5 -A 60 "Caused by:" target/surefire-reports/*.txt 2>/dev/null | head -160 || echo "No Caused by lines found"
+            grep -n "ERROR\|Caused by\|BUILD FAILURE\|Tests run" /tmp/build.log 2>/dev/null | head -120 || true
             echo '```'
             echo
             echo '#### Build log tail'
             echo '```'
-            tail -n 120 /tmp/build.log 2>/dev/null || echo "No build log"
+            tail -n 80 /tmp/build.log 2>/dev/null || echo "No build log"
             echo '```'
           } > /tmp/ci_report.md
-          python3 -c "import json; body=open('/tmp/ci_report.md').read()[-60000:]; open('/tmp/ci_comment.json','w').write(json.dumps({'body':body}))"
+          python3 -c "import json; body=open('/tmp/ci_report.md').read()[:60000]; open('/tmp/ci_comment.json','w').write(json.dumps({'body':body}))"
           curl -s -X POST \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
