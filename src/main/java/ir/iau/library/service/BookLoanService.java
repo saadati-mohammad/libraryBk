@@ -35,6 +35,7 @@ public class BookLoanService {
     @Autowired private AppSettingService appSettingService;
     @Autowired private AuditEventService auditEventService;
     @Autowired private NotificationService notificationService;
+    @Autowired(required = false) private HolidayService holidayService;
     @Autowired private Clock clock = Clock.systemDefaultZone();
 
     private static final int DEFAULT_LOAN_DURATION_DAYS = 14;
@@ -70,12 +71,14 @@ public class BookLoanService {
         }
 
         int loanDays = resolveLoanDays(person);
+        LocalDate dueDate = LocalDate.now(clock).plusDays(loanDays);
+        if (holidayService != null) dueDate = holidayService.adjustDueDate(dueDate);
         BookLoan newLoan = BookLoan.builder()
                 .person(person)
                 .book(book)
                 .bookItem(item)
                 .loanDate(LocalDate.now(clock))
-                .dueDate(LocalDate.now(clock).plusDays(loanDays))
+                .dueDate(dueDate)
                 .status(LoanStatus.ON_LOAN)
                 .notes(request.getNotes())
                 .renewalCount(0)
@@ -237,7 +240,9 @@ public class BookLoanService {
         }
         LocalDate today = LocalDate.now(clock);
         LocalDate base = loan.getDueDate() != null && loan.getDueDate().isAfter(today) ? loan.getDueDate() : today;
-        loan.setDueDate(base.plusDays(Math.max(1, renewalDays)));
+        LocalDate renewedDue = base.plusDays(Math.max(1, renewalDays));
+        if (holidayService != null) renewedDue = holidayService.adjustDueDate(renewedDue);
+        loan.setDueDate(renewedDue);
         loan.setRenewalCount(current + 1);
         loan.setLastRenewedAt(today);
         loan.setStatus(LoanStatus.ON_LOAN);

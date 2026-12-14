@@ -54,6 +54,21 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder();
     }
 
+    @org.springframework.beans.factory.annotation.Value("${app.security.admin.password:}")
+    private String adminPassword;
+
+    @org.springframework.beans.factory.annotation.Value("${spring.profiles.active:}")
+    private String activeProfile;
+
+    @jakarta.annotation.PostConstruct
+    public void validateSecurityConfig() {
+        if (activeProfile != null && activeProfile.contains("production")) {
+            if (adminPassword == null || adminPassword.isBlank() || "admin".equals(adminPassword)) {
+                throw new IllegalStateException("APP_ADMIN_PASSWORD must be set to a strong value in production");
+            }
+        }
+    }
+
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();

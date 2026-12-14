@@ -1,0 +1,27 @@
+version: "3.9"
+services:
+  app:
+    build: .
+    ports:
+      - "8079:8079"
+    environment:
+      SPRING_PROFILES_ACTIVE: production
+      DB_URL: jdbc:mysql://db:3306/library?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: library
+      DB_PASSWORD: library
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-env-32-bytes-minimum-secret}
+    depends_on:
+      - db
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: library
+      MYSQL_USER: library
+      MYSQL_PASSWORD: library
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+volumes:
+  dbdata:

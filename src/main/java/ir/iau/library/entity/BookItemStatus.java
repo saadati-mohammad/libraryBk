@@ -7,4 +7,4 @@ public enum BookItemStatus {
     IN_REPAIR,
     LOST,
     WITHDRAWN
-}
+, IN_TRANSIT, MISSING, REFERENCE_ONLY, NOT_FOR_LOAN, BINDERY}
