@@ -3,6 +3,7 @@ package ir.iau.library.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import org.hibernate.envers.RelationTargetAuditMode;
 
 import java.time.LocalDate;
@@ -55,6 +56,7 @@ public class BookLoan {
     @Column(name = "last_renewed_at")
     private LocalDate lastRenewedAt;
 
+    @NotAudited
     @Version
     private Long version;
 }

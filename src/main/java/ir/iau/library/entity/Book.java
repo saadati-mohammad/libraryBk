@@ -121,6 +121,7 @@ public class Book {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long workId;
 
+    @NotAudited
     @Version
     private Long version;
 
