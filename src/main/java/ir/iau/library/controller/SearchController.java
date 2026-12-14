@@ -52,7 +52,7 @@ public class SearchController {
             try {
                 Page<BookDto> page = entityMapper.toBookDtoPage(bookService.findAllFiltered(f, PageRequest.of(0, limit)));
                 for (BookDto b : page.getContent()) {
-                    if (b.id() != null) booksById.putIfAbsent(b.id(), b);
+                    if (b.getId() != null) booksById.putIfAbsent(b.getId(), b);
                 }
             } catch (Exception ignored) {
                 // Best-effort: one field's parse/validation issue should not break whole search.
