@@ -160,4 +160,9 @@ public class BookController {
         bookService.deleteBookById(id);
         return ResponseEntity.noContent().build();
     }
+
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<BookDto> restoreBook(@PathVariable Long id) {
+        return ResponseEntity.ok(entityMapper.toDto(bookService.restoreBook(id)));
+    }
 }

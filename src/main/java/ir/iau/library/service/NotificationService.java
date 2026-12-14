@@ -63,4 +63,9 @@ public class NotificationService {
         if (n.getReadAt() == null) n.setReadAt(Instant.now());
         return repository.save(n);
     }
+
+    @Transactional
+    public int markAllRead(String username) {
+        return repository.markAllReadByUsername(username, Instant.now());
+    }
 }

@@ -151,6 +151,7 @@ public class BookLoanService {
     }
 
     private final java.util.concurrent.atomic.AtomicBoolean overdueJobRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicBoolean reminderJobRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
 
     @Scheduled(cron = "${app.loan.overdue-cron:0 0 2 * * *}")
     public void scheduledMarkOverdue() {
@@ -166,6 +167,38 @@ public class BookLoanService {
         } finally {
             overdueJobRunning.set(false);
         }
+    }
+
+    @Scheduled(cron = "${app.loan.reminder-cron:0 0 9 * * *}")
+    public void scheduledDueReminders() {
+        if (!reminderJobRunning.compareAndSet(false, true)) {
+            log.warn("Skipping loan-reminder job: previous run still in progress");
+            return;
+        }
+        try {
+            int sent = sendDueSoonReminders();
+            if (sent > 0) log.info("Sent {} due-soon loan reminder(s)", sent);
+        } catch (Exception e) {
+            log.error("Scheduled due-reminder job failed: {}", e.getMessage(), e);
+        } finally {
+            reminderJobRunning.set(false);
+        }
+    }
+
+    public int sendDueSoonReminders() {
+        LocalDate today = LocalDate.now(clock);
+        LocalDate soon = today.plusDays(2);
+        List<BookLoan> loans = loanRepository.findByStatusAndDueDateBetween(LoanStatus.ON_LOAN, today, soon);
+        int count = 0;
+        for (BookLoan loan : loans) {
+            if (loan.getPerson() == null) continue;
+            notificationService.notifySafe(loan.getPerson().getEmail(), "LOAN_DUE_SOON",
+                    "یادآوری سررسید امانت",
+                    "کتاب «" + (loan.getBook() != null ? loan.getBook().getTitle() : "") + "» تا " + loan.getDueDate() + " باید بازگردانده شود.",
+                    "BookLoan", loan.getId());
+            count++;
+        }
+        return count;
     }
 
     /**
