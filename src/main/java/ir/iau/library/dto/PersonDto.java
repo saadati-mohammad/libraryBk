@@ -1,5 +1,7 @@
 package ir.iau.library.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -17,7 +19,11 @@ import java.time.LocalDate;
 @Builder
 public class PersonDto {
     private Long id;
+    @NotBlank(message = "نام الزامی است")
+    @Size(max = 255)
     private String firstName;
+    @NotBlank(message = "نام خانوادگی الزامی است")
+    @Size(max = 255)
     private String lastName;
     private String email;
     private String nationalId;

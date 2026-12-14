@@ -1,5 +1,10 @@
 package ir.iau.library.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.time.LocalDate;
@@ -19,7 +24,12 @@ import java.time.LocalDate;
 @Builder
 public class BookDto {
     private Long id;
+    @NotBlank(message = "عنوان کتاب الزامی است")
+    @Size(max = 255, message = "عنوان کتاب نمی‌تواند بیش از ۲۵۵ کاراکتر باشد")
     private String title;
+
+    @NotBlank(message = "نام نویسنده الزامی است")
+    @Size(max = 255, message = "نام نویسنده نمی‌تواند بیش از ۲۵۵ کاراکتر باشد")
     private String author;
     private String translator;
     private String publisher;
@@ -28,9 +38,11 @@ public class BookDto {
     private String description;
     private String deweyDecimal;
     private String congressClassification;
+    @NotBlank(message = "موضوع الزامی است")
     private String subject;
     private String summary;
     private LocalDate publicationDate;
+    @Min(value = 1, message = "تعداد صفحات باید حداقل ۱ باشد")
     private Integer pageCount;
     private String language;
     private String edition;
@@ -51,4 +63,10 @@ public class BookDto {
     /** Optional Work (intellectual work) link for Work/Edition/Item model. */
     private Long workId;
     private String workTitle;
+
+    @JsonIgnore
+    @AssertTrue(message = "شابک ۱۰ یا ۱۳ رقمی الزامی است")
+    public boolean isIsbnIdentifierPresent() {
+        return (isbn10 != null && !isbn10.isBlank()) || (isbn13 != null && !isbn13.isBlank());
+    }
 }

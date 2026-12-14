@@ -169,4 +169,40 @@ class BookServiceTest {
 
         assertThat(bookService.updateBook(6L, patch, null).getActive()).isFalse();
     }
+
+    @Test
+    void createBook_rejectsDuplicateIsbn13() throws Exception {
+        Book existing = new Book();
+        existing.setId(2L);
+        existing.setIsbn13("9780132350884");
+        when(bookRepository.findByIsbn13In(any())).thenReturn(java.util.List.of(existing));
+
+        Book incoming = new Book();
+        incoming.setTitle("Other");
+        incoming.setAuthor("X");
+        incoming.setIsbn13("978-0-13-235088-4");
+
+        assertThatThrownBy(() -> bookService.createBook(incoming, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ISBN-13");
+        verify(bookRepository, never()).save(any());
+    }
+
+    @Test
+    void createBook_allowsSameBookIsbnOnUpdate() throws Exception {
+        Book existing = new Book();
+        existing.setId(5L);
+        existing.setActive(true);
+        existing.setIsbn13("9780132350884");
+        when(bookRepository.findById(5L)).thenReturn(Optional.of(existing));
+        when(bookRepository.findByIsbn13In(any())).thenReturn(java.util.List.of(existing));
+        when(bookRepository.save(any(Book.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Book patch = new Book();
+        patch.setTitle("عنوان تازه");
+        patch.setIsbn13("9780132350884");
+
+        Book updated = bookService.updateBook(5L, patch, null);
+        assertThat(updated.getIsbn13()).isEqualTo("9780132350884");
+    }
 }

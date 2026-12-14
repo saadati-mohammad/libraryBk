@@ -53,6 +53,27 @@ class BookLoanServiceTest {
     @Mock
     private BookRepository bookRepository;
 
+    @Mock
+    private ir.iau.library.repository.BookItemRepository bookItemRepository;
+
+    @Mock
+    private ir.iau.library.repository.FineRepository fineRepository;
+
+    @Mock
+    private ir.iau.library.repository.ReservationRepository reservationRepository;
+
+    @Mock
+    private ir.iau.library.repository.MembershipPlanRepository membershipPlanRepository;
+
+    @Mock
+    private AppSettingService appSettingService;
+
+    @Mock
+    private AuditEventService auditEventService;
+
+    @Mock
+    private NotificationService notificationService;
+
     @InjectMocks
     private BookLoanService service;
 

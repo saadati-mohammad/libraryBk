@@ -3,6 +3,7 @@ package ir.iau.library.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 
 import java.time.LocalDate;
 
@@ -44,4 +45,8 @@ public class Reservation {
 
     @Column(length = 1000)
     private String notes;
+
+    @NotAudited
+    @Version
+    private Long version;
 }

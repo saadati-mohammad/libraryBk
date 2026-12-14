@@ -1,6 +1,7 @@
 package ir.iau.library.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import jakarta.servlet.FilterChain;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
@@ -15,7 +16,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 class AuthRateLimitFilterTest {
     @Test
     void throttlesLoginByRemoteAddressAndDoesNotTrustForwardedIpHeader() throws Exception {
-        var filter = new AuthRateLimitFilter(new ObjectMapper(), 1, Duration.ofHours(1), 1, Duration.ofHours(1), 1, Duration.ofMinutes(1));
+        var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(), 1, Duration.ofHours(1), 1, Duration.ofHours(1), 1, Duration.ofMinutes(1));
         AtomicInteger passed = new AtomicInteger();
         FilterChain chain = (request, response) -> passed.incrementAndGet();
 
@@ -35,7 +36,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void limitsPasswordRecoverySeparatelyFromLogin() throws Exception {
-        var filter = new AuthRateLimitFilter(new ObjectMapper(), 1, Duration.ofHours(1), 1, Duration.ofHours(1), 1, Duration.ofMinutes(1));
+        var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(), 1, Duration.ofHours(1), 1, Duration.ofHours(1), 1, Duration.ofMinutes(1));
         AtomicInteger passed = new AtomicInteger();
         FilterChain chain = (request, response) -> passed.incrementAndGet();
 
@@ -49,7 +50,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void throttlesInvalidDeviceHeartbeatCredentialsBeforeDatabaseWork() throws Exception {
-        var filter = new AuthRateLimitFilter(new ObjectMapper(), 10, Duration.ofHours(1), 10, Duration.ofHours(1), 1, Duration.ofMinutes(1));
+        var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(), 10, Duration.ofHours(1), 10, Duration.ofHours(1), 1, Duration.ofMinutes(1));
         AtomicInteger passed = new AtomicInteger();
         FilterChain chain = (request, response) -> passed.incrementAndGet();
 
@@ -64,7 +65,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void throttlesPhoneScanSubmissionAttemptsBeforeSessionAndDeviceLookups() throws Exception {
-        var filter = new AuthRateLimitFilter(new ObjectMapper(), 10, Duration.ofHours(1), 10, Duration.ofHours(1), 1, Duration.ofMinutes(1));
+        var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(), 10, Duration.ofHours(1), 10, Duration.ofHours(1), 1, Duration.ofMinutes(1));
         AtomicInteger passed = new AtomicInteger();
         FilterChain chain = (request, response) -> passed.incrementAndGet();
         String firstPath = "/api/phone-scanner/sessions/3b241101-e2bb-4255-8caf-4136c566a962/scans";
@@ -81,7 +82,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void throttlesRegistrationSeparatelyWithOwnLimit() throws Exception {
-        var filter = new AuthRateLimitFilter(new ObjectMapper(), 10, Duration.ofHours(1), 10, Duration.ofHours(1), 10, Duration.ofMinutes(1));
+        var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(), 10, Duration.ofHours(1), 10, Duration.ofHours(1), 10, Duration.ofMinutes(1));
         ReflectionTestUtils.setField(filter, "registrationLimit", 1);
         ReflectionTestUtils.setField(filter, "registrationWindow", Duration.ofHours(1));
         AtomicInteger passed = new AtomicInteger();
@@ -98,7 +99,7 @@ class AuthRateLimitFilterTest {
 
     @Test
     void throttlesPasswordResetRedemptionSeparatelyFromForgotPassword() throws Exception {
-        var filter = new AuthRateLimitFilter(new ObjectMapper(), 10, Duration.ofHours(1), 1, Duration.ofHours(1), 10, Duration.ofMinutes(1));
+        var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(), 10, Duration.ofHours(1), 1, Duration.ofHours(1), 10, Duration.ofMinutes(1));
         AtomicInteger passed = new AtomicInteger();
         FilterChain chain = (request, response) -> passed.incrementAndGet();
 

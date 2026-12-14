@@ -31,7 +31,7 @@ class PublicCatalogIntegrationTest {
         Book saved = books.saveAndFlush(Book.builder()
                 .title("کتاب‌خانه‌ی كودک ۱۲۳ " + suffix)
                 .author("نویسنده")
-                .isbn10("0306406152")
+                .isbn10("6000000006")
                 .subject("کتابخانه")
                 .active(true)
                 .copyCount(1)
@@ -50,11 +50,13 @@ class PublicCatalogIntegrationTest {
     void publicSearchAndDetailsExposeOnlyActivePublicFieldsWithoutAuthentication() throws Exception {
         String suffix = Long.toString(System.nanoTime());
         Book active = books.saveAndFlush(Book.builder()
-                .title("Public Discovery " + suffix).author("A. Writer").isbn10("0306406152")
+                .title("Public Discovery " + suffix).author("A. Writer")
+                .isbn10("7000000007")
                 .subject("Public Category").active(true).copyCount(2)
                 .shelfCode("STAFF-SHELF").positionNote("PRIVATE LOCATION").build());
         Book inactive = books.saveAndFlush(Book.builder()
-                .title("Hidden Discovery " + suffix).author("A. Writer").isbn10("0306406152")
+                .title("Hidden Discovery " + suffix).author("A. Writer")
+                .isbn10("8000000008")
                 .subject("Hidden Category").active(false).copyCount(1).build());
 
         JsonNode result = mapper.readTree(mockMvc.perform(get("/api/public/books")

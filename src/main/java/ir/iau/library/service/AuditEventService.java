@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import ir.iau.library.entity.AuditEvent;
 import ir.iau.library.repository.AuditEventRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuditEventService {
     private final AuditEventRepository repository;
     private final ObjectMapper objectMapper;
@@ -34,6 +36,15 @@ public class AuditEventService {
                 .detailJson(json)
                 .createdAt(Instant.now())
                 .build());
+    }
+
+    /** Best-effort audit recording: never breaks the main business flow. */
+    public void recordSafe(String actorUsername, String action, String entityType, String entityId, Map<String, Object> detail) {
+        try {
+            record(actorUsername, action, entityType, entityId, detail);
+        } catch (Exception e) {
+            log.warn("Audit record failed (action={}, entity={}/{}): {}", action, entityType, entityId, e.getMessage());
+        }
     }
 
     @Transactional(readOnly = true)

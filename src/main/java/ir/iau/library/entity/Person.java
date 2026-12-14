@@ -77,6 +77,16 @@ public class Person {
     @Builder.Default
     private Boolean active = true; // فلگ برای غیرفعال سازی
 
+    /** Optional membership plan; when present it drives loan limits/renewals/duration. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "membership_plan_id")
+    @NotAudited
+    private MembershipPlan membershipPlan;
+
+    @NotAudited
+    @Version
+    private Long version;
+
     @Builder.Default
     @OneToMany(mappedBy = "person", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore

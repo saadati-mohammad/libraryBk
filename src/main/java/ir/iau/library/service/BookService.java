@@ -104,6 +104,7 @@ public class BookService {
         book.setId(null);
         book.setLoans(null);
         normalizeBookIsbns(book);
+        ensureIsbnUnique(book, null);
         // A book created without an explicit flag is an ACTIVE book. A null flag used to be
         // persisted verbatim, which made the record invisible to ?active=true listings,
         // uncounted on the dashboard and impossible to lend or reserve (the business guards
@@ -141,6 +142,7 @@ public class BookService {
         book.setIsbn10(bookDetails.getIsbn10());
         book.setIsbn13(bookDetails.getIsbn13());
         normalizeBookIsbns(book);
+        ensureIsbnUnique(book, id);
         book.setDescription(bookDetails.getDescription()); // اضافه شده
         book.setDeweyDecimal(bookDetails.getDeweyDecimal());
         book.setCongressClassification(bookDetails.getCongressClassification());
@@ -229,6 +231,23 @@ public class BookService {
         }
         book.setIsbn10(isbn10.isEmpty() ? null : isbn10);
         book.setIsbn13(isbn13.isEmpty() ? null : isbn13);
+    }
+
+    private void ensureIsbnUnique(Book book, Long excludeId) {
+        if (book.getIsbn10() != null) {
+            boolean exists = bookRepository.findByIsbn10In(java.util.List.of(book.getIsbn10())).stream()
+                    .anyMatch(b -> excludeId == null || !excludeId.equals(b.getId()));
+            if (exists) {
+                throw new IllegalStateException("Another book already uses ISBN-10 " + book.getIsbn10());
+            }
+        }
+        if (book.getIsbn13() != null) {
+            boolean exists = bookRepository.findByIsbn13In(java.util.List.of(book.getIsbn13())).stream()
+                    .anyMatch(b -> excludeId == null || !excludeId.equals(b.getId()));
+            if (exists) {
+                throw new IllegalStateException("Another book already uses ISBN-13 " + book.getIsbn13());
+            }
+        }
     }
 
     /**

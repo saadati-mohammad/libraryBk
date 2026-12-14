@@ -39,8 +39,10 @@ public class PersonService {
         // can overwrite an existing member (mass assignment).
         person.setId(null);
         person.setLoans(null);
-        person.setActive(true);
-        person.setMembershipDate(java.time.LocalDate.now());
+        if (person.getActive() == null) person.setActive(true);
+        if (person.getMembershipDate() == null) person.setMembershipDate(java.time.LocalDate.now());
+        normalizePersonIdentity(person);
+        ensureUniquePerson(person, null);
 
         if (profilePicture != null && !profilePicture.isEmpty()) {
             person.setProfilePicture(profilePicture.getBytes());
@@ -62,11 +64,18 @@ public class PersonService {
         person.setMembershipType(personDetails.getMembershipType());
         person.setAddress(personDetails.getAddress());
         person.setNotes(personDetails.getNotes());
-        person.setActive(personDetails.getActive());
+        if (personDetails.getActive() != null) {
+            person.setActive(personDetails.getActive());
+        }
+        normalizePersonIdentity(person);
+        ensureUniquePerson(person, id);
 
         // The member login name follows the staff-approved email change atomically.
-        memberAccountRepository.findByPersonId(id).ifPresent(account ->
-                account.setUsername(personDetails.getEmail().strip().toLowerCase(java.util.Locale.ROOT)));
+        String email = person.getEmail();
+        if (email != null && !email.isBlank()) {
+            memberAccountRepository.findByPersonId(id).ifPresent(account ->
+                    account.setUsername(email.strip().toLowerCase(java.util.Locale.ROOT)));
+        }
 
         if (profilePicture != null && !profilePicture.isEmpty()) {
             person.setProfilePicture(profilePicture.getBytes());
@@ -84,6 +93,41 @@ public class PersonService {
                 .orElseThrow(() -> new EntityNotFoundException("Person not found with id " + id));
         person.setActive(false);
         personRepository.save(person);
+    }
+
+    public Person restorePerson(Long id) {
+        Person person = personRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Person not found with id " + id));
+        person.setActive(true);
+        return personRepository.save(person);
+    }
+
+    private void normalizePersonIdentity(Person person) {
+        if (person.getEmail() != null) {
+            person.setEmail(person.getEmail().strip().toLowerCase(java.util.Locale.ROOT));
+            if (person.getEmail().isBlank()) person.setEmail(null);
+        }
+        if (person.getNationalId() != null) {
+            person.setNationalId(person.getNationalId().strip());
+            if (person.getNationalId().isBlank()) person.setNationalId(null);
+        }
+        if (person.getPhone() != null) {
+            person.setPhone(person.getPhone().strip());
+            if (person.getPhone().isBlank()) person.setPhone(null);
+        }
+    }
+
+    private void ensureUniquePerson(Person person, Long excludeId) {
+        if (person.getEmail() != null) {
+            boolean exists = personRepository.findByEmailInIgnoreCase(java.util.List.of(person.getEmail())).stream()
+                    .anyMatch(p -> excludeId == null || !excludeId.equals(p.getId()));
+            if (exists) throw new IllegalStateException("Another person already uses email " + person.getEmail());
+        }
+        if (person.getNationalId() != null) {
+            boolean exists = personRepository.findByNationalIdIn(java.util.List.of(person.getNationalId())).stream()
+                    .anyMatch(p -> excludeId == null || !excludeId.equals(p.getId()));
+            if (exists) throw new IllegalStateException("Another person already uses nationalId " + person.getNationalId());
+        }
     }
 
     /**

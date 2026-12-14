@@ -30,8 +30,11 @@ public class ReservationService {
     private final PersonRepository personRepository;
     private final BookRepository bookRepository;
     private final BookLoanService bookLoanService;
+    private final AppSettingService appSettingService;
     @org.springframework.beans.factory.annotation.Autowired
     private Clock clock = Clock.systemDefaultZone();
+
+    private static final int DEFAULT_MAX_ACTIVE_RESERVATIONS = 3;
 
     public Reservation createReservation(Long personId, Long bookId, LocalDate expiryDate) {
         Person person = personRepository.findById(personId)
@@ -57,6 +60,12 @@ public class ReservationService {
                 .ifPresent(existing -> {
                     throw new IllegalStateException("An active reservation already exists for this person and book.");
                 });
+
+        int maxReservations = resolveMaxReservations(person);
+        long activeReservations = reservationRepository.countByPersonIdAndStatus(personId, ReservationStatus.ACTIVE);
+        if (activeReservations >= maxReservations) {
+            throw new IllegalStateException("Member has reached the maximum number of active reservations (" + maxReservations + ").");
+        }
 
         Reservation reservation = Reservation.builder()
                 .person(person)
@@ -125,16 +134,31 @@ public class ReservationService {
         return reservationRepository.saveAll(toExpire);
     }
 
+    private int resolveMaxReservations(Person person) {
+        if (person.getMembershipPlan() != null && person.getMembershipPlan().getMaxReservations() != null) {
+            return person.getMembershipPlan().getMaxReservations();
+        }
+        return appSettingService.getIntOrDefault("reservation.max-active-per-person", DEFAULT_MAX_ACTIVE_RESERVATIONS);
+    }
+
+    private final java.util.concurrent.atomic.AtomicBoolean expireJobRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
+
     /**
      *  هر روز ساعت ۲ نیمه‌شب وضعیت رزروهای منقضی را به‌روزرسانی می‌کند
      */
     @Scheduled(cron = "${app.reservation.expire-cron:0 0 2 * * *}")
     public void scheduledExpire() {
+        if (!expireJobRunning.compareAndSet(false, true)) {
+            log.warn("Skipping reservation-expiry job: previous run still in progress");
+            return;
+        }
         try {
             expireOverdueReservations();
         } catch (Exception e) {
             // Never let a scheduled failure propagate and stop future executions.
             log.error("Scheduled reservation expiry failed: {}", e.getMessage(), e);
+        } finally {
+            expireJobRunning.set(false);
         }
     }
 }

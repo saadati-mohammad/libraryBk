@@ -1,6 +1,6 @@
 package ir.iau.library.controller;
 
-import ir.iau.library.entity.MembershipPlan;
+import ir.iau.library.dto.MembershipPlanDto;
 import ir.iau.library.service.MembershipPlanService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,18 +16,22 @@ public class MembershipPlanController {
     private final MembershipPlanService service;
 
     @GetMapping
-    public List<MembershipPlan> list() { return service.list(); }
+    public List<MembershipPlanDto> list() {
+        return service.list().stream().map(MembershipPlanDto::from).toList();
+    }
 
     @GetMapping("/{id}")
-    public MembershipPlan get(@PathVariable Long id) { return service.get(id); }
+    public MembershipPlanDto get(@PathVariable Long id) {
+        return MembershipPlanDto.from(service.get(id));
+    }
 
     @PostMapping
-    public ResponseEntity<MembershipPlan> create(@RequestBody MembershipPlan plan) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(plan));
+    public ResponseEntity<MembershipPlanDto> create(@RequestBody MembershipPlanDto dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(MembershipPlanDto.from(service.create(dto.toEntity())));
     }
 
     @PutMapping("/{id}")
-    public MembershipPlan update(@PathVariable Long id, @RequestBody MembershipPlan plan) {
-        return service.update(id, plan);
+    public MembershipPlanDto update(@PathVariable Long id, @RequestBody MembershipPlanDto dto) {
+        return MembershipPlanDto.from(service.update(id, dto.toEntity()));
     }
 }

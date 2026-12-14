@@ -4,6 +4,7 @@ import ir.iau.library.entity.Notification;
 import ir.iau.library.repository.NotificationRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import java.time.Instant;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class NotificationService {
     private final NotificationRepository repository;
 
@@ -28,6 +30,17 @@ public class NotificationService {
                 .relatedEntityId(relatedEntityId)
                 .createdAt(Instant.now())
                 .build());
+    }
+
+    /** Best-effort notification: never breaks the main business flow. */
+    public void notifySafe(String recipientUsername, String type, String title, String body,
+                           String relatedEntityType, Long relatedEntityId) {
+        if (recipientUsername == null || recipientUsername.isBlank()) return;
+        try {
+            notify(recipientUsername, type, title, body, relatedEntityType, relatedEntityId);
+        } catch (Exception e) {
+            log.warn("Notification failed (type={}, recipient={}): {}", type, recipientUsername, e.getMessage());
+        }
     }
 
     @Transactional(readOnly = true)

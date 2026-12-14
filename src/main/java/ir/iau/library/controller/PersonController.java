@@ -83,24 +83,47 @@ public class PersonController {
 
     @PostMapping(consumes = {"multipart/form-data"})
     public ResponseEntity<PersonDto> createPerson(
-            @Valid @RequestPart("person") Person person,
+            @Valid @RequestPart("person") PersonDto personDto,
             @RequestPart(value = "profilePicture", required = false) MultipartFile profilePicture) throws IOException {
-        Person createdPerson = personService.createPerson(person, profilePicture);
+        Person createdPerson = personService.createPerson(toEntity(personDto), profilePicture);
         return ResponseEntity.status(HttpStatus.CREATED).body(entityMapper.toDto(createdPerson));
     }
 
     @PutMapping(value = "/{id}", consumes = {"multipart/form-data"})
     public ResponseEntity<PersonDto> updatePerson(
             @PathVariable Long id,
-            @Valid @RequestPart("person") Person personDetails,
+            @Valid @RequestPart("person") PersonDto personDto,
             @RequestPart(value = "profilePicture", required = false) MultipartFile profilePicture) throws IOException {
-        Person updatedPerson = personService.updatePerson(id, personDetails, profilePicture);
+        Person updatedPerson = personService.updatePerson(id, toEntity(personDto), profilePicture);
         return ResponseEntity.ok(entityMapper.toDto(updatedPerson));
+    }
+
+    private Person toEntity(PersonDto dto) {
+        if (dto == null) return null;
+        return Person.builder()
+                .id(dto.getId())
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .email(dto.getEmail())
+                .nationalId(dto.getNationalId())
+                .phone(dto.getPhone())
+                .birthDate(dto.getBirthDate())
+                .membershipDate(dto.getMembershipDate())
+                .membershipType(dto.getMembershipType())
+                .address(dto.getAddress())
+                .notes(dto.getNotes())
+                .active(dto.getActive())
+                .build();
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePerson(@PathVariable Long id) {
         personService.deactivatePerson(id); // Soft delete
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{id}/restore")
+    public ResponseEntity<PersonDto> restorePerson(@PathVariable Long id) {
+        return ResponseEntity.ok(entityMapper.toDto(personService.restorePerson(id)));
     }
 }

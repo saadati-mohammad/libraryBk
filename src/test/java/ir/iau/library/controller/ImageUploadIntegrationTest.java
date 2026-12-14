@@ -75,7 +75,7 @@ class ImageUploadIntegrationTest {
     @Test
     void bookCoverLargerThanTheOldAuditColumnIsAcceptedAndStoredWhole() throws Exception {
         String token = login();
-        String isbn = "0306406152";
+        String isbn = "1000000001";
         String json = "{\"title\":\"Covered Book\",\"author\":\"Author\",\"isbn10\":\"" + isbn + "\","
                 + "\"subject\":\"Subject\",\"active\":true}";
 
@@ -126,7 +126,7 @@ class ImageUploadIntegrationTest {
     @Test
     void bookCoverCanAlsoBeReplacedOnUpdate() throws Exception {
         String token = login();
-        String isbn = "0306406152";
+        String isbn = "2000000002";
         String json = "{\"title\":\"Covered Book 2\",\"author\":\"Author\",\"isbn10\":\"" + isbn + "\","
                 + "\"subject\":\"Subject\",\"active\":true}";
 
