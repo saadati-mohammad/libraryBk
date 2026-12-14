@@ -141,16 +141,24 @@ public class ReservationService {
         return appSettingService.getIntOrDefault("reservation.max-active-per-person", DEFAULT_MAX_ACTIVE_RESERVATIONS);
     }
 
+    private final java.util.concurrent.atomic.AtomicBoolean expireJobRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
+
     /**
      *  هر روز ساعت ۲ نیمه‌شب وضعیت رزروهای منقضی را به‌روزرسانی می‌کند
      */
     @Scheduled(cron = "${app.reservation.expire-cron:0 0 2 * * *}")
     public void scheduledExpire() {
+        if (!expireJobRunning.compareAndSet(false, true)) {
+            log.warn("Skipping reservation-expiry job: previous run still in progress");
+            return;
+        }
         try {
             expireOverdueReservations();
         } catch (Exception e) {
             // Never let a scheduled failure propagate and stop future executions.
             log.error("Scheduled reservation expiry failed: {}", e.getMessage(), e);
+        } finally {
+            expireJobRunning.set(false);
         }
     }
 }

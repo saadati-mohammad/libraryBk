@@ -10,6 +10,7 @@ import ir.iau.library.dto.ForgotPasswordRequest;
 import ir.iau.library.dto.ResetPasswordRequest;
 import ir.iau.library.security.JwtService;
 import ir.iau.library.security.AuthVersionService;
+import ir.iau.library.security.LoginAttemptService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -35,16 +36,19 @@ public class AuthController {
     private final MemberRegistrationService memberRegistrationService;
     private final PasswordResetService passwordResetService;
     private final AuthVersionService authVersionService;
+    private final LoginAttemptService loginAttemptService;
 
     public AuthController(AuthenticationManager authenticationManager, JwtService jwtService,
                           MemberRegistrationService memberRegistrationService,
                           PasswordResetService passwordResetService,
-                          AuthVersionService authVersionService) {
+                          AuthVersionService authVersionService,
+                          LoginAttemptService loginAttemptService) {
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.memberRegistrationService = memberRegistrationService;
         this.passwordResetService = passwordResetService;
         this.authVersionService = authVersionService;
+        this.loginAttemptService = loginAttemptService;
     }
 
     @org.springframework.web.bind.annotation.PostMapping("/register")
@@ -55,14 +59,19 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDto> login(@Valid @RequestBody LoginRequestDto request) {
+        if (loginAttemptService.isLocked(request.username())) {
+            throw new org.springframework.security.authentication.LockedException("حساب به‌طور موقت به دلیل تلاش‌های ناموفق قفل شده است. کمی بعد دوباره تلاش کنید.");
+        }
         Authentication authentication;
         try {
             authentication = authenticationManager.authenticate(
                     new UsernamePasswordAuthenticationToken(request.username(), request.password()));
         } catch (BadCredentialsException ex) {
+            loginAttemptService.recordFailure(request.username());
             // Do not distinguish unknown-user from wrong-password.
             throw new BadCredentialsException("نام کاربری یا رمز عبور نادرست است");
         }
+        loginAttemptService.recordSuccess(request.username());
 
         String role = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)

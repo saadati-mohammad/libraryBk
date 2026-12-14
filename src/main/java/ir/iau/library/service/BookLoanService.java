@@ -150,13 +150,21 @@ public class BookLoanService {
         return overdue.size();
     }
 
+    private final java.util.concurrent.atomic.AtomicBoolean overdueJobRunning = new java.util.concurrent.atomic.AtomicBoolean(false);
+
     @Scheduled(cron = "${app.loan.overdue-cron:0 0 2 * * *}")
     public void scheduledMarkOverdue() {
+        if (!overdueJobRunning.compareAndSet(false, true)) {
+            log.warn("Skipping overdue-loan job: previous run still in progress");
+            return;
+        }
         try {
             int updated = markOverdueLoans();
             if (updated > 0) log.info("Marked {} loan(s) as OVERDUE", updated);
         } catch (Exception e) {
             log.error("Scheduled overdue-loan update failed: {}", e.getMessage(), e);
+        } finally {
+            overdueJobRunning.set(false);
         }
     }
 

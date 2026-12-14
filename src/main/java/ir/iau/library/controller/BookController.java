@@ -86,11 +86,12 @@ public class BookController {
 
     @PostMapping(consumes = {"multipart/form-data"})
     public ResponseEntity<BookDto> createBook(
-            @Valid @RequestPart("book") Book book,
+            @Valid @RequestPart("book") BookDto bookDto,
             @RequestPart(value = "bookCoverFile", required = false) MultipartFile bookCoverFile,
             @RequestParam(value = "workId", required = false) Long workId
     ) throws IOException {
-        Long resolvedWorkId = workId != null ? workId : book.getWorkId();
+        Book book = toEntity(bookDto);
+        Long resolvedWorkId = workId != null ? workId : bookDto.getWorkId();
         Book created = bookService.createBook(book, bookCoverFile, resolvedWorkId);
         return ResponseEntity.status(HttpStatus.CREATED).body(entityMapper.toDto(created));
     }
@@ -98,20 +99,50 @@ public class BookController {
     @PutMapping(value = "/{id}", consumes = {"multipart/form-data"})
     public ResponseEntity<BookDto> updateBook(
             @PathVariable Long id,
-            @Valid @RequestPart("book") Book book,
+            @Valid @RequestPart("book") BookDto bookDto,
             @RequestPart(value = "bookCoverFile", required = false) MultipartFile bookCoverFile,
             @RequestParam(value = "workId", required = false) Long workId,
             org.springframework.web.context.request.WebRequest webRequest
     ) throws IOException {
+        Book book = toEntity(bookDto);
         boolean workIdProvided = webRequest.getParameterMap().containsKey("workId");
         Long resolvedWorkId = workId;
-        if (!workIdProvided && book.getWorkId() != null) {
+        if (!workIdProvided && bookDto.getWorkId() != null) {
             // Backward-compatible convenience: allow workId in the JSON book part.
             workIdProvided = true;
-            resolvedWorkId = book.getWorkId();
+            resolvedWorkId = bookDto.getWorkId();
         }
         Book updated = bookService.updateBook(id, book, bookCoverFile, resolvedWorkId, workIdProvided);
         return ResponseEntity.ok(entityMapper.toDto(updated));
+    }
+
+    private Book toEntity(BookDto dto) {
+        if (dto == null) return null;
+        return Book.builder()
+                .id(dto.getId())
+                .title(dto.getTitle())
+                .author(dto.getAuthor())
+                .translator(dto.getTranslator())
+                .publisher(dto.getPublisher())
+                .isbn10(dto.getIsbn10())
+                .isbn13(dto.getIsbn13())
+                .description(dto.getDescription())
+                .deweyDecimal(dto.getDeweyDecimal())
+                .congressClassification(dto.getCongressClassification())
+                .subject(dto.getSubject())
+                .summary(dto.getSummary())
+                .publicationDate(dto.getPublicationDate())
+                .pageCount(dto.getPageCount())
+                .language(dto.getLanguage())
+                .edition(dto.getEdition())
+                .copyCount(dto.getCopyCount())
+                .librarySection(dto.getLibrarySection())
+                .shelfCode(dto.getShelfCode())
+                .rowNumbers(dto.getRowNumbers())
+                .columnNumber(dto.getColumnNumber())
+                .positionNote(dto.getPositionNote())
+                .active(dto.getActive())
+                .build();
     }
 
     @PutMapping("/{id}/work/{workId}")
