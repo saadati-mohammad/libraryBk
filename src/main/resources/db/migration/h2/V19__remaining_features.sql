@@ -220,9 +220,9 @@ CREATE TABLE IF NOT EXISTS consent_record (
 );
 
 -- #105 reservation extras
-ALTER TABLE reservation ADD COLUMN IF NOT EXISTS pickup_location VARCHAR(200);
-ALTER TABLE reservation ADD COLUMN IF NOT EXISTS suspended_until DATE;
-ALTER TABLE reservation ADD COLUMN IF NOT EXISTS pickup_code VARCHAR(40);
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS pickup_location VARCHAR(200);
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS suspended_until DATE;
+ALTER TABLE reservations ADD COLUMN IF NOT EXISTS pickup_code VARCHAR(40);
 
 -- #97 catalog extras
 ALTER TABLE books ADD COLUMN IF NOT EXISTS series_name VARCHAR(200);
@@ -240,8 +240,8 @@ CREATE INDEX IF NOT EXISTS idx_books_isbn13 ON books(isbn13);
 CREATE INDEX IF NOT EXISTS idx_books_isbn10 ON books(isbn10);
 CREATE INDEX IF NOT EXISTS idx_person_email ON person(email);
 CREATE INDEX IF NOT EXISTS idx_person_national_id ON person(national_id);
-CREATE INDEX IF NOT EXISTS idx_reservation_status ON reservation(status);
-CREATE INDEX IF NOT EXISTS idx_book_loan_status ON book_loan(status);
+CREATE INDEX IF NOT EXISTS idx_reservation_status ON reservations(status);
+CREATE INDEX IF NOT EXISTS idx_book_loan_status ON book_loans(status);
 
 -- #112 notification preferences
 CREATE TABLE IF NOT EXISTS notification_preference (

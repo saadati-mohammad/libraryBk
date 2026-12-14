@@ -222,14 +222,14 @@ CREATE TABLE IF NOT EXISTS consent_record (
 );
 
 -- #105 reservation extras
-SET @col_exists = (SELECT COUNT(1) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'reservation' AND column_name = 'pickup_location');
-SET @sql = IF(@col_exists = 0, 'ALTER TABLE reservation ADD COLUMN pickup_location VARCHAR(200)', 'SELECT 1');
+SET @col_exists = (SELECT COUNT(1) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'reservations' AND column_name = 'pickup_location');
+SET @sql = IF(@col_exists = 0, 'ALTER TABLE reservations ADD COLUMN pickup_location VARCHAR(200)', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-SET @col_exists = (SELECT COUNT(1) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'reservation' AND column_name = 'suspended_until');
-SET @sql = IF(@col_exists = 0, 'ALTER TABLE reservation ADD COLUMN suspended_until DATE', 'SELECT 1');
+SET @col_exists = (SELECT COUNT(1) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'reservations' AND column_name = 'suspended_until');
+SET @sql = IF(@col_exists = 0, 'ALTER TABLE reservations ADD COLUMN suspended_until DATE', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-SET @col_exists = (SELECT COUNT(1) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'reservation' AND column_name = 'pickup_code');
-SET @sql = IF(@col_exists = 0, 'ALTER TABLE reservation ADD COLUMN pickup_code VARCHAR(40)', 'SELECT 1');
+SET @col_exists = (SELECT COUNT(1) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'reservations' AND column_name = 'pickup_code');
+SET @sql = IF(@col_exists = 0, 'ALTER TABLE reservations ADD COLUMN pickup_code VARCHAR(40)', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- #97 catalog extras
@@ -270,11 +270,11 @@ PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 SET @idx_exists = (SELECT COUNT(1) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'person' AND index_name = 'idx_person_national_id');
 SET @sql = IF(@idx_exists = 0, 'CREATE INDEX idx_person_national_id ON person(national_id)', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-SET @idx_exists = (SELECT COUNT(1) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'reservation' AND index_name = 'idx_reservation_status');
-SET @sql = IF(@idx_exists = 0, 'CREATE INDEX idx_reservation_status ON reservation(status)', 'SELECT 1');
+SET @idx_exists = (SELECT COUNT(1) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'reservations' AND index_name = 'idx_reservation_status');
+SET @sql = IF(@idx_exists = 0, 'CREATE INDEX idx_reservation_status ON reservations(status)', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-SET @idx_exists = (SELECT COUNT(1) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'book_loan' AND index_name = 'idx_book_loan_status');
-SET @sql = IF(@idx_exists = 0, 'CREATE INDEX idx_book_loan_status ON book_loan(status)', 'SELECT 1');
+SET @idx_exists = (SELECT COUNT(1) FROM information_schema.statistics WHERE table_schema = DATABASE() AND table_name = 'book_loans' AND index_name = 'idx_book_loan_status');
+SET @sql = IF(@idx_exists = 0, 'CREATE INDEX idx_book_loan_status ON book_loans(status)', 'SELECT 1');
 PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
 
 -- #112 notification preferences
