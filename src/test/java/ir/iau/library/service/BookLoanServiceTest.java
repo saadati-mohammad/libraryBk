@@ -256,6 +256,8 @@ class BookLoanServiceTest {
         request.setPersonId(99L);
         request.setBookId(2L);
 
+        // Book is locked/fetched first (before person) to avoid REPEATABLE-READ snapshot races.
+        when(bookRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(book));
         when(personRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.createLoan(request))
@@ -268,7 +270,6 @@ class BookLoanServiceTest {
         request.setPersonId(1L);
         request.setBookId(99L);
 
-        when(personRepository.findById(1L)).thenReturn(Optional.of(activePerson));
         when(bookRepository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.createLoan(request))
