@@ -68,9 +68,17 @@ class BookSoftDeleteIntegrationTest {
         return objectMapper.readTree(res.getResponse().getContentAsString()).get("id").asLong();
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger BOOK_SEQ = new java.util.concurrent.atomic.AtomicInteger();
+    private static final String[] VALID_ISBN10S = {
+            "0132350882", "0201633612", "0596007124", "0321125215", "020161622X",
+            "0131103628", "0134685997", "1491950358", "0262033844", "0596517742"
+    };
+
     private long createBook(String token, String title) throws Exception {
+        String isbn = VALID_ISBN10S[BOOK_SEQ.getAndIncrement() % VALID_ISBN10S.length];
         MvcResult res = mockMvc.perform(multipart("/api/book")
                         .file(jsonPart("book", "{\"title\":\"" + title + "\",\"author\":\"Author\","
+                                + "\"isbn10\":\"" + isbn + "\","
                                 + "\"subject\":\"Subject\","
                                 + "\"copyCount\":1,\"active\":true}"))
                         .header("Authorization", "Bearer " + token))

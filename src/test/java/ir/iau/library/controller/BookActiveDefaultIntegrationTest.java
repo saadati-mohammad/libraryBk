@@ -95,7 +95,7 @@ class BookActiveDefaultIntegrationTest {
         // 1. create with NO "active" field at all
         MvcResult created = mockMvc.perform(multipart("/api/book")
                         .file(jsonPart("book", "{\"title\":\"Active By Default\",\"author\":\"Author\","
-                                + "\"subject\":\"Subject\"}"))
+                                + "\"isbn10\":\"0131103628\",\"subject\":\"Subject\"}"))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.active").value(true))
@@ -131,11 +131,11 @@ class BookActiveDefaultIntegrationTest {
     void updatingABookWithoutTheActiveFlagKeepsItActive() throws Exception {
         String token = login();
         long bookId = createBook(token, "{\"title\":\"Keep Active\",\"author\":\"Author\","
-                + "\"subject\":\"Subject\",\"active\":true}");
+                + "\"isbn10\":\"1491950358\",\"subject\":\"Subject\",\"active\":true}");
 
         mockMvc.perform(multipart("/api/book/" + bookId)
                         .file(jsonPart("book", "{\"title\":\"Keep Active (edited)\",\"author\":\"Author\","
-                                + "\"subject\":\"Subject\"}"))
+                                + "\"isbn10\":\"1491950358\",\"subject\":\"Subject\"}"))
                         .with(request -> {
                             request.setMethod("PUT");
                             return request;

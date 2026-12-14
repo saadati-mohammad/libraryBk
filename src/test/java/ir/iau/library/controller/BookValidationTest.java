@@ -101,7 +101,7 @@ class BookValidationTest {
     void isbn13OnlyBookIsCreated() throws Exception {
         String token = login();
         String json = "{\"title\":\"ISBN-13 Book\",\"author\":\"Author\","
-                + "\"isbn13\":\"9780132350884\",\"subject\":\"Subject\",\"copyCount\":1}";
+                + "\"isbn13\":\"9781491950357\",\"subject\":\"Subject\",\"copyCount\":1}";
 
         MvcResult res = mockMvc.perform(multipart("/api/book")
                         .file(bookPart(json))
@@ -110,7 +110,7 @@ class BookValidationTest {
                 .andReturn();
 
         JsonNode body = objectMapper.readTree(res.getResponse().getContentAsString());
-        assertThat(body.get("isbn13").asText()).isEqualTo("9780132350884");
+        assertThat(body.get("isbn13").asText()).isEqualTo("9781491950357");
         assertThat(body.has("isbnIdentifierPresent")).isFalse();
     }
 

@@ -38,6 +38,7 @@ class LoanInventoryConcurrencyIntegrationTest {
         Book book = bookRepository.saveAndFlush(Book.builder()
                 .title("Concurrency test " + unique)
                 .author("Test author")
+                .isbn10("9000000009")
                 .subject("Test")
                 .copyCount(1)
                 .active(true)
