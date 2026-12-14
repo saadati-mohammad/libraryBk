@@ -7,7 +7,7 @@ on:
     branches: [ master, main ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -145,6 +145,25 @@ jobs:
             tail -n 120 /tmp/build-mysql.log 2>/dev/null || echo "No build log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Post MySQL failure details
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### MySQL CI failure"
+            echo '#### Key lines'
+            echo '```'
+            grep -n "ERROR\|FAILURE\|Caused by\|Duplicate column\|SQLSyntaxErrorException\|BUILD FAILURE\|Tests run" /tmp/build-mysql.log 2>/dev/null | head -160 || true
+            echo '```'
+            echo '#### Tail'
+            echo '```'
+            tail -n 120 /tmp/build-mysql.log 2>/dev/null || echo "No build log"
+            echo '```'
+          } > /tmp/ci_report.md
+          python3 -c "import json; body=open('/tmp/ci_report.md').read()[:60000]; open('/tmp/ci_comment.json','w').write(json.dumps({'body':body}))"
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" -H "Content-Type: application/json" "https://api.github.com/repos/${{ github.repository }}/commits/${{ github.sha }}/comments" -d @/tmp/ci_comment.json || true
 
 
   dependency-scan:
