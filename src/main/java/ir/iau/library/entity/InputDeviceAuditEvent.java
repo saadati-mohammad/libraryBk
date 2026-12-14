@@ -38,7 +38,7 @@ public class InputDeviceAuditEvent {
     private String action;
 
     @jakarta.persistence.Lob
-    @Column(name = "details_json", nullable = false)
+    @Column(name = "details_json", nullable = false, length = 65535)
     private String detailsJson;
 
     @Column(name = "remote_address", length = 64)

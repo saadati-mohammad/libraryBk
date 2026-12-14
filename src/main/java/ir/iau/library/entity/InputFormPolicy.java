@@ -39,7 +39,7 @@ public class InputFormPolicy {
     private String station = "";
 
     @jakarta.persistence.Lob
-    @Column(name = "allowed_sources_json", nullable = false)
+    @Column(name = "allowed_sources_json", nullable = false, length = 65535)
     private String allowedSourcesJson = "[]";
 
     @Column(name = "default_source", nullable = false, length = 80)

@@ -42,10 +42,13 @@ public class BookLoanService {
     private static final int DEFAULT_MAX_ACTIVE_LOANS = 5;
 
     public BookLoanDto createLoan(CreateLoanRequestDto request) {
-        Person person = personRepository.findById(request.getPersonId())
-                .orElseThrow(() -> new EntityNotFoundException("Person not found"));
+        // Lock the book row first (current read) before any plain SELECT establishes a
+        // REPEATABLE-READ snapshot — otherwise the active-loan COUNT can miss a concurrent
+        // commit (MySQL InnoDB) and exceed copyCount.
         Book book = bookRepository.findByIdForUpdate(request.getBookId())
                 .orElseThrow(() -> new EntityNotFoundException("Book not found"));
+        Person person = personRepository.findById(request.getPersonId())
+                .orElseThrow(() -> new EntityNotFoundException("Person not found"));
 
         assertPersonCanBorrow(person);
 

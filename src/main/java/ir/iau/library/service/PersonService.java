@@ -39,7 +39,7 @@ public class PersonService {
         // can overwrite an existing member (mass assignment).
         person.setId(null);
         person.setLoans(null);
-        if (person.getActive() == null) person.setActive(true);
+        person.setActive(true);
         if (person.getMembershipDate() == null) person.setMembershipDate(java.time.LocalDate.now());
         normalizePersonIdentity(person);
         ensureUniquePerson(person, null);

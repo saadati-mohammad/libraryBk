@@ -126,7 +126,7 @@ class BookValidationTest {
                 .andExpect(status().isBadRequest())
                 .andReturn();
         assertThat(objectMapper.readTree(result.getResponse().getContentAsString()).get("message").asText())
-                .contains("isbnIdentifierValid");
+                .containsIgnoringCase("شابک");
     }
 
     @Test

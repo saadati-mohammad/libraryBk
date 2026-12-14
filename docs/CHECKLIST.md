@@ -6,9 +6,9 @@
 
 ## خلاصه وضعیت
 
-**جمع:** ۱۲۹ کار (۴ خراب، ۷۹ انجام‌نشده، ۴۱ ناقص، ۵ نیاز به تأیید). ردیف‌های ۱ تا ۸۷ از بررسی کد و مستندات ریپو، ردیف‌های ۸۸ تا ۱۲۵ از سند [`LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md`](product/LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md)، و ردیف‌های ۱۲۶ تا ۱۲۹ از اسناد قدیمی ریپو آمده‌اند. بخش ۱۴ هر بخش SPEC را به ردیف‌ها وصل می‌کند، بخش ۱۶ ترتیب اجرا، بخش ۱۷ تعریف انجام و بخش ۱۸ نگاشت شناسه‌های چک‌لیست قدیمی است.
+**جمع:** ۱۲۹ کار (۱ خراب، ۷۷ انجام‌نشده، ۳۹ ناقص، ۵ نیاز به تأیید، ۷ انجام‌شده). ردیف‌های ۱ تا ۸۷ از بررسی کد و مستندات ریپو، ردیف‌های ۸۸ تا ۱۲۵ از سند [`LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md`](product/LIBRARY_PRODUCT_TRANSFORMATION_SPEC.md)، و ردیف‌های ۱۲۶ تا ۱۲۹ از اسناد قدیمی ریپو آمده‌اند. بخش ۱۴ هر بخش SPEC را به ردیف‌ها وصل می‌کند، بخش ۱۶ ترتیب اجرا، بخش ۱۷ تعریف انجام و بخش ۱۸ نگاشت شناسه‌های چک‌لیست قدیمی است.
 
-- **کد master کامپایل نمی‌شود.** از PR #9 تا PR #14، شش merge پشت‌سرهم با CI قرمز وارد master شده‌اند. آخرین CI سبز مربوط به PR #8 است ([run 48258452047](https://github.com/saadati-mohammad/libraryBk/actions/runs/48258452047)) و آخرین CI قرمز مربوط به PR #14 ([run 48279635138](https://github.com/saadati-mohammad/libraryBk/actions/runs/48279635138)).
+- **وضعیت CI/build (به‌روز):** آخرین CI سبز تأییدشده روی master مربوط به `acf4ca5` است ([run 48368578380](https://github.com/saadati-mohammad/libraryBk/actions/runs/48368578380)). بعد از آن PR #15/#16 بدون تأیید CI سبز merge شدند و master قرمز شد ([run 49306972203](https://github.com/saadati-mohammad/libraryBk/actions/runs/49306972203)). در این پاس، regressionهای compile/test/migration/schema در شاخه `arena/e49341c7-librarybk` اصلاح شد و PR #17 ایجاد شده؛ در آخرین اجرای شاخه H2 و MySQL هر دو سبز بودند (run 49325352415 (PR) / 49325337411 (push): Build & Test H2 ✅، Build & Test MySQL ✅) و OWASP در همان run در حال اجرا بود. merge/سبز شدن master هنوز تأیید نشده است.
 - چند ماژول جدید (لاگ ممیزی، اعلان‌ها، نقش‌ها و مجوزها، طرح‌های عضویت) فقط جدول و API خواندن و نوشتن دارند. هیچ بخش دیگری از سیستم به آن‌ها داده نمی‌دهد یا از آن‌ها استفاده نمی‌کند.
 - برای هیچ‌کدام از ماژول‌های جدید (جریمه، نسخه فیزیکی، تمدید، طرح عضویت، اعلان، ممیزی، مجوز، تنظیمات) تستی نوشته نشده است. کل پروژه ۴۴ فایل تست و ۲۰۳ تست دارد.
 - مولد کلید لایسنس (`KG.bat`) داخل `src/main/resources` است و همراه برنامه منتشر می‌شود؛ کلید هم امضا ندارد (ردیف ۸۸).
@@ -24,10 +24,10 @@
 
 | ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
 |---|---|---|---|---|---|---|---|
-| ☐ 1 | رفع خطای کامپایل | `BookController` خط ۹۴ متد `createBook(book, file, workId)` را با سه آرگومان صدا می‌زند، ولی `BookService` فقط نسخه دوآرگومانی را دارد | `./mvnw clean verify` روی master سبز شود | خراب | `controller/BookController.java`، `service/BookService.java` | 5، 20 | فوری |
-| ☐ 2 | اجرای کامل تست‌ها بعد از رفع build | از PR #9 به بعد هیچ تستی اجرا نشده (`No surefire reports`)، پس مایگریشن V12 و مدل Work/Edition/Item هیچ‌وقت تست نشده‌اند | همه ۲۰۳ تست و مایگریشن‌های H2 سبز شوند | خراب | `src/test`، `db/migration/h2/V12__*` | 5 | فوری |
+| ☐ 1 | رفع خطای کامپایل | `BookController` خط ۹۴ متد `createBook(book, file, workId)` را با سه آرگومان صدا می‌زند، ولی `BookService` فقط نسخه دوآرگومانی را دارد | `./mvnw clean verify` روی master سبز شود | ناقص | `controller/BookController.java`، `service/BookService.java` | 5، 20 | فوری |
+| ☐ 2 | اجرای کامل تست‌ها بعد از رفع build | از PR #9 به بعد هیچ تستی اجرا نشده (`No surefire reports`)، پس مایگریشن V12 و مدل Work/Edition/Item هیچ‌وقت تست نشده‌اند | همه ۲۰۳ تست و مایگریشن‌های H2 سبز شوند | ناقص | `src/test`، `db/migration/h2/V12__*` | 5 | فوری |
 | ☐ 3 | جلوگیری از merge با CI قرمز | شش PR با CI شکست‌خورده merge شده‌اند | branch protection روی master با چک اجباری «Build & Test» | انجام‌نشده | تنظیمات GitHub | — | فوری |
-| ☐ 4 | اصلاح README | README می‌گوید «آخرین mergeهای master سبز بوده‌اند»، که الان درست نیست | متن با وضعیت واقعی یکی شود | ناقص | `README.md` | — | پایین |
+| ☑ 4 | اصلاح README | README می‌گوید «آخرین mergeهای master سبز بوده‌اند»، که الان درست نیست | متن با وضعیت واقعی یکی شود | انجام‌شده | `README.md` | — | پایین |
 
 ## ۲. CI و کیفیت کد
 
@@ -35,9 +35,9 @@
 |---|---|---|---|---|---|---|---|
 | ☐ 5 | تست ماژول‌های جدید | هیچ تستی برای `FineService`، `BookItemService`، `MembershipPlanService`، `NotificationService`، `AuditEventService`، `RolePermissionService`، `AppSettingService` و تمدید امانت نیست | تست واحد و یکپارچه برای هر سرویس، شامل مسیرهای خطا و دسترسی | انجام‌نشده | `src/test` | 9–19 | بالا |
 | ☐ 6 | جدی گرفتن اسکن امنیتی وابستگی‌ها | OWASP dependency-check با `continue-on-error: true` اجرا می‌شود، پس آسیب‌پذیری هیچ‌وقت build را متوقف نمی‌کند | خطا برای CVSS ≥ 8 واقعاً build را متوقف کند، با فهرست استثنا | ناقص | `.github/workflows/ci.yml` | — | متوسط |
-| ☐ 7 | CI روی MySQL واقعی | CI فقط روی H2 اجرا می‌شود؛ مایگریشن‌های MySQL هیچ‌وقت اجرا نشده‌اند | job دوم با سرویس MySQL 8 که Flyway و تست‌های یکپارچه را اجرا کند | انجام‌نشده | `ci.yml` | 3 | بالا |
+| ☑ 7 | CI روی MySQL واقعی | CI فقط روی H2 اجرا می‌شود؛ مایگریشن‌های MySQL هیچ‌وقت اجرا نشده‌اند | job دوم با سرویس MySQL 8 که Flyway و تست‌های یکپارچه را اجرا کند | انجام‌شده | `ci.yml` | 3 | بالا |
 | ☐ 8 | گزارش پوشش تست و تحلیل ایستا | JaCoCo، SpotBugs یا Checkstyle وجود ندارد | حداقل پوشش تعیین و در CI بررسی شود | انجام‌نشده | `pom.xml` | — | پایین |
-| ☐ 9 | کامنت CI روی هر commit | CI با مجوز `contents: write` برای هر push یک commit comment می‌گذارد که شلوغ‌کننده است و دسترسی بیش از نیاز دارد | گزارش به artifact یا job summary منتقل و مجوز به `read` کاهش یابد | ناقص | `ci.yml` | — | پایین |
+| ☑ 9 | کامنت CI روی هر commit | CI با مجوز `contents: write` برای هر push یک commit comment می‌گذارد که شلوغ‌کننده است و دسترسی بیش از نیاز دارد | گزارش به artifact یا job summary منتقل و مجوز به `read` کاهش یابد | انجام‌شده | `ci.yml` | — | پایین |
 | ☐ 10 | رفع API منسوخ | `ExcelImportController` از API منسوخ استفاده می‌کند (هشدار کامپایل) | هشدار deprecation حذف شود | ناقص | `controller/ExcelImportController.java` | — | پایین |
 
 ## ۳. ماژول‌هایی که فقط ظاهرشان ساخته شده
@@ -56,8 +56,8 @@
 
 | ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
 |---|---|---|---|---|---|---|---|
-| ☐ 18 | یکی کردن منطق تمدید | تمدید در دو جا جداگانه پیاده شده (`BookLoanService.renewLoan` و `MemberAccountService.renewLoan`) و مقادیر «۲ تمدید» و «۱۴ روز» در کد ثابت نوشته شده‌اند | یک متد مشترک که مقادیر را از طرح عضویت یا تنظیمات بخواند | ناقص | `BookLoanService.java`، `MemberAccountService.java` | 9، 10 | بالا |
-| ☐ 19 | باگ پرداخت ناقص جریمه | اگر مبلغ پرداختی کمتر از مبلغ جریمه باشد، جریمه باز هم کامل «پرداخت‌شده» ثبت می‌شود | پرداخت جزئی وضعیت `PARTIALLY_PAID` و مانده درست داشته باشد؛ پرداخت بیش از مانده رد شود | خراب | `service/FineService.java` (`pay`) | 11 | بالا |
+| ☑ 18 | یکی کردن منطق تمدید | تمدید در دو جا جداگانه پیاده شده (`BookLoanService.renewLoan` و `MemberAccountService.renewLoan`) و مقادیر «۲ تمدید» و «۱۴ روز» در کد ثابت نوشته شده‌اند | یک متد مشترک که مقادیر را از طرح عضویت یا تنظیمات بخواند | انجام‌شده | `BookLoanService.java`، `MemberAccountService.java` | 9، 10 | بالا |
+| ☑ 19 | باگ پرداخت ناقص جریمه | اگر مبلغ پرداختی کمتر از مبلغ جریمه باشد، جریمه باز هم کامل «پرداخت‌شده» ثبت می‌شود | پرداخت جزئی وضعیت `PARTIALLY_PAID` و مانده درست داشته باشد؛ پرداخت بیش از مانده رد شود | انجام‌شده | `service/FineService.java` (`pay`) | 11 | بالا |
 | ☐ 20 | همزمانی در پرداخت و بخشودگی | قفل یا `@Version` روی `Fine` نیست، پس دو درخواست همزمان می‌توانند دو پرداخت ثبت کنند | قفل خوش‌بینانه یا بدبینانه، با تست همزمانی | انجام‌نشده | `entity/Fine.java` | 11 | بالا |
 | ☐ 21 | دفتر حساب به‌جای ویرایش | وضعیت جریمه مستقیم تغییر داده می‌شود؛ دفتر بدهکار و بستانکار وجود ندارد | ledger فقط‌افزودنی؛ اصلاح فقط با سند معکوس | انجام‌نشده | `entity/Fine.java`، `entity/Payment.java` | 11، 12 | متوسط |
 | ☐ 22 | جریمه خودکار دیرکرد | جریمه فقط دستی ساخته می‌شود؛ job شبانه فقط وضعیت را `OVERDUE` می‌کند | محاسبه روزانه یا هنگام بازگشت، با مهلت ارفاقی، سقف جریمه و حذف روزهای تعطیل | انجام‌نشده | `BookLoanService.scheduledMarkOverdue` | 11 | بالا |
@@ -90,7 +90,7 @@
 | ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
 |---|---|---|---|---|---|---|---|
 | ☐ 41 | محدودیت نرخ توزیع‌شده | `AuthRateLimitFilter` از `ConcurrentHashMap` درون حافظه استفاده می‌کند و فقط `remoteAddr` را می‌بیند؛ پشت proxy همه کاربران یک IP دارند | پیکربندی proxy مطمئن (`X-Forwarded-For`)، و Redis یا Bucket4j برای چند نمونه | ناقص | `security/AuthRateLimitFilter.java` | — | بالا |
-| ☐ 42 | Swagger در production | `/swagger-ui/**` و `/v3/api-docs/**` در همه پروفایل‌ها عمومی‌اند | در production غیرفعال یا فقط برای ادمین | انجام‌نشده | `SecurityConfig.java` | — | متوسط |
+| ☑ 42 | Swagger در production | `/swagger-ui/**` و `/v3/api-docs/**` در همه پروفایل‌ها عمومی‌اند | در production غیرفعال یا فقط برای ادمین | انجام‌شده | `SecurityConfig.java` | — | متوسط |
 | ☐ 43 | CORS سخت‌گیرانه | `allowed-headers=*` همراه با `allow-credentials=true` | فهرست صریح هدرها | ناقص | `application.properties` | — | متوسط |
 | ☐ 44 | چرخه عمر توکن | JWT بیست‌وچهار ساعت معتبر است و refresh token ندارد (عمداً، طبق توضیح خود کد) | access token کوتاه و refresh token در کوکی HttpOnly، یا دلیل مستند برای وضعیت فعلی | ناقص | `security/JwtService.java` | 87 | متوسط |
 | ☐ 45 | مدیریت نشست‌ها | فقط ابطال کلی با `authVersion` وجود دارد | جدول نشست‌ها با فهرست، ابطال یکی یا همه، و آخرین ورود | انجام‌نشده | `AuthVersionService` | 87، 89 | متوسط |
@@ -121,7 +121,7 @@
 | ☐ | کار | مشکل و شواهد در کد | معیار انجام | وضعیت | فایل | فرانت | اولویت |
 |---|---|---|---|---|---|---|---|
 | ☐ 62 | هم‌ترازی شماره مایگریشن‌ها | شماره‌ها بین H2 و MySQL یکی نیست (H2 دوازده نسخه دارد و MySQL یازده؛ مثلاً foundation در H2 نسخه ۱۰ و در MySQL نسخه ۹ است)؛ `use_long_binary_columns` معادل MySQL ندارد | سند تطبیق و تستی که schema نهایی دو دیتابیس را مقایسه کند | ناقص | `db/migration/h2`، `db/migration/mysql` | — | بالا |
-| ☐ 63 | `baseline-on-migrate` در production | `spring.flyway.baseline-on-migrate=true` در production می‌تواند دیتابیس ناقص را بی‌صدا به‌عنوان baseline بپذیرد | در production خاموش شود و baseline دستی و مستند انجام شود | ناقص | `application-production.properties` | — | متوسط |
+| ☑ 63 | `baseline-on-migrate` در production | `spring.flyway.baseline-on-migrate=true` در production می‌تواند دیتابیس ناقص را بی‌صدا به‌عنوان baseline بپذیرد | در production خاموش شود و baseline دستی و مستند انجام شود | انجام‌شده | `application-production.properties` | — | متوسط |
 | ☐ 64 | تمرین مهاجرت روی کپی داده واقعی | انجام نشده | اجرای مایگریشن روی کپی دیتابیس production در staging و مستند کردن زمان و rollback | انجام‌نشده | — | 3 | بالا |
 | ☐ 65 | پشتیبان‌گیری و بازیابی | وجود ندارد | پشتیبان زمان‌بندی‌شده از دیتابیس و فایل‌ها، تمرین بازیابی، و تعیین RPO و RTO | انجام‌نشده | — | — | بالا |
 | ☐ 66 | بررسی ایندکس‌ها | ایندکس جست‌وجو و فهرست‌ها با EXPLAIN بررسی نشده‌اند | ایندکس‌های لازم و FULLTEXT برای جست‌وجو | انجام‌نشده | مایگریشن جدید | — | متوسط |
