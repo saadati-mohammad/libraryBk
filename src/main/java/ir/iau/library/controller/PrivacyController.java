@@ -3,6 +3,7 @@ package ir.iau.library.controller;
 import ir.iau.library.entity.Person;
 import ir.iau.library.repository.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,6 +13,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/admin/privacy")
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class PrivacyController {
     private final PersonRepository personRepository;
     private final BookLoanRepository loanRepository;

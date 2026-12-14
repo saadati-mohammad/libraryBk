@@ -7,6 +7,7 @@ import ir.iau.library.repository.BookLoanRepository;
 import ir.iau.library.repository.FineRepository;
 import ir.iau.library.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +19,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/receipts")
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class ReceiptController {
     private final BookLoanRepository loanRepository;
     private final FineRepository fineRepository;
@@ -50,9 +52,9 @@ public class ReceiptController {
                 + "<p>شماره پرداخت: " + payment.getId() + "</p>"
                 + "<p>مبلغ: " + payment.getAmount() + "</p>"
                 + "<p>روش: " + payment.getMethod() + "</p>"
-                + "<p>مرجع: " + (payment.getReference()==null?"":payment.getReference()) + "</p>"
+                + "<p>مرجع: " + (payment.getReferenceCode()==null?"":payment.getReferenceCode()) + "</p>"
                 + "<p>جریمه: " + (fine!=null?fine.getId():"") + "</p>"
-                + "<p>تاریخ: " + payment.getPaidAt() + "</p>"
+                + "<p>تاریخ: " + payment.getCreatedAt() + "</p>"
                 + "</div></body></html>";
         return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(html.getBytes(StandardCharsets.UTF_8));
     }

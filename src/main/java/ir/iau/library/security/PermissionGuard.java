@@ -1,4 +1,3 @@
-
 package ir.iau.library.security;
 
 import ir.iau.library.repository.RolePermissionRepository;
@@ -14,14 +13,14 @@ public class PermissionGuard {
     private final RolePermissionRepository repository;
 
     public void require(String role, String permission) {
-        repository.findByRoleIgnoreCaseAndPermissionKeyIgnoreCase(role, permission)
-                .filter(p -> Boolean.TRUE.equals(p.getAllowed()))
-                .orElseThrow(() -> new AccessDeniedException("Missing permission: " + permission));
+        if (!has(role, permission)) {
+            throw new AccessDeniedException("Missing permission: " + permission);
+        }
     }
 
     public boolean has(String role, String permission) {
-        return repository.findByRoleIgnoreCaseAndPermissionKeyIgnoreCase(role, permission)
-                .map(p -> Boolean.TRUE.equals(p.getAllowed())).orElse(false);
+        if (role == null || permission == null) return false;
+        return repository.existsByRoleNameIgnoreCaseAndPermissionKeyIgnoreCase(role, permission);
     }
 
     public String currentRole() {

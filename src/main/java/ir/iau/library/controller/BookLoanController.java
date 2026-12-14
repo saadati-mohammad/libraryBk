@@ -4,6 +4,7 @@ import ir.iau.library.dto.BookLoanDto;
 import ir.iau.library.dto.BookLoanFilterDto;
 import ir.iau.library.dto.CreateLoanRequestDto;
 import ir.iau.library.service.BookLoanService;
+import ir.iau.library.service.IdempotencyService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -19,6 +20,8 @@ public class BookLoanController {
 
     @Autowired
     private BookLoanService loanService;
+    @Autowired
+    private IdempotencyService idempotencyService;
 
     @GetMapping
     public Page<BookLoanDto> listLoans(BookLoanFilterDto filter, @PageableDefault(sort = "id", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
@@ -26,8 +29,21 @@ public class BookLoanController {
     }
 
     @PostMapping
-    public ResponseEntity<BookLoanDto> createLoan(@Valid @RequestBody CreateLoanRequestDto request) {
+    public ResponseEntity<BookLoanDto> createLoan(@Valid @RequestBody CreateLoanRequestDto request,
+                                                  @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey) {
+        String scope = "loan:create";
+        String key = idempotencyKey == null ? "" : idempotencyKey.trim();
+        if (!key.isBlank() && idempotencyService.find(scope, key).isPresent()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).build();
+        }
         BookLoanDto createdLoan = loanService.createLoan(request);
+        if (!key.isBlank() && createdLoan.getId() != null) {
+            try {
+                idempotencyService.save(scope, key, 201, String.valueOf(createdLoan.getId()));
+            } catch (Exception ignored) {
+                // unique constraint race: another request won; treat as conflict on replay
+            }
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(createdLoan);
     }
 

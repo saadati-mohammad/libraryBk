@@ -27,7 +27,7 @@ public class OverdueFineService {
     private final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final Clock clock = Clock.systemDefaultZone();
 
-    @Scheduled(cron = "${app.fine.accrual-cron:0 30 2 * * *}")
+    @Scheduled(cron = "${app.fine.accrual-cron:0 45 2 * * *}")
     public void scheduledAccrual() {
         if (!running.compareAndSet(false, true)) return;
         try {
@@ -58,12 +58,15 @@ public class OverdueFineService {
                     .filter(f -> f.getLoan() != null && f.getLoan().getId().equals(loan.getId())
                             && (f.getStatus() == FineStatus.OUTSTANDING || f.getStatus() == FineStatus.PARTIALLY_PAID))
                     .findFirst().orElse(null);
-            if (existing == null) {
+            boolean hasAnyFineForLoan = fineRepository.findAll().stream()
+                    .anyMatch(f -> f.getLoan() != null && f.getLoan().getId().equals(loan.getId()));
+            if (existing == null && !hasAnyFineForLoan) {
                 Fine fine = Fine.builder()
                         .person(loan.getPerson())
                         .loan(loan)
                         .amount((int) amount)
                         .paidAmount(0)
+                        .currency(appSettingService.getValueOrDefault("fines.currency", "IRR"))
                         .status(FineStatus.OUTSTANDING)
                         .reason("دیرکرد بازگشت کتاب: " + (loan.getBook() != null ? loan.getBook().getTitle() : ""))
                         .createdAt(java.time.Instant.now())

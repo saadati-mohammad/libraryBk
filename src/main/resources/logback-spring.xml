@@ -1,19 +1,13 @@
 <configuration>
   <springProperty scope="context" name="appName" source="spring.application.name" defaultValue="library"/>
-  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+
+  <appender name="PLAIN" class="ch.qos.logback.core.ConsoleAppender">
     <encoder>
-      <pattern>{"ts":"%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX}","level":"%-5level","requestId":"%X{requestId:-}","logger":"%logger{36}","thread":"%thread","msg":"%replace(%replace(%msg){'"','\\"'}){'\n','\\n'}"}%n</pattern>
+      <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [%X{requestId:-}] [%thread] %logger{36} - %msg%n</pattern>
     </encoder>
   </appender>
-  <appender name="STDOUT_PLAIN" class="ch.qos.logback.core.ConsoleAppender">
-    <encoder>
-      <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSSXXX} %-5level [req:%X{requestId:-}] [%thread] %logger{36} - %msg%n</pattern>
-    </encoder>
-  </appender>
-  <springProfile name="production">
-    <root level="INFO"><appender-ref ref="STDOUT"/></root>
-  </springProfile>
-  <springProfile name="!production">
-    <root level="INFO"><appender-ref ref="STDOUT_PLAIN"/></root>
-  </springProfile>
+
+  <root level="INFO">
+    <appender-ref ref="PLAIN"/>
+  </root>
 </configuration>

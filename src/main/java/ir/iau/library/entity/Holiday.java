@@ -10,7 +10,7 @@ import java.time.LocalDate;
 public class Holiday {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @Column(nullable = false, unique = true)
+    @Column(name = "holiday_date", nullable = false, unique = true)
     private LocalDate date;
     @Column(length = 200)
     private String name;
