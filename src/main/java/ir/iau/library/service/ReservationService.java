@@ -30,8 +30,11 @@ public class ReservationService {
     private final PersonRepository personRepository;
     private final BookRepository bookRepository;
     private final BookLoanService bookLoanService;
+    private final AppSettingService appSettingService;
     @org.springframework.beans.factory.annotation.Autowired
     private Clock clock = Clock.systemDefaultZone();
+
+    private static final int DEFAULT_MAX_ACTIVE_RESERVATIONS = 3;
 
     public Reservation createReservation(Long personId, Long bookId, LocalDate expiryDate) {
         Person person = personRepository.findById(personId)
@@ -57,6 +60,12 @@ public class ReservationService {
                 .ifPresent(existing -> {
                     throw new IllegalStateException("An active reservation already exists for this person and book.");
                 });
+
+        int maxReservations = resolveMaxReservations(person);
+        long activeReservations = reservationRepository.countByPersonIdAndStatus(personId, ReservationStatus.ACTIVE);
+        if (activeReservations >= maxReservations) {
+            throw new IllegalStateException("Member has reached the maximum number of active reservations (" + maxReservations + ").");
+        }
 
         Reservation reservation = Reservation.builder()
                 .person(person)
@@ -123,6 +132,13 @@ public class ReservationService {
         List<Reservation> toExpire = reservationRepository.findByExpiryDateBeforeAndStatus(today, ReservationStatus.ACTIVE);
         toExpire.forEach(r -> r.setStatus(ReservationStatus.EXPIRED));
         return reservationRepository.saveAll(toExpire);
+    }
+
+    private int resolveMaxReservations(Person person) {
+        if (person.getMembershipPlan() != null && person.getMembershipPlan().getMaxReservations() != null) {
+            return person.getMembershipPlan().getMaxReservations();
+        }
+        return appSettingService.getIntOrDefault("reservation.max-active-per-person", DEFAULT_MAX_ACTIVE_RESERVATIONS);
     }
 
     /**

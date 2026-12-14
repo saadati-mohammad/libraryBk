@@ -3,6 +3,7 @@ package ir.iau.library.controller;
 import ir.iau.library.dto.BookDto;
 import ir.iau.library.dto.BookFilterDto;
 import ir.iau.library.dto.PersonFilterDto;
+import ir.iau.library.entity.Person;
 import ir.iau.library.service.BookService;
 import ir.iau.library.service.EntityMapper;
 import ir.iau.library.service.PersonService;
@@ -14,8 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 @RestController
 @RequestMapping("/api/search")
@@ -37,15 +37,52 @@ public class SearchController {
             out.put("people", java.util.List.of());
             return out;
         }
-        BookFilterDto bookFilter = new BookFilterDto();
-        bookFilter.setTitle(query);
-        Page<BookDto> books = entityMapper.toBookDtoPage(bookService.findAllFiltered(bookFilter, PageRequest.of(0, limit)));
 
-        PersonFilterDto personFilter = new PersonFilterDto();
-        personFilter.setLastName(query);
-        var people = personService.findAllFiltered(personFilter, PageRequest.of(0, limit));
-        out.put("books", books.getContent());
-        out.put("people", people.getContent());
+        // Books: try title/author/isbn/subject and merge unique results.
+        LinkedHashMap<Long, BookDto> booksById = new LinkedHashMap<>();
+        for (String field : List.of("title", "author", "isbn", "subject")) {
+            BookFilterDto f = new BookFilterDto();
+            switch (field) {
+                case "title" -> f.setTitle(query);
+                case "author" -> f.setAuthor(query);
+                case "isbn" -> { f.setIsbn10(query); f.setIsbn13(query); }
+                case "subject" -> f.setSubject(query);
+                default -> { }
+            }
+            try {
+                Page<BookDto> page = entityMapper.toBookDtoPage(bookService.findAllFiltered(f, PageRequest.of(0, limit)));
+                for (BookDto b : page.getContent()) {
+                    if (b.id() != null) booksById.putIfAbsent(b.id(), b);
+                }
+            } catch (Exception ignored) {
+                // Best-effort: one field's parse/validation issue should not break whole search.
+            }
+            if (booksById.size() >= limit) break;
+        }
+
+        // People: try lastName/firstName/nationalId/email.
+        LinkedHashMap<Long, Person> peopleById = new LinkedHashMap<>();
+        for (String field : List.of("lastName", "firstName", "nationalId", "email")) {
+            PersonFilterDto f = new PersonFilterDto();
+            switch (field) {
+                case "lastName" -> f.setLastName(query);
+                case "firstName" -> f.setFirstName(query);
+                case "nationalId" -> f.setNationalId(query);
+                case "email" -> f.setEmail(query);
+                default -> { }
+            }
+            try {
+                Page<Person> page = personService.findAllFiltered(f, PageRequest.of(0, limit));
+                for (Person p : page.getContent()) {
+                    if (p.getId() != null) peopleById.putIfAbsent(p.getId(), p);
+                }
+            } catch (Exception ignored) {
+            }
+            if (peopleById.size() >= limit) break;
+        }
+
+        out.put("books", booksById.values().stream().limit(limit).toList());
+        out.put("people", peopleById.values().stream().limit(limit).toList());
         return out;
     }
 }

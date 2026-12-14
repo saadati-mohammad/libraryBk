@@ -54,6 +54,9 @@ class ReservationServiceTest {
     @Mock
     private BookLoanService bookLoanService;
 
+    @Mock
+    private AppSettingService appSettingService;
+
     @InjectMocks
     private ReservationService service;
 
@@ -85,6 +88,8 @@ class ReservationServiceTest {
         when(bookRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(activeBook));
         when(reservationRepository.findFirstByPersonAndBookAndStatus(
                 activePerson, activeBook, ReservationStatus.ACTIVE)).thenReturn(Optional.empty());
+        when(reservationRepository.countByPersonIdAndStatus(1L, ReservationStatus.ACTIVE)).thenReturn(0L);
+        when(appSettingService.getIntOrDefault(any(String.class), any(Integer.class))).thenReturn(3);
         when(reservationRepository.save(any(Reservation.class))).thenAnswer(inv -> inv.getArgument(0));
 
         Reservation saved = service.createReservation(1L, 2L, expiry);
@@ -175,6 +180,22 @@ class ReservationServiceTest {
         assertThatThrownBy(() -> service.fulfillReservation(5L))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Only an active reservation");
+
+        verify(reservationRepository, never()).save(any());
+    }
+
+    @Test
+    void createReservation_rejectsWhenMemberReachedMaxActiveReservations() {
+        when(personRepository.findById(1L)).thenReturn(Optional.of(activePerson));
+        when(bookRepository.findByIdForUpdate(2L)).thenReturn(Optional.of(activeBook));
+        when(reservationRepository.findFirstByPersonAndBookAndStatus(
+                activePerson, activeBook, ReservationStatus.ACTIVE)).thenReturn(Optional.empty());
+        when(reservationRepository.countByPersonIdAndStatus(1L, ReservationStatus.ACTIVE)).thenReturn(3L);
+        when(appSettingService.getIntOrDefault(any(String.class), any(Integer.class))).thenReturn(3);
+
+        assertThatThrownBy(() -> service.createReservation(1L, 2L, BUSINESS_TODAY.plusDays(1)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("maximum number of active reservations");
 
         verify(reservationRepository, never()).save(any());
     }
