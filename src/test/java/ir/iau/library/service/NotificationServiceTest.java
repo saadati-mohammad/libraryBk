@@ -24,41 +24,36 @@ class NotificationServiceTest {
     @InjectMocks private NotificationService service;
 
     @Test
-    void create_setsDefaults() {
+    void notify_setsDefaults() {
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        Notification n = Notification.builder().recipientUsername("user1").type("INFO").title("Hi").build();
 
-        Notification saved = service.create(n);
+        Notification saved = service.notify("user1", "INFO", "Hi", "Body", "BOOK", 10L);
 
-        assertThat(saved.isReadFlag()).isFalse();
+        assertThat(saved.getReadAt()).isNull();
         assertThat(saved.getCreatedAt()).isNotNull();
+        assertThat(saved.getRecipientUsername()).isEqualTo("user1");
     }
 
     @Test
     void markRead_setsReadAt() {
-        Notification n = Notification.builder().id(1L).recipientUsername("u").type("T").title("t").readFlag(false).createdAt(Instant.now()).build();
+        Notification n = Notification.builder().id(1L).recipientUsername("u").type("T").title("t").createdAt(Instant.now()).build();
         when(repository.findById(1L)).thenReturn(Optional.of(n));
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
-        Notification saved = service.markRead(1L);
+        Notification saved = service.markRead("u", 1L);
 
-        assertThat(saved.isReadFlag()).isTrue();
         assertThat(saved.getReadAt()).isNotNull();
     }
 
     @Test
     void markRead_missingThrows() {
         when(repository.findById(7L)).thenReturn(Optional.empty());
-        assertThatThrownBy(() -> service.markRead(7L)).isInstanceOf(EntityNotFoundException.class);
+        assertThatThrownBy(() -> service.markRead("u", 7L)).isInstanceOf(EntityNotFoundException.class);
     }
 
     @Test
-    void notify_createsNotification() {
-        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        service.notify("alice", "LOAN", "Title", "Body", "LOAN", 5L);
-        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
-        verify(repository).save(captor.capture());
-        assertThat(captor.getValue().getRecipientUsername()).isEqualTo("alice");
-        assertThat(captor.getValue().getRelatedEntityId()).isEqualTo(5L);
+    void notifySafe_skipsBlankRecipient() {
+        assertThatCode(() -> service.notifySafe("  ", "T", "t", "b", "E", 1L)).doesNotThrowAnyException();
+        verify(repository, never()).save(any());
     }
 }
