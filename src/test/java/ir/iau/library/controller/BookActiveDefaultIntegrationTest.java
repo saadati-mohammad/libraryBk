@@ -92,12 +92,10 @@ class BookActiveDefaultIntegrationTest {
     @Test
     void bookCreatedWithoutTheActiveFlagIsActiveListedAndLendable() throws Exception {
         String token = login();
-        String isbn = "0306406152";
-
         // 1. create with NO "active" field at all
         MvcResult created = mockMvc.perform(multipart("/api/book")
                         .file(jsonPart("book", "{\"title\":\"Active By Default\",\"author\":\"Author\","
-                                + "\"isbn10\":\"" + isbn + "\",\"subject\":\"Subject\"}"))
+                                + "\"subject\":\"Subject\"}"))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.active").value(true))
@@ -132,13 +130,12 @@ class BookActiveDefaultIntegrationTest {
     @Test
     void updatingABookWithoutTheActiveFlagKeepsItActive() throws Exception {
         String token = login();
-        String isbn = "0306406152";
         long bookId = createBook(token, "{\"title\":\"Keep Active\",\"author\":\"Author\","
-                + "\"isbn10\":\"" + isbn + "\",\"subject\":\"Subject\",\"active\":true}");
+                + "\"subject\":\"Subject\",\"active\":true}");
 
         mockMvc.perform(multipart("/api/book/" + bookId)
                         .file(jsonPart("book", "{\"title\":\"Keep Active (edited)\",\"author\":\"Author\","
-                                + "\"isbn10\":\"" + isbn + "\",\"subject\":\"Subject\"}"))
+                                + "\"subject\":\"Subject\"}"))
                         .with(request -> {
                             request.setMethod("PUT");
                             return request;
@@ -173,7 +170,7 @@ class BookActiveDefaultIntegrationTest {
     void excelImportSkipsExistingAndInFileIsbnDuplicatesAndReportsRows() throws Exception {
         String token = login();
         long existingId = createBook(token, "{\"title\":\"Keep Original\",\"author\":\"Author\","
-                + "\"isbn10\":\"0306406152\",\"subject\":\"Subject\"}");
+                + "\"isbn10\":\"020161622X\",\"subject\":\"Subject\"}");
         byte[] workbookBytes;
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Sheet sheet = workbook.createSheet("books");
@@ -183,7 +180,7 @@ class BookActiveDefaultIntegrationTest {
             existingDuplicate.createCell(1).setCellValue("Must Not Replace Existing");
             existingDuplicate.createCell(2).setCellValue("Author");
             existingDuplicate.createCell(9).setCellValue("Subject");
-            existingDuplicate.createCell(6).setCellValue("9780306406157");
+            existingDuplicate.createCell(6).setCellValue("9780201616224");
             Row newBook = sheet.createRow(2);
             newBook.createCell(1).setCellValue("New imported book");
             newBook.createCell(2).setCellValue("Author");
@@ -193,7 +190,7 @@ class BookActiveDefaultIntegrationTest {
             fileDuplicate.createCell(1).setCellValue("Duplicate row in workbook");
             fileDuplicate.createCell(2).setCellValue("Author");
             fileDuplicate.createCell(9).setCellValue("Subject");
-            fileDuplicate.createCell(0).setCellValue("0-306-40615-2");
+            fileDuplicate.createCell(0).setCellValue("0-201-61622-X");
             workbook.write(output);
             workbookBytes = output.toByteArray();
         }

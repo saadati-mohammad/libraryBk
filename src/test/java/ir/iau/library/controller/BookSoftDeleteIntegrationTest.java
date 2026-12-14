@@ -69,10 +69,9 @@ class BookSoftDeleteIntegrationTest {
     }
 
     private long createBook(String token, String title) throws Exception {
-        String isbn = "0306406152";
         MvcResult res = mockMvc.perform(multipart("/api/book")
                         .file(jsonPart("book", "{\"title\":\"" + title + "\",\"author\":\"Author\","
-                                + "\"isbn10\":\"" + isbn + "\",\"subject\":\"Subject\","
+                                + "\"subject\":\"Subject\","
                                 + "\"copyCount\":1,\"active\":true}"))
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isCreated())
