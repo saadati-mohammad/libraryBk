@@ -1,6 +1,5 @@
-
--- Repeatable seed for reference data (safe upserts where possible).
-MERGE INTO role_permission (role, permission_key, allowed) KEY(role, permission_key)
-VALUES ('ADMIN','circulation.override', TRUE);
-MERGE INTO role_permission (role, permission_key, allowed) KEY(role, permission_key)
-VALUES ('ADMIN','fines.waive', TRUE);
+-- Repeatable seed for reference data (safe upserts).
+MERGE INTO role_permission (role_name, permission_key) KEY(role_name, permission_key)
+VALUES ('ADMIN','circulation.override');
+MERGE INTO role_permission (role_name, permission_key) KEY(role_name, permission_key)
+VALUES ('ADMIN','fines.waive');

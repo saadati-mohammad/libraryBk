@@ -14,15 +14,14 @@ import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
-
-
 @Repository
-import java.util.List;
-
 public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSpecificationExecutor<BookLoan> {
     List<BookLoan> findByStatus(LoanStatus status);
     @EntityGraph(attributePaths = "book")
     Page<BookLoan> findByPersonIdOrderByLoanDateDescIdDesc(Long personId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"book", "person"})
+    List<BookLoan> findByPersonIdOrderByLoanDateDesc(Long personId);
     /** Number of copies of this title currently out, including overdue loans. */
     @Query("SELECT COUNT(bl) FROM BookLoan bl WHERE bl.book = :book AND bl.status IN ('ON_LOAN', 'OVERDUE')")
     long countActiveLoansByBook(@Param("book") Book book);

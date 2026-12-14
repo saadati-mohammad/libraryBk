@@ -3,6 +3,7 @@ package ir.iau.library.controller;
 
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 import org.hibernate.envers.AuditReader;
 import org.hibernate.envers.AuditReaderFactory;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +12,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/history")
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class HistoryController {
     private final EntityManager entityManager;
 

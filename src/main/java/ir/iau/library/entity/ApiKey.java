@@ -16,8 +16,10 @@ public class ApiKey {
     private String keyHash;
     @Column(length=500)
     private String scopes;
+    @Builder.Default
     @Column(nullable=false)
     private Boolean active = true;
+    @Builder.Default
     @Column(name="created_at", nullable=false)
     private Instant createdAt = Instant.now();
 }

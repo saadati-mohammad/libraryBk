@@ -1,6 +1,6 @@
 CREATE TABLE IF NOT EXISTS holiday (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
-  date DATE NOT NULL UNIQUE,
+  holiday_date DATE NOT NULL UNIQUE,
   name VARCHAR(200),
   is_recurring BOOLEAN
 );
