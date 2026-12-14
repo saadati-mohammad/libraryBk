@@ -26,7 +26,7 @@ public class PrivacyController {
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("person", p);
         out.put("loans", loanRepository.findByPersonIdOrderByLoanDateDesc(personId));
-        out.put("reservations", reservationRepository.findByPersonIdOrderByReservationDateDesc(personId));
+        out.put("reservations", reservationRepository.findTop50ByPersonIdOrderByReservationDateDescIdDesc(personId));
         out.put("fines", fineRepository.findByPersonIdOrderByCreatedAtDesc(personId));
         return out;
     }
