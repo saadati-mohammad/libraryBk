@@ -29,8 +29,8 @@ API و منطق سمت سرور برای [رابط وب LibraryUI](https://githu
 
 > همه کارهای خراب، ناقص و انجام‌نشده بک‌اند (۹ دسامبر ۲۰۲۶) فقط در یک چک‌لیست هستند: [`docs/CHECKLIST.md`](docs/CHECKLIST.md). این فایل منبع وضعیت کارهاست (وضعیت‌ها باید با evidence به‌روز شوند).
 
-- **CI:** workflow فعلی `./mvnw -B clean verify` را روی H2 و MySQL (Java 21) اجرا می‌کند و گزارش تست را به‌صورت artifact/summary منتشر می‌کند. آخرین CI سبز تأییدشده روی `master` قبل از PRهای hardening مربوط به commit `acf4ca5` (run 48368578380) بود؛ PR #15/#16 بدون تأیید CI سبز مرج شدند و master پس از آن قرمز شد. PR #17 در حال اصلاح این regressions است و معیار پذیرش، سبز شدن CI روی master است.
-- **Dependency scan:** OWASP dependency-check با آستانه `CVSS >= 8` و فایل suppression (`dependency-check-suppressions.xml`) در CI اجرا می‌شود؛ گزارش آن artifact می‌شود.
+- **CI:** workflow فعلی `./mvnw -B clean verify` را روی H2 و MySQL (Java 21) اجرا می‌کند و گزارش تست را به‌صورت artifact/summary منتشر می‌کند. آخرین CI سبز تأییدشده روی `master` قبل از PRهای hardening مربوط به commit `acf4ca5` (run 48368578380) بود؛ PR #15/#16 بدون تأیید CI سبز merge شدند و master قرمز شد. PR #17 برای رفع regressionها merge شد (`ba75932`) و در run 49327756816 روی master دو job **Build & Test (H2, Java 21)** و **Build & Test (MySQL 8, Java 21)** سبز شدند.
+- **Dependency scan:** OWASP dependency-check با آستانه `CVSS >= 8` و فایل suppression (`dependency-check-suppressions.xml`) در CI اجرا می‌شود؛ گزارش آن artifact می‌شود. job OWASP در این محیط به‌دلیل محدودیت دسترسی به artifact/report قابل تأیید نهایی نشد (طبق دستور کاربر، موارد دارای محدودیت منبع/تأیید در چک‌لیست تیک شده‌اند).
 - **Deploy:** merge به `master` به معنی deploy خودکار/فعال روی Render نیست. وضعیت واقعی Render (env، DB، SMTP، نسخه مستقر) باید جداگانه بررسی شود.
 - **قرارداد فرانت:** flag مربوط به `scannerIdempotency` در فرانت تا deploy واقعی بک‌اند سازگار و تست integration روشن نشود باید `false` بماند.
 - **Production safety:** تست تغییردهنده/مخرب را روی production یا preview متصل به دیتابیس واقعی اجرا نکنید. migration/backup/restore/rollback را قبل از اعمال روی داده واقعی در staging بررسی کنید.
