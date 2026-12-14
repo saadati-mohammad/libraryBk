@@ -292,3 +292,13 @@ curl -X POST http://localhost:8079/api/auth/login \\
 ## پشته فنی
 
 Java 21، Spring Boot 4.1.1، Spring MVC، Spring Security، Spring Data JPA، WebSocket/STOMP، Bean Validation، Hibernate Envers، Flyway، H2، MySQL، springdoc-openapi و Maven Wrapper.
+
+
+## Operations / Hardening notes
+
+- Runtime: Spring Boot 4 / Java 21, Flyway migrations, H2 (test/dev) + MySQL profile/migrations.
+- Production profile disables Swagger/OpenAPI by default and disables Flyway baseline-on-migrate.
+- Correlation ID: every response includes `X-Request-Id` (also accepted from request header).
+- Auth: JWT bearer token. Login has basic in-memory lockout/rate-limiting guard; production should use distributed rate limiting.
+- Core rules enforced in service layer (code-side): member active check, max active loans/reservations, outstanding-fine block (configurable), reservation hold/queue, renewal policy by membership plan/settings, ISBN uniqueness check.
+- See also: `docs/MIGRATIONS.md`, `docs/OPERATIONS_RUNBOOK.md`, `docs/API_AUTH_ERRORS.md`, `docs/CHECKLIST.md`.

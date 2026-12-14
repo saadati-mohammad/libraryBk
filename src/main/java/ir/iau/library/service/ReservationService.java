@@ -31,6 +31,8 @@ public class ReservationService {
     private final BookRepository bookRepository;
     private final BookLoanService bookLoanService;
     private final AppSettingService appSettingService;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private NotificationService notificationService;
     @org.springframework.beans.factory.annotation.Autowired
     private Clock clock = Clock.systemDefaultZone();
 
@@ -106,7 +108,9 @@ public class ReservationService {
             throw new IllegalStateException("Only an active reservation can be cancelled.");
         }
         reservation.setStatus(ReservationStatus.CANCELLED);
-        return reservationRepository.save(reservation);
+        Reservation saved = reservationRepository.save(reservation);
+        notifyReservationEvent(saved, "RESERVATION_CANCELLED", "رزرو لغو شد", "رزرو کتاب «" + (saved.getBook() != null ? saved.getBook().getTitle() : "") + "» لغو شد.");
+        return saved;
     }
 
     /** Member-scoped cancellation; ownership is checked after locking the row. */
@@ -120,7 +124,9 @@ public class ReservationService {
             throw new IllegalStateException("Only an active reservation can be cancelled.");
         }
         reservation.setStatus(ReservationStatus.CANCELLED);
-        return reservationRepository.save(reservation);
+        Reservation saved = reservationRepository.save(reservation);
+        notifyReservationEvent(saved, "RESERVATION_CANCELLED", "رزرو لغو شد", "رزرو کتاب «" + (saved.getBook() != null ? saved.getBook().getTitle() : "") + "» لغو شد.");
+        return saved;
     }
 
     public List<Reservation> getActiveReservations() {
@@ -131,7 +137,16 @@ public class ReservationService {
         LocalDate today = LocalDate.now(clock);
         List<Reservation> toExpire = reservationRepository.findByExpiryDateBeforeAndStatus(today, ReservationStatus.ACTIVE);
         toExpire.forEach(r -> r.setStatus(ReservationStatus.EXPIRED));
-        return reservationRepository.saveAll(toExpire);
+        List<Reservation> saved = reservationRepository.saveAll(toExpire);
+        for (Reservation r : saved) {
+            notifyReservationEvent(r, "RESERVATION_EXPIRED", "رزرو منقضی شد", "رزرو کتاب «" + (r.getBook() != null ? r.getBook().getTitle() : "") + "» منقضی شد.");
+        }
+        return saved;
+    }
+
+    private void notifyReservationEvent(Reservation reservation, String type, String title, String body) {
+        if (notificationService == null || reservation == null || reservation.getPerson() == null) return;
+        notificationService.notifySafe(reservation.getPerson().getEmail(), type, title, body, "Reservation", reservation.getId());
     }
 
     private int resolveMaxReservations(Person person) {

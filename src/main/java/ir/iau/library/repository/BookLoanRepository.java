@@ -58,4 +58,7 @@ public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSp
             "GROUP BY YEAR(bl.loanDate), MONTH(bl.loanDate) " +
             "ORDER BY YEAR(bl.loanDate), MONTH(bl.loanDate)")
     List<Object[]> countLoansByMonth(@Param("from") LocalDate from);
+
+    @EntityGraph(attributePaths = {"person", "book"})
+    List<BookLoan> findByStatusAndDueDateBetween(LoanStatus status, LocalDate from, LocalDate to);
 }

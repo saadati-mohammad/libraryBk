@@ -32,4 +32,9 @@ public class NotificationController {
     public Notification markRead(Principal principal, @PathVariable Long id) {
         return service.markRead(AccessControl.requireUsername(principal), id);
     }
+
+    @PostMapping("/read-all")
+    public Map<String, Integer> markAllRead(Principal principal) {
+        return Map.of("updated", service.markAllRead(AccessControl.requireUsername(principal)));
+    }
 }

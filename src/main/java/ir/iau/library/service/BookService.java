@@ -201,6 +201,13 @@ public class BookService {
         bookRepository.save(book);
     }
 
+    public Book restoreBook(Long id) {
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Book not found with id " + id));
+        book.setActive(true);
+        return bookRepository.save(book);
+    }
+
     public Optional<Book> getBookById(Long id) {
         // Include inactive books so operators can still inspect and edit deactivated records.
         return bookRepository.findById(id);
