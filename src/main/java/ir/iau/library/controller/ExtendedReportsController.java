@@ -32,17 +32,6 @@ public class ExtendedReportsController {
                 .toList();
     }
 
-    @GetMapping("/overdue")
-    public List<Map<String,Object>> overdue() {
-        return loanRepository.findByStatus(LoanStatus.OVERDUE).stream().map(l -> {
-            Map<String,Object> m = new LinkedHashMap<>();
-            m.put("loanId", l.getId());
-            m.put("bookTitle", l.getBook()!=null?l.getBook().getTitle():"");
-            m.put("person", l.getPerson()!=null?(l.getPerson().getFirstName()+" "+l.getPerson().getLastName()):"");
-            m.put("dueDate", l.getDueDate());
-            return m;
-        }).toList();
-    }
 
     @GetMapping("/fines-summary")
     public Map<String,Object> finesSummary() {
