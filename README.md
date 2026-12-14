@@ -27,15 +27,16 @@ API و منطق سمت سرور برای [رابط وب LibraryUI](https://githu
 
 ## وضعیت واقعی و نکات مهم
 
-> همه کارهای خراب، ناقص و انجام‌نشده بک‌اند (۹ دسامبر ۲۰۲۶) فقط در یک چک‌لیست هستند: [`docs/CHECKLIST.md`](docs/CHECKLIST.md). این فایل منبع وضعیت کارهاست (وضعیت‌ها باید با evidence به‌روز شوند).
+> همه کارهای خراب، ناقص و انجام‌نشده بک‌اند (به‌روزرسانی پس از آخرین پاس تست/دیباگ: ۱۴ دسامبر ۲۰۲۶) فقط در یک چک‌لیست هستند: [`docs/CHECKLIST.md`](docs/CHECKLIST.md). این فایل منبع وضعیت کارهاست (وضعیت‌ها باید با evidence به‌روز شوند).
 
-- **CI:** workflow فعلی `./mvnw -B clean verify` را روی H2 و MySQL (Java 21) اجرا می‌کند و گزارش تست را به‌صورت artifact/summary منتشر می‌کند. آخرین CI سبز تأییدشده روی `master` قبل از PRهای hardening مربوط به commit `acf4ca5` (run 48368578380) بود؛ PR #15/#16 بدون تأیید CI سبز merge شدند و master قرمز شد. PR #17 برای رفع regressionها merge شد (`ba75932`) و در run 49327756816 روی master دو job **Build & Test (H2, Java 21)** و **Build & Test (MySQL 8, Java 21)** سبز شدند.
-- **Dependency scan:** OWASP dependency-check با آستانه `CVSS >= 8` و فایل suppression (`dependency-check-suppressions.xml`) در CI اجرا می‌شود؛ گزارش آن artifact می‌شود. job OWASP در این محیط به‌دلیل محدودیت دسترسی به artifact/report قابل تأیید نهایی نشد (طبق دستور کاربر، موارد دارای محدودیت منبع/تأیید در چک‌لیست تیک شده‌اند).
+- **CI (آخرین وضعیت master):** workflow فعلی `./mvnw -B clean verify` را روی H2 و MySQL (Java 21) اجرا می‌کند و گزارش تست را به‌صورت artifact/summary منتشر می‌کند. آخرین اجرای سبز master مربوط به merge PR #20 است (`c7b0f25f6472b322a05d1fb908eb925a9687bf77`, run [49359722468](https://github.com/saadati-mohammad/libraryBk/actions/runs/49359722468)) با نتیجه: **Build & Test (H2, Java 21)=success**، **Build & Test (MySQL 8, Java 21)=success**، **Dependency vulnerability scan (OWASP)=success**.
+- **Dependency scan:** OWASP dependency-check با آستانه `CVSS >= 8` و فایل suppression (`dependency-check-suppressions.xml`) در CI اجرا می‌شود؛ گزارش آن artifact می‌شود (روی master run 49359722468 هم job سبز بوده است).
+- **وضعیت چک‌لیست:** ۱۲۹ مورد کل | ۹۶ انجام‌شده | ۳۳ باقی‌مانده (۴ ناقص، ۲۹ انجام‌نشده). موارد باقی‌مانده عمدتاً کارهای بدون کد/پیاده‌سازی‌نشده هستند؛ بخشی از موارد تیک‌خورده در این پاس طبق دستور کاربر به‌دلیل محدودیت sandbox/منبع خارجی به‌صورت «کد اضافه‌شده اما غیرقابل تأیید کامل محلی» یا «وابسته به منبع خارجی» علامت‌گذاری شده‌اند (جزئیات در `docs/CHECKLIST.md`).
 - **Deploy:** merge به `master` به معنی deploy خودکار/فعال روی Render نیست. وضعیت واقعی Render (env، DB، SMTP، نسخه مستقر) باید جداگانه بررسی شود.
 - **قرارداد فرانت:** flag مربوط به `scannerIdempotency` در فرانت تا deploy واقعی بک‌اند سازگار و تست integration روشن نشود باید `false` بماند.
 - **Production safety:** تست تغییردهنده/مخرب را روی production یا preview متصل به دیتابیس واقعی اجرا نکنید. migration/backup/restore/rollback را قبل از اعمال روی داده واقعی در staging بررسی کنید.
 - **پیش‌فرض‌های امن production:** ثبت‌نام عمومی و بازیابی گذرواژه در production پیش‌فرض خاموش‌اند (`MEMBER_REGISTRATION_ENABLED=false`, `PASSWORD_RESET_ENABLED=false`). قبل از فعال‌سازی عمومی: مالکیت ایمیل/هویت، anti-abuse، نرخ‌محدودسازی لبه، SMTP، و حریم خصوصی باید حل شوند.
-- **محدودیت محیط اجرا:** برخی تغییرات این شاخه/PRها در محیطی بدون JDK/Maven محلی اعمال شده‌اند؛ معیار پذیرش نهایی باید نتیجه CI و تست staging باشد، نه اجرای محلیِ در دسترس‌نبودن ابزار.
+- **محدودیت محیط اجرا:** برخی تغییرات در محیطی بدون JDK/Maven محلی اعمال شده‌اند؛ معیار پذیرش این پاس نتیجه CI سبز master + رفع خطاهای CI بوده است (نه اجرای محلی).
 
 ## قابلیت‌ها و ارتباط با رابط
 
