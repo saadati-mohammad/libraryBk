@@ -40,6 +40,15 @@ public class Reservation {
     @Column(name = "notified_at")
     private java.time.Instant notifiedAt;
 
+    @Column(name = "pickup_location", length = 200)
+    private String pickupLocation;
+
+    @Column(name = "suspended_until")
+    private java.time.LocalDate suspendedUntil;
+
+    @Column(name = "pickup_code", length = 40)
+    private String pickupCode;
+
     @Column(name = "pickup_expiry_date")
     private LocalDate pickupExpiryDate;
 
