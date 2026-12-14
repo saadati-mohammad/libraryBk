@@ -46,6 +46,7 @@ public class BookDto {
     private Integer pageCount;
     private String language;
     private String edition;
+    @Min(value = 0, message = "تعداد نسخه‌ها نمی‌تواند منفی باشد")
     private Integer copyCount;
     private String librarySection;
     private String shelfCode;

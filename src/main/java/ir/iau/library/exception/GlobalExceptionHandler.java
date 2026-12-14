@@ -73,7 +73,7 @@ public class GlobalExceptionHandler {
         List<Map<String, String>> errors = ex.getConstraintViolations().stream()
                 .map(v -> Map.of("field", String.valueOf(v.getPropertyPath()), "message", String.valueOf(v.getMessage())))
                 .collect(Collectors.toList());
-        String msg = "خطای اعتبارسنجی: " + errors.stream().map(e -> e.get("message")).collect(Collectors.joining(", "));
+        String msg = "خطای اعتبارسنجی: " + errors.stream().map(e -> e.get("field") + ": " + e.get("message")).collect(Collectors.joining(", "));
         return body(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", msg, req, errors);
     }
 

@@ -25,7 +25,10 @@ public class PersonDto {
     @NotBlank(message = "نام خانوادگی الزامی است")
     @Size(max = 255)
     private String lastName;
+    @NotBlank(message = "ایمیل الزامی است")
+    @jakarta.validation.constraints.Email(message = "قالب ایمیل نامعتبر است")
     private String email;
+    @NotBlank(message = "کد ملی الزامی است")
     private String nationalId;
     private String phone;
     private LocalDate birthDate;
