@@ -75,6 +75,13 @@ public class SecurityConfig {
                 // Stateless bearer-token API: CSRF protection is not applicable.
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .contentTypeOptions(cto -> {})
+                        .frameOptions(frame -> frame.deny())
+                        .referrerPolicy(ref -> ref.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000))
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https: wss:"))
+                )
                 .authorizeHttpRequests(auth -> auth
                         // Allow CORS preflight through unauthenticated.
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()

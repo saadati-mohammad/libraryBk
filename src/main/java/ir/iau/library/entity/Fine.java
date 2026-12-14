@@ -23,6 +23,10 @@ public class Fine {
     @Column(nullable = false)
     private Integer amount;
 
+    @Builder.Default
+    @Column(name = "paid_amount", nullable = false)
+    private Integer paidAmount = 0;
+
     @Column(nullable = false, length = 16)
     private String currency;
 
@@ -47,4 +51,15 @@ public class Fine {
 
     @Column(length = 1000)
     private String note;
+
+    /** Optimistic lock to prevent lost updates on concurrent pay/waive operations. */
+    @Version
+    private Long version;
+
+    @Transient
+    public int outstandingAmount() {
+        int total = amount == null ? 0 : amount;
+        int paid = paidAmount == null ? 0 : paidAmount;
+        return Math.max(0, total - paid);
+    }
 }

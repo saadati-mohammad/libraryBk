@@ -54,4 +54,7 @@ public class BookLoan {
 
     @Column(name = "last_renewed_at")
     private LocalDate lastRenewedAt;
+
+    @Version
+    private Long version;
 }

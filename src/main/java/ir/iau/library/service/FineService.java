@@ -53,6 +53,7 @@ public class FineService {
                 .person(person)
                 .loan(loan)
                 .amount(amount)
+                .paidAmount(0)
                 .currency("IRR")
                 .reason(reason == null || reason.isBlank() ? "OVERDUE" : reason.trim())
                 .status(FineStatus.OUTSTANDING)
@@ -65,13 +66,27 @@ public class FineService {
     @Transactional
     public FineDto pay(Long fineId, String actor, Integer amount, String method, String referenceCode, String note) {
         Fine fine = fines.findById(fineId).orElseThrow(() -> new EntityNotFoundException("Fine not found"));
-        if (fine.getStatus() != FineStatus.OUTSTANDING) throw new IllegalStateException("Only outstanding fines can be paid");
-        int paidAmount = amount == null ? fine.getAmount() : amount;
-        if (paidAmount <= 0) throw new IllegalArgumentException("amount must be > 0");
+        if (fine.getStatus() != FineStatus.OUTSTANDING && fine.getStatus() != FineStatus.PARTIALLY_PAID) {
+            throw new IllegalStateException("Only outstanding or partially paid fines can be paid");
+        }
+        int total = fine.getAmount() == null ? 0 : fine.getAmount();
+        int alreadyPaid = fine.getPaidAmount() == null ? 0 : fine.getPaidAmount();
+        int outstanding = Math.max(0, total - alreadyPaid);
+        if (outstanding <= 0) {
+            fine.setStatus(FineStatus.PAID);
+            if (fine.getPaidAt() == null) fine.setPaidAt(Instant.now());
+            return FineDto.from(fines.save(fine));
+        }
+        int paymentAmount = (amount == null) ? outstanding : amount;
+        if (paymentAmount <= 0) throw new IllegalArgumentException("amount must be > 0");
+        if (paymentAmount > outstanding) {
+            throw new IllegalArgumentException("Payment amount exceeds outstanding balance (" + outstanding + ")");
+        }
+
         payments.save(Payment.builder()
                 .person(fine.getPerson())
                 .fine(fine)
-                .amount(paidAmount)
+                .amount(paymentAmount)
                 .currency(fine.getCurrency() == null ? "IRR" : fine.getCurrency())
                 .method(method == null || method.isBlank() ? "CASH" : method.trim().toUpperCase())
                 .referenceCode(referenceCode)
@@ -79,15 +94,25 @@ public class FineService {
                 .createdAt(Instant.now())
                 .createdBy(actor)
                 .build());
-        fine.setStatus(FineStatus.PAID);
-        fine.setPaidAt(Instant.now());
+
+        int newPaid = alreadyPaid + paymentAmount;
+        fine.setPaidAmount(newPaid);
+        if (newPaid >= total) {
+            fine.setStatus(FineStatus.PAID);
+            fine.setPaidAt(Instant.now());
+        } else {
+            fine.setStatus(FineStatus.PARTIALLY_PAID);
+            fine.setPaidAt(null);
+        }
         return FineDto.from(fines.save(fine));
     }
 
     @Transactional
     public FineDto waive(Long fineId, String reason) {
         Fine fine = fines.findById(fineId).orElseThrow(() -> new EntityNotFoundException("Fine not found"));
-        if (fine.getStatus() != FineStatus.OUTSTANDING) throw new IllegalStateException("Only outstanding fines can be waived");
+        if (fine.getStatus() != FineStatus.OUTSTANDING && fine.getStatus() != FineStatus.PARTIALLY_PAID) {
+            throw new IllegalStateException("Only outstanding or partially paid fines can be waived");
+        }
         fine.setStatus(FineStatus.WAIVED);
         fine.setWaivedAt(Instant.now());
         fine.setWaivedReason(reason);

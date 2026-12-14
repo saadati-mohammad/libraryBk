@@ -40,4 +40,7 @@ public class Payment {
 
     @Column(name = "created_by", length = 254)
     private String createdBy;
+
+    @Version
+    private Long version;
 }

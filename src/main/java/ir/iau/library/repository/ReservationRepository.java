@@ -32,4 +32,8 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     /** Number of reservations in a given state (used by the dashboard). */
     long countByStatus(ReservationStatus status);
+
+    /** Active queue for a book, oldest-first (queue order). */
+    @EntityGraph(attributePaths = {"person", "book"})
+    List<Reservation> findByBookAndStatusOrderByReservationDateAscIdAsc(Book book, ReservationStatus status);
 }

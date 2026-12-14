@@ -44,4 +44,7 @@ public class Reservation {
 
     @Column(length = 1000)
     private String notes;
+
+    @Version
+    private Long version;
 }

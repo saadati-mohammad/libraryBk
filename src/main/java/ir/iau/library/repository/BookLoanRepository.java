@@ -38,6 +38,9 @@ public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSp
     /** Loans in a given state (used by the dashboard for the overdue count). */
     long countByStatus(LoanStatus status);
 
+    /** Count loans for a person in any of the given statuses (active-loan cap). */
+    long countByPersonIdAndStatusIn(Long personId, java.util.Collection<LoanStatus> statuses);
+
     /**
      * The newest loans with their member and book joined, for the dashboard. Bounded by the
      * caller's {@link Pageable} so the whole table is never materialized.

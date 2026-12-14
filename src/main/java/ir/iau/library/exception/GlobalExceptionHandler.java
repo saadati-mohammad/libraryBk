@@ -1,6 +1,9 @@
 package ir.iau.library.exception;
 
 import ir.iau.library.dto.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.core.PropertyReferenceException;
@@ -25,395 +28,187 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.NoHandlerFoundException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
 
-    /**
-     * مدیریت خطاهای اعتبارسنجی ورودی
-     */
+    private ResponseEntity<ApiResponse<Object>> body(HttpStatus status, String code, String message, HttpServletRequest req) {
+        return body(status, code, message, req, null);
+    }
+
+    private ResponseEntity<ApiResponse<Object>> body(HttpStatus status, String code, String message, HttpServletRequest req, List<Map<String, String>> errors) {
+        String path = req == null ? null : req.getRequestURI();
+        return ResponseEntity.status(status).body(ApiResponse.error(code, message, status.value(), path, errors));
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiResponse<Object>> handleValidationException(
-            MethodArgumentNotValidException ex) {
-
-        log.warn("Validation error occurred: {}", ex.getMessage());
-
-        List<String> errors = new ArrayList<>();
+    public ResponseEntity<ApiResponse<Object>> handleValidationException(MethodArgumentNotValidException ex, HttpServletRequest req) {
+        log.warn("Validation error: {}", ex.getMessage());
+        List<Map<String, String>> errors = new ArrayList<>();
         for (FieldError error : ex.getBindingResult().getFieldErrors()) {
-            errors.add(error.getField() + ": " + error.getDefaultMessage());
+            errors.add(Map.of("field", error.getField(), "message", String.valueOf(error.getDefaultMessage())));
         }
-
-        String errorMessage = "خطای اعتبارسنجی: " + String.join(", ", errors);
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error(errorMessage));
+        String msg = "خطای اعتبارسنجی: " + errors.stream().map(e -> e.get("field") + ": " + e.get("message")).collect(Collectors.joining(", "));
+        return body(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", msg, req, errors);
     }
 
-    /**
-     * مدیریت خطاهای اعتبارسنجی Bean
-     */
     @ExceptionHandler(BindException.class)
-    public ResponseEntity<ApiResponse<Object>> handleBindException(BindException ex) {
-
-        log.warn("Bind error occurred: {}", ex.getMessage());
-
-        List<String> errors = ex.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .map(error -> error.getField() + ": " + error.getDefaultMessage())
+    public ResponseEntity<ApiResponse<Object>> handleBindException(BindException ex, HttpServletRequest req) {
+        log.warn("Bind error: {}", ex.getMessage());
+        List<Map<String, String>> errors = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> Map.of("field", error.getField(), "message", String.valueOf(error.getDefaultMessage())))
                 .collect(Collectors.toList());
-
-        String errorMessage = "خطای اعتبارسنجی: " + String.join(", ", errors);
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error(errorMessage));
+        String msg = "خطای اعتبارسنجی: " + errors.stream().map(e -> e.get("field") + ": " + e.get("message")).collect(Collectors.joining(", "));
+        return body(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", msg, req, errors);
     }
 
-    /**
-     * مدیریت خطاهای constraint validation
-     */
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ApiResponse<Object>> handleConstraintViolationException(
-            ConstraintViolationException ex) {
-
-        log.warn("Constraint violation error: {}", ex.getMessage());
-
-        List<String> errors = ex.getConstraintViolations()
-                .stream()
-                .map(ConstraintViolation::getMessage)
+    public ResponseEntity<ApiResponse<Object>> handleConstraintViolationException(ConstraintViolationException ex, HttpServletRequest req) {
+        log.warn("Constraint violation: {}", ex.getMessage());
+        List<Map<String, String>> errors = ex.getConstraintViolations().stream()
+                .map(v -> Map.of("field", String.valueOf(v.getPropertyPath()), "message", String.valueOf(v.getMessage())))
                 .collect(Collectors.toList());
-
-        String errorMessage = "خطای اعتبارسنجی: " + String.join(", ", errors);
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error(errorMessage));
+        String msg = "خطای اعتبارسنجی: " + errors.stream().map(e -> e.get("message")).collect(Collectors.joining(", "));
+        return body(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", msg, req, errors);
     }
 
-    /**
-     * مدیریت خطای حجم فایل بیش از حد
-     */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    public ResponseEntity<ApiResponse<Object>> handleMaxUploadSizeExceeded(
-            MaxUploadSizeExceededException ex) {
-
+    public ResponseEntity<ApiResponse<Object>> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException ex, HttpServletRequest req) {
         log.warn("File size exceeded: {}", ex.getMessage());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("حجم فایل بیش از حد مجاز است"));
+        return body(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE", "حجم فایل بیش از حد مجاز است", req);
     }
 
-    /**
-     * مدیریت نبود بخش (part) الزامی در درخواست multipart.
-     *
-     * <p>مثلاً {@code POST /api/excel-import/books} بدون بدنهٔ فایل، یا {@code POST /api/book}
-     * بدون بخش {@code book}. بدون این mapper، Spring استثنای زیرساختی پرتاب می‌کرد و پاسخ
-     * به‌اشتباه ۵۰۰ می‌شد؛ در حالی که این یک خطای ورودی کاربر است.
-     */
     @ExceptionHandler(MissingServletRequestPartException.class)
-    public ResponseEntity<ApiResponse<Object>> handleMissingServletRequestPart(
-            MissingServletRequestPartException ex) {
-
+    public ResponseEntity<ApiResponse<Object>> handleMissingServletRequestPart(MissingServletRequestPartException ex, HttpServletRequest req) {
         log.warn("Missing multipart part: {}", ex.getRequestPartName());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("بخش «" + ex.getRequestPartName() + "» در درخواست ارسال نشده است"));
+        return body(HttpStatus.BAD_REQUEST, "MISSING_PART", "بخش «" + ex.getRequestPartName() + "» در درخواست ارسال نشده است", req);
     }
 
-    /**
-     * مدیریت درخواست multipart نامعتبر/ناقص (مثلاً بدنهٔ خالی یا Content-Type نادرست).
-     */
-    @ExceptionHandler(MultipartException.class)
-    public ResponseEntity<ApiResponse<Object>> handleMultipartException(MultipartException ex) {
-
-        log.warn("Invalid multipart request: {}", ex.getMessage());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("درخواست چندبخشی نامعتبر است؛ فایل یا داده ارسال نشده است"));
-    }
-
-    /**
-     * مدیریت نوع رسانهٔ پشتیبانی‌نشده (مثلاً ارسال JSON به endpoint چندبخشی).
-     */
-    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
-    public ResponseEntity<ApiResponse<Object>> handleMediaTypeNotSupported(
-            HttpMediaTypeNotSupportedException ex) {
-
-        log.warn("Unsupported media type: {}", ex.getContentType());
-
-        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
-                .body(ApiResponse.error("نوع محتوای درخواست پشتیبانی نمی‌شود"));
-    }
-
-    /**
-     * مدیریت خطای 404 - صفحه یافت نشد
-     */
-    @ExceptionHandler(NoHandlerFoundException.class)
-    public ResponseEntity<ApiResponse<Object>> handleNoHandlerFound(
-            NoHandlerFoundException ex) {
-
-        log.warn("No handler found for: {} {}", ex.getHttpMethod(), ex.getRequestURL());
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error("صفحه یا سرویس مورد نظر یافت نشد"));
-    }
-
-    /**
-     * مدیریت خطاهای احراز هویت (ورود با نام کاربری/رمز نادرست).
-     * بدون این mapper، BadCredentialsException به‌عنوان خطای عمومی ۵۰۰ بازگردانده می‌شد.
-     */
-    @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<ApiResponse<Object>> handleAuthenticationException(AuthenticationException ex) {
-
-        log.warn("Authentication failed: {}", ex.getMessage());
-
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error("نام کاربری یا رمز عبور نادرست است"));
-    }
-
-    /**
-     * مسیرهای ناشناخته زیر /api/** در Spring Boot 3.5 به‌صورت NoResourceFoundException
-     * پرتاب می‌شوند (نه NoHandlerFoundException). بدون این mapper، یک درخواست به مسیر ناموجود
-     * به‌اشتباه ۵۰۰ بازمی‌گرداند و stack trace ثبت می‌کند؛ در حالی که پاسخ صحیح ۴۰۴ است.
-     */
-    @ExceptionHandler(NoResourceFoundException.class)
-    public ResponseEntity<ApiResponse<Object>> handleNoResourceFound(NoResourceFoundException ex) {
-
-        log.warn("No resource found for: {}", ex.getResourcePath());
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error("صفحه یا سرویس مورد نظر یافت نشد"));
-    }
-
-    /**
-     * مدیریت خطاهای دسترسی به فایل
-     */
-    @ExceptionHandler(SecurityException.class)
-    public ResponseEntity<ApiResponse<Object>> handleSecurityException(SecurityException ex) {
-
-        log.warn("Security exception: {}", ex.getMessage());
-
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error("دسترسی غیرمجاز"));
-    }
-
-    /**
-     * مدیریت خطاهای عمومی IllegalArgumentException
-     */
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ApiResponse<Object>> handleIllegalArgumentException(
-            IllegalArgumentException ex) {
-
-        log.warn("Illegal argument: {}", ex.getMessage());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("پارامتر ورودی نامعتبر"));
-    }
-
-    /**
-     * مدیریت خطاهای نقض قوانین کسب‌وکار (مثلاً امانت کتابی که در امانت است یا
-     * عضوی که غیرفعال است). این خطاها تقاضای نامعتبر هستند، نه خطای سرور.
-     */
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ApiResponse<Object>> handleIllegalStateException(
-            IllegalStateException ex) {
-
-        log.warn("Business rule violation: {}", ex.getMessage());
-
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error(ex.getMessage()));
-    }
-
-    /**
-     * مدیریت موجودیت یافت‌نشده (مثلاً کتاب یا عضو ناموجود).
-     */
-    @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
-    public ResponseEntity<ApiResponse<Object>> handleEntityNotFound(
-            jakarta.persistence.EntityNotFoundException ex) {
-
-        log.warn("Entity not found: {}", ex.getMessage());
-
-        return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error(ex.getMessage()));
-    }
-
-    /**
-     * مدیریت خطاهای عمومی RuntimeException
-     */
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<ApiResponse<Object>> handleRuntimeException(RuntimeException ex) {
-
-        log.error("Runtime exception occurred: {}", ex.getMessage(), ex);
-
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error("خطای داخلی سرور. لطفاً دوباره تلاش کنید"));
-    }
-
-    /**
-     * بدنهٔ درخواست JSON نامعتبر یا ناقص است ({@code HttpMessageNotReadableException}).
-     * بدون این mapper، یک JSON خراب به‌عنوان خطای عمومی ۵۰۰ بازگردانده می‌شد.
-     */
-    @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<ApiResponse<Object>> handleMessageNotReadable(
-            HttpMessageNotReadableException ex) {
-
-        log.warn("Unreadable request body: {}", ex.getMessage());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("بدنهٔ درخواست نامعتبر یا ناقص است"));
-    }
-
-    /**
-     * پارامتر اجباری کوئری ارسال نشده است.
-     */
     @ExceptionHandler(MissingServletRequestParameterException.class)
-    public ResponseEntity<ApiResponse<Object>> handleMissingRequestParameter(
-            MissingServletRequestParameterException ex) {
-
-        log.warn("Missing required request parameter: {}", ex.getParameterName());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("پارامتر اجباری '" + ex.getParameterName() + "' ارسال نشده است"));
+    public ResponseEntity<ApiResponse<Object>> handleMissingParam(MissingServletRequestParameterException ex, HttpServletRequest req) {
+        return body(HttpStatus.BAD_REQUEST, "MISSING_PARAMETER", "پارامتر الزامی ارسال نشده: " + ex.getParameterName(), req);
     }
 
-    /**
-     * نوع مقدار پارامتر (مسیر/کوئری) با نوع مورد انتظار هم‌خوان نیست.
-     */
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    public ResponseEntity<ApiResponse<Object>> handleArgumentTypeMismatch(
-            MethodArgumentTypeMismatchException ex) {
-
-        log.warn("Argument type mismatch for '{}': {}", ex.getName(), ex.getMessage());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("مقدار پارامتر '" + ex.getName() + "' نامعتبر است"));
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ApiResponse<Object>> handleMultipartException(MultipartException ex, HttpServletRequest req) {
+        log.warn("Invalid multipart request: {}", ex.getMessage());
+        return body(HttpStatus.BAD_REQUEST, "INVALID_MULTIPART", "درخواست چندبخشی نامعتبر است؛ فایل یا داده ارسال نشده است", req);
     }
 
-    /**
-     * متد HTTP برای این مسیر پشتیبانی نمی‌شود (مثلاً POST روی یک GET).
-     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Object>> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex, HttpServletRequest req) {
+        log.warn("Unsupported media type: {}", ex.getContentType());
+        return body(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "نوع محتوای درخواست پشتیبانی نمی‌شود", req);
+    }
+
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-    public ResponseEntity<ApiResponse<Object>> handleMethodNotSupported(
-            HttpRequestMethodNotSupportedException ex) {
-
-        log.warn("HTTP method not supported: {}", ex.getMessage());
-
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
-                .body(ApiResponse.error("متد درخواست برای این سرویس پشتیبانی نمی‌شود"));
+    public ResponseEntity<ApiResponse<Object>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex, HttpServletRequest req) {
+        return body(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "متد درخواست پشتیبانی نمی‌شود", req);
     }
 
-    /**
-     * نقض محدودیت‌های پایگاه داده (کلید یکتا، کلید خارجی، فیلد NOT NULL).
-     * متن خام پایگاه داده هرگز به کلاینت بازگردانده نمی‌شود.
-     */
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<ApiResponse<Object>> handleDataIntegrityViolation(
-            DataIntegrityViolationException ex) {
-
-        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
-
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error("این عملیات با محدودیت‌های داده در تضاد است (مقدار تکراری یا وابستگی موجود)"));
+    @ExceptionHandler(NoHandlerFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleNoHandlerFound(NoHandlerFoundException ex, HttpServletRequest req) {
+        log.warn("No handler found for: {} {}", ex.getHttpMethod(), ex.getRequestURL());
+        return body(HttpStatus.NOT_FOUND, "NOT_FOUND", "صفحه یا سرویس مورد نظر یافت نشد", req);
     }
 
-    /**
-     * ویژگی مرتب‌سازی ناموجود در مدل (مثلاً {@code ?sort=doesNotExist}).
-     * بدون این mapper، Spring Data یک خطای عمیق چارچوب پرتاب می‌کرد که به‌صورت ۵۰۰ دیده می‌شد.
-     */
-    @ExceptionHandler(PropertyReferenceException.class)
-    public ResponseEntity<ApiResponse<Object>> handlePropertyReference(PropertyReferenceException ex) {
-
-        log.warn("Unknown sort/filter property: {}", ex.getPropertyName());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("پارامتر مرتب‌سازی نامعتبر است: " + ex.getPropertyName()));
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ApiResponse<Object>> handleAuthenticationException(AuthenticationException ex, HttpServletRequest req) {
+        log.warn("Authentication failed: {}", ex.getMessage());
+        return body(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "نام کاربری یا رمز عبور نادرست است", req);
     }
 
-    /**
-     * عدم دسترسی کاربر احراز هویت‌شده به منبع (مثلاً پیام یا فایل کاربر دیگر).
-     * {@code org.springframework.security.access.AccessDeniedException} زیرمجموعهٔ
-     * RuntimeException است، بنابراین بدون این mapper به‌اشتباه ۵۰۰ بازگردانده می‌شد.
-     */
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException ex) {
-
+    public ResponseEntity<ApiResponse<Object>> handleAccessDenied(AccessDeniedException ex, HttpServletRequest req) {
         log.warn("Access denied: {}", ex.getMessage());
-
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error("شما مجاز به دسترسی به این منبع نیستید"));
+        return body(HttpStatus.FORBIDDEN, "FORBIDDEN", "دسترسی مجاز نیست", req);
     }
 
-    /** Preserve deliberate HTTP statuses from domain services instead of masking them as 500. */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleNoResourceFound(NoResourceFoundException ex, HttpServletRequest req) {
+        log.warn("No resource found for: {}", ex.getResourcePath());
+        return body(HttpStatus.NOT_FOUND, "NOT_FOUND", "صفحه یا سرویس مورد نظر یافت نشد", req);
+    }
+
+    @ExceptionHandler(SecurityException.class)
+    public ResponseEntity<ApiResponse<Object>> handleSecurityException(SecurityException ex, HttpServletRequest req) {
+        log.warn("Security exception: {}", ex.getMessage());
+        return body(HttpStatus.FORBIDDEN, "FORBIDDEN", "دسترسی غیرمجاز", req);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Object>> handleIllegalArgumentException(IllegalArgumentException ex, HttpServletRequest req) {
+        log.warn("Illegal argument: {}", ex.getMessage());
+        return body(HttpStatus.BAD_REQUEST, "BAD_REQUEST", ex.getMessage() != null ? ex.getMessage() : "پارامتر ورودی نامعتبر", req);
+    }
+
+    @ExceptionHandler(IllegalStateException.class)
+    public ResponseEntity<ApiResponse<Object>> handleIllegalStateException(IllegalStateException ex, HttpServletRequest req) {
+        log.warn("Business rule violation: {}", ex.getMessage());
+        return body(HttpStatus.CONFLICT, "BUSINESS_RULE_VIOLATION", ex.getMessage(), req);
+    }
+
+    @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
+    public ResponseEntity<ApiResponse<Object>> handleEntityNotFound(jakarta.persistence.EntityNotFoundException ex, HttpServletRequest req) {
+        log.warn("Entity not found: {}", ex.getMessage());
+        return body(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage(), req);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Object>> handleDataIntegrity(DataIntegrityViolationException ex, HttpServletRequest req) {
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause() != null ? ex.getMostSpecificCause().getMessage() : ex.getMessage());
+        return body(HttpStatus.CONFLICT, "DATA_INTEGRITY_VIOLATION", "داده تکراری یا مغایر با محدودیت‌های پایگاه داده است", req);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Object>> handleTypeMismatch(MethodArgumentTypeMismatchException ex, HttpServletRequest req) {
+        return body(HttpStatus.BAD_REQUEST, "TYPE_MISMATCH", "نوع پارامتر ورودی نامعتبر است: " + ex.getName(), req);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Object>> handleUnreadable(HttpMessageNotReadableException ex, HttpServletRequest req) {
+        log.warn("Unreadable message: {}", ex.getMessage());
+        return body(HttpStatus.BAD_REQUEST, "MALFORMED_JSON", "بدنه درخواست نامعتبر است", req);
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<ApiResponse<Object>> handleBadProperty(PropertyReferenceException ex, HttpServletRequest req) {
+        return body(HttpStatus.BAD_REQUEST, "INVALID_SORT_PROPERTY", "فیلد مرتب‌سازی نامعتبر است: " + ex.getPropertyName(), req);
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<ApiResponse<Object>> handleResponseStatus(ResponseStatusException ex) {
-        String reason = ex.getReason();
-        return ResponseEntity.status(ex.getStatusCode())
-                .body(ApiResponse.error(reason == null || reason.isBlank() ? "درخواست قابل انجام نیست" : reason));
+    public ResponseEntity<ApiResponse<Object>> handleResponseStatus(ResponseStatusException ex, HttpServletRequest req) {
+        HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
+        String msg = ex.getReason() != null ? ex.getReason() : status.getReasonPhrase();
+        return body(status, status.name(), msg, req);
     }
 
-    /**
-     * مدیریت خطاهای عمومی Exception
-     */
+    @ExceptionHandler(jakarta.persistence.OptimisticLockException.class)
+    public ResponseEntity<ApiResponse<Object>> handleOptimisticLock(jakarta.persistence.OptimisticLockException ex, HttpServletRequest req) {
+        log.warn("Optimistic lock conflict: {}", ex.getMessage());
+        return body(HttpStatus.CONFLICT, "CONCURRENT_UPDATE", "رکورد توسط کاربر دیگری تغییر کرده است؛ لطفاً دوباره تلاش کنید", req);
+    }
+
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    public ResponseEntity<ApiResponse<Object>> handleOptimisticLockSpring(org.springframework.orm.ObjectOptimisticLockingFailureException ex, HttpServletRequest req) {
+        log.warn("Optimistic lock conflict: {}", ex.getMessage());
+        return body(HttpStatus.CONFLICT, "CONCURRENT_UPDATE", "رکورد توسط کاربر دیگری تغییر کرده است؛ لطفاً دوباره تلاش کنید", req);
+    }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<ApiResponse<Object>> handleRuntimeException(RuntimeException ex, HttpServletRequest req) {
+        log.error("Runtime exception occurred: {}", ex.getMessage(), ex);
+        return body(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "خطای داخلی سرور. لطفاً دوباره تلاش کنید", req);
+    }
+
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiResponse<Object>> handleGenericException(Exception ex) {
-
-        log.error("Unexpected error occurred: {}", ex.getMessage(), ex);
-
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error("خطای غیرمنتظره‌ای رخ داد. لطفاً با پشتیبانی تماس بگیرید"));
-    }
-
-    /**
-     * خطاهای سفارشی مربوط به فایل
-     */
-    @ExceptionHandler(FileProcessingException.class)
-    public ResponseEntity<ApiResponse<Object>> handleFileProcessingException(
-            FileProcessingException ex) {
-
-        log.warn("File processing error: {}", ex.getMessage());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("خطا در پردازش فایل"));
-    }
-
-    /**
-     * خطاهای سفارشی مربوط به پیام
-     */
-    @ExceptionHandler(MessageProcessingException.class)
-    public ResponseEntity<ApiResponse<Object>> handleMessageProcessingException(
-            MessageProcessingException ex) {
-
-        log.warn("Message processing error: {}", ex.getMessage());
-
-        return ResponseEntity.badRequest()
-                .body(ApiResponse.error("خطا در پردازش پیام"));
-    }
-}
-
-/**
- * کلاس‌های Exception سفارشی
- */
-class FileProcessingException extends RuntimeException {
-    public FileProcessingException(String message) {
-        super(message);
-    }
-
-    public FileProcessingException(String message, Throwable cause) {
-        super(message, cause);
-    }
-}
-
-class MessageProcessingException extends RuntimeException {
-    public MessageProcessingException(String message) {
-        super(message);
-    }
-
-    public MessageProcessingException(String message, Throwable cause) {
-        super(message, cause);
+    public ResponseEntity<ApiResponse<Object>> handleGenericException(Exception ex, HttpServletRequest req) {
+        log.error("Unexpected error: {}", ex.getMessage(), ex);
+        return body(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "خطای غیرمنتظره رخ داد", req);
     }
 }

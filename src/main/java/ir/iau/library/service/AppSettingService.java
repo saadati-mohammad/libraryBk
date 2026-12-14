@@ -22,6 +22,25 @@ public class AppSettingService {
         return repository.findById(key).orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Setting not found"));
     }
 
+    @Transactional(readOnly = true)
+    public String getValueOrDefault(String key, String defaultValue) {
+        return repository.findById(key).map(AppSetting::getSettingValue).filter(v -> v != null && !v.isBlank()).orElse(defaultValue);
+    }
+
+    @Transactional(readOnly = true)
+    public int getIntOrDefault(String key, int defaultValue) {
+        try {
+            return Integer.parseInt(getValueOrDefault(key, String.valueOf(defaultValue)));
+        } catch (Exception e) {
+            return defaultValue;
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public boolean getBooleanOrDefault(String key, boolean defaultValue) {
+        return Boolean.parseBoolean(getValueOrDefault(key, String.valueOf(defaultValue)));
+    }
+
     @Transactional
     public AppSetting put(String key, String value, String description, String actor) {
         AppSetting setting = repository.findById(key).orElse(AppSetting.builder().settingKey(key).build());

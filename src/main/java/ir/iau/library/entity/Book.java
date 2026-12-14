@@ -121,6 +121,9 @@ public class Book {
     @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private Long workId;
 
+    @Version
+    private Long version;
+
     @Builder.Default
     @OneToMany(mappedBy = "book", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore

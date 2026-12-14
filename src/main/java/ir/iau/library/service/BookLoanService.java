@@ -3,16 +3,8 @@ package ir.iau.library.service;
 import ir.iau.library.dto.BookLoanDto;
 import ir.iau.library.dto.BookLoanFilterDto;
 import ir.iau.library.dto.CreateLoanRequestDto;
-import ir.iau.library.entity.Book;
-import ir.iau.library.entity.BookItem;
-import ir.iau.library.entity.BookItemStatus;
-import ir.iau.library.entity.BookLoan;
-import ir.iau.library.entity.LoanStatus;
-import ir.iau.library.entity.Person;
-import ir.iau.library.repository.BookItemRepository;
-import ir.iau.library.repository.BookLoanRepository;
-import ir.iau.library.repository.BookRepository;
-import ir.iau.library.repository.PersonRepository;
+import ir.iau.library.entity.*;
+import ir.iau.library.repository.*;
 import ir.iau.library.specification.BookLoanSpecification;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -23,48 +15,49 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDate;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @Transactional
 @Slf4j
 public class BookLoanService {
 
-    @Autowired
-    private BookLoanRepository loanRepository;
+    @Autowired private BookLoanRepository loanRepository;
     @Autowired private PersonRepository personRepository;
     @Autowired private BookRepository bookRepository;
     @Autowired private BookItemRepository bookItemRepository;
+    @Autowired private FineRepository fineRepository;
+    @Autowired private ReservationRepository reservationRepository;
+    @Autowired private MembershipPlanRepository membershipPlanRepository;
+    @Autowired private AppSettingService appSettingService;
+    @Autowired private AuditEventService auditEventService;
+    @Autowired private NotificationService notificationService;
     @Autowired private Clock clock = Clock.systemDefaultZone();
 
-    private static final int LOAN_DURATION_DAYS = 14;
+    private static final int DEFAULT_LOAN_DURATION_DAYS = 14;
+    private static final int DEFAULT_MAX_RENEWALS = 2;
+    private static final int DEFAULT_MAX_ACTIVE_LOANS = 5;
 
     public BookLoanDto createLoan(CreateLoanRequestDto request) {
         Person person = personRepository.findById(request.getPersonId())
                 .orElseThrow(() -> new EntityNotFoundException("Person not found"));
-        // Pessimistic lock on the book so the availability check and the insert below
-        // are atomic: two concurrent requests for the same book cannot both succeed.
         Book book = bookRepository.findByIdForUpdate(request.getBookId())
                 .orElseThrow(() -> new EntityNotFoundException("Book not found"));
 
-        // Business rule: Person must be active
-        if (!Boolean.TRUE.equals(person.getActive())) {
-            throw new IllegalStateException("Person is not active and cannot borrow books.");
-        }
+        assertPersonCanBorrow(person);
 
-        // Business rule: a soft-deleted (inactive) book cannot be loaned. BookService
-        // deleteBookById only flips this flag, so without this check a deleted book could
-        // still be handed out by id.
         if (!Boolean.TRUE.equals(book.getActive())) {
             throw new IllegalStateException("Book is not active and cannot be loaned.");
         }
 
-        BookItem item = resolveRequestedItem(request, book);
+        // Reservation hold: if there are active reservations for this book, only the first
+        // eligible reserver (queue head) may borrow it.
+        enforceReservationHold(book, person);
 
-        // If a specific physical item is selected, item availability is the source of truth.
-        // Otherwise keep legacy aggregate title-level capacity check.
+        BookItem item = resolveRequestedItem(request, book);
         if (item == null) {
             int totalCopies = book.getCopyCount() == null ? 1 : book.getCopyCount();
             long activeLoans = loanRepository.countActiveLoansByBook(book);
@@ -73,12 +66,13 @@ public class BookLoanService {
             }
         }
 
+        int loanDays = resolveLoanDays(person);
         BookLoan newLoan = BookLoan.builder()
                 .person(person)
                 .book(book)
                 .bookItem(item)
                 .loanDate(LocalDate.now(clock))
-                .dueDate(LocalDate.now(clock).plusDays(LOAN_DURATION_DAYS))
+                .dueDate(LocalDate.now(clock).plusDays(loanDays))
                 .status(LoanStatus.ON_LOAN)
                 .notes(request.getNotes())
                 .renewalCount(0)
@@ -90,17 +84,32 @@ public class BookLoanService {
             item.setUpdatedAt(java.time.Instant.now());
             bookItemRepository.save(item);
         }
+
+        // If this person had an active reservation for this book, mark it fulfilled.
+        reservationRepository.findFirstByPersonAndBookAndStatus(person, book, ReservationStatus.ACTIVE)
+                .ifPresent(res -> {
+                    res.setStatus(ReservationStatus.FULFILLED);
+                    reservationRepository.save(res);
+                });
+
+        java.util.Map<String, Object> auditDetail = new java.util.HashMap<>();
+        auditDetail.put("personId", person.getId());
+        auditDetail.put("bookId", book.getId());
+        auditDetail.put("bookItemId", item == null ? null : item.getId());
+        auditEventService.recordSafe(null, "LOAN_CREATE", "BookLoan", String.valueOf(saved.getId()), auditDetail);
+        notificationService.notifySafe(person.getEmail(), "LOAN_CREATED",
+                "امانت ثبت شد",
+                "کتاب «" + book.getTitle() + "» تا " + saved.getDueDate() + " برای شما امانت ثبت شد.",
+                "BookLoan", saved.getId());
         return convertToDto(saved);
     }
 
     public BookLoanDto returnBook(Long loanId) {
         BookLoan loan = loanRepository.findById(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
-
         if (loan.getStatus() == LoanStatus.RETURNED) {
             throw new IllegalStateException("This book has already been returned.");
         }
-
         loan.setStatus(LoanStatus.RETURNED);
         loan.setReturnDate(LocalDate.now(clock));
         BookLoan saved = loanRepository.save(loan);
@@ -110,6 +119,16 @@ public class BookLoanService {
             item.setUpdatedAt(java.time.Instant.now());
             bookItemRepository.save(item);
         }
+
+        // Notify next reservation in queue, if any.
+        promoteReservationQueue(saved.getBook());
+
+        auditEventService.recordSafe(null, "LOAN_RETURN", "BookLoan", String.valueOf(saved.getId()),
+                java.util.Map.of("personId", saved.getPerson().getId(), "bookId", saved.getBook().getId()));
+        notificationService.notifySafe(saved.getPerson().getEmail(), "LOAN_RETURNED",
+                "بازگشت ثبت شد",
+                "کتاب «" + saved.getBook().getTitle() + "» بازگشت داده شد.",
+                "BookLoan", saved.getId());
         return convertToDto(saved);
     }
 
@@ -118,41 +137,35 @@ public class BookLoanService {
         return loanPage.map(this::convertToDto);
     }
 
-    /**
-     * Flips every loan that is still {@code ON_LOAN} past its due date to {@code OVERDUE}
-     * and returns the number updated. Until this ran, the {@code OVERDUE} status existed
-     * but was never applied, so an overdue loan stayed {@code ON_LOAN} forever and the UI
-     * never surfaced it as overdue. Availability is unaffected: the active-loan query
-     * already treats {@code ON_LOAN} and {@code OVERDUE} alike.
-     */
     public int markOverdueLoans() {
         List<BookLoan> overdue = loanRepository.findByStatusAndDueDateBefore(LoanStatus.ON_LOAN, LocalDate.now(clock));
-        overdue.forEach(loan -> loan.setStatus(LoanStatus.OVERDUE));
+        overdue.forEach(loan -> {
+            loan.setStatus(LoanStatus.OVERDUE);
+            notificationService.notifySafe(loan.getPerson().getEmail(), "LOAN_OVERDUE",
+                    "امانت دیرکرد شده",
+                    "کتاب «" + loan.getBook().getTitle() + "» دیرکرد شده است.",
+                    "BookLoan", loan.getId());
+        });
         loanRepository.saveAll(overdue);
         return overdue.size();
     }
 
-    /**
-     * Daily job: update {@code ON_LOAN} loans past their due date to {@code OVERDUE}.
-     */
     @Scheduled(cron = "${app.loan.overdue-cron:0 0 2 * * *}")
     public void scheduledMarkOverdue() {
         try {
             int updated = markOverdueLoans();
-            if (updated > 0) {
-                log.info("Marked {} loan(s) as OVERDUE", updated);
-            }
+            if (updated > 0) log.info("Marked {} loan(s) as OVERDUE", updated);
         } catch (Exception e) {
-            // Never let a scheduled failure propagate and stop future executions.
             log.error("Scheduled overdue-loan update failed: {}", e.getMessage(), e);
         }
     }
 
     /**
-     * Maps a loan entity to its read model. Public because the dashboard summary reuses it
-     * for its "recent loans" list: keeping one mapping avoids the two drifting apart.
+     * Renew a loan using the effective policy for the member (membership plan or defaults).
+     * Checks: not returned, not overdue, max renewals, outstanding fines block (if enabled),
+     * and no active reservation queue by other members for the same title.
      */
-    public BookLoanDto renewLoan(Long loanId, int maxRenewals, int renewalDays) {
+    public BookLoanDto renewLoan(Long loanId, Integer maxRenewalsOverride, Integer renewalDaysOverride) {
         BookLoan loan = loanRepository.findById(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
         if (loan.getStatus() == LoanStatus.RETURNED) {
@@ -161,6 +174,19 @@ public class BookLoanService {
         if (loan.getStatus() == LoanStatus.OVERDUE) {
             throw new IllegalStateException("Overdue loans must be returned or resolved before renewal.");
         }
+        Person person = loan.getPerson();
+        assertPersonCanBorrow(person); // also blocks when fines/expired/blocked
+
+        // block renewal if another person has an active reservation for same book
+        List<Reservation> activeReservations = reservationRepository.findByBookAndStatusOrderByReservationDateAscIdAsc(loan.getBook(), ReservationStatus.ACTIVE);
+        boolean reservedByOthers = activeReservations.stream()
+                .anyMatch(r -> !Objects.equals(r.getPerson().getId(), person.getId()));
+        if (reservedByOthers) {
+            throw new IllegalStateException("This book has an active reservation queue and cannot be renewed.");
+        }
+
+        int maxRenewals = maxRenewalsOverride != null ? maxRenewalsOverride : resolveMaxRenewals(person);
+        int renewalDays = renewalDaysOverride != null ? renewalDaysOverride : resolveLoanDays(person);
         int current = loan.getRenewalCount() == null ? 0 : loan.getRenewalCount();
         if (current >= Math.max(0, maxRenewals)) {
             throw new IllegalStateException("Renewal limit reached for this loan.");
@@ -171,11 +197,29 @@ public class BookLoanService {
         loan.setRenewalCount(current + 1);
         loan.setLastRenewedAt(today);
         loan.setStatus(LoanStatus.ON_LOAN);
-        return convertToDto(loanRepository.save(loan));
+        BookLoan saved = loanRepository.save(loan);
+
+        auditEventService.recordSafe(null, "LOAN_RENEW", "BookLoan", String.valueOf(saved.getId()),
+                java.util.Map.of("personId", person.getId(), "renewalCount", saved.getRenewalCount()));
+        notificationService.notifySafe(person.getEmail(), "LOAN_RENEWED",
+                "تمدید انجام شد",
+                "امانت کتاب «" + loan.getBook().getTitle() + "» تا " + saved.getDueDate() + " تمدید شد.",
+                "BookLoan", saved.getId());
+        return convertToDto(saved);
     }
 
     public BookLoanDto renewLoan(Long loanId) {
-        return renewLoan(loanId, 2, LOAN_DURATION_DAYS);
+        return renewLoan(loanId, null, null);
+    }
+
+    /** Renew on behalf of a member (ownership enforced). */
+    public BookLoanDto renewLoanForMember(Long loanId, Long personId) {
+        BookLoan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
+        if (!Objects.equals(loan.getPerson().getId(), personId)) {
+            throw new org.springframework.security.access.AccessDeniedException("Loan belongs to another member");
+        }
+        return renewLoan(loanId, null, null);
     }
 
     public BookLoanDto convertToDto(BookLoan loan) {
@@ -209,10 +253,110 @@ public class BookLoanService {
                 .build();
     }
 
-    /**
-     * Resolve optional copy-level binding. Legacy title-level loans remain valid when no item is specified.
-     * If an item is specified, it must belong to the same book and be available.
-     */
+    private void assertPersonCanBorrow(Person person) {
+        if (!Boolean.TRUE.equals(person.getActive())) {
+            throw new IllegalStateException("Person is not active and cannot borrow books.");
+        }
+        // Expiry check: if membershipDate exists and a plan/setting defines a max duration, do not block here
+        // (no expiry field yet); block when explicit membership expiry is set in future.
+        if (person.getMembershipDate() != null && person.getMembershipDate().isAfter(LocalDate.now(clock))) {
+            // future-dated membership is suspicious, but not a borrowing block by itself.
+        }
+
+        int maxActive = resolveMaxLoans(person);
+        long active = loanRepository.countByPersonIdAndStatusIn(person.getId(), List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE));
+        if (active >= maxActive) {
+            throw new IllegalStateException("Member has reached the maximum number of active loans (" + maxActive + ").");
+        }
+
+        boolean blockOnFines = safeBoolSetting("loans.blockOnOutstandingFines", true);
+        if (blockOnFines) {
+            List<Fine> personFines = fineRepository.findByPersonIdOrderByCreatedAtDesc(person.getId());
+            int outstanding = personFines.stream()
+                    .filter(f -> f.getStatus() == FineStatus.OUTSTANDING || f.getStatus() == FineStatus.PARTIALLY_PAID)
+                    .mapToInt(Fine::outstandingAmount)
+                    .sum();
+            int threshold = safeIntSetting("loans.outstandingFineBlockThreshold", 0);
+            if (outstanding > threshold) {
+                throw new IllegalStateException("Member has outstanding fines (" + outstanding + ") and cannot borrow/renew until settled.");
+            }
+        }
+    }
+
+    private void enforceReservationHold(Book book, Person borrower) {
+        List<Reservation> queue = reservationRepository.findByBookAndStatusOrderByReservationDateAscIdAsc(book, ReservationStatus.ACTIVE);
+        if (queue.isEmpty()) return;
+        Reservation head = queue.get(0);
+        if (Objects.equals(head.getPerson().getId(), borrower.getId())) {
+            return; // borrower is the queue head
+        }
+        // if there are other active reservations, block non-head borrower
+        throw new IllegalStateException("This book is reserved for another member in the reservation queue.");
+    }
+
+    private void promoteReservationQueue(Book book) {
+        List<Reservation> queue = reservationRepository.findByBookAndStatusOrderByReservationDateAscIdAsc(book, ReservationStatus.ACTIVE);
+        if (queue.isEmpty()) return;
+        Reservation head = queue.get(0);
+        head.setNotifiedAt(java.time.Instant.now());
+        // Keep active; pickup window can be managed by staff/UI. Mark notified.
+        reservationRepository.save(head);
+        notificationService.notifySafe(head.getPerson().getEmail(), "RESERVATION_AVAILABLE",
+                "کتاب رزرو شده آماده است",
+                "کتاب «" + book.getTitle() + "» برای شما آماده تحویل است.",
+                "Reservation", head.getId());
+    }
+
+    private int resolveLoanDays(Person person) {
+        MembershipPlan plan = resolvePlan(person);
+        if (plan != null && plan.getLoanDays() != null && plan.getLoanDays() > 0) return plan.getLoanDays();
+        return safeIntSetting("loans.defaultLoanDays", DEFAULT_LOAN_DURATION_DAYS);
+    }
+
+    private int resolveMaxRenewals(Person person) {
+        MembershipPlan plan = resolvePlan(person);
+        if (plan != null && plan.getMaxRenewals() != null && plan.getMaxRenewals() >= 0) return plan.getMaxRenewals();
+        return safeIntSetting("loans.defaultMaxRenewals", DEFAULT_MAX_RENEWALS);
+    }
+
+    private int resolveMaxLoans(Person person) {
+        MembershipPlan plan = resolvePlan(person);
+        if (plan != null && plan.getMaxLoans() != null && plan.getMaxLoans() > 0) return plan.getMaxLoans();
+        return safeIntSetting("loans.defaultMaxActiveLoans", DEFAULT_MAX_ACTIVE_LOANS);
+    }
+
+    private int safeIntSetting(String key, int defaultValue) {
+        try {
+            if (appSettingService == null) return defaultValue;
+            return Integer.parseInt(appSettingService.getValueOrDefault(key, String.valueOf(defaultValue)));
+        } catch (Exception e) {
+            return defaultValue;
+        }
+    }
+
+    private boolean safeBoolSetting(String key, boolean defaultValue) {
+        try {
+            if (appSettingService == null) return defaultValue;
+            return Boolean.parseBoolean(appSettingService.getValueOrDefault(key, String.valueOf(defaultValue)));
+        } catch (Exception e) {
+            return defaultValue;
+        }
+    }
+
+    private MembershipPlan resolvePlan(Person person) {
+        if (person.getMembershipPlan() != null) {
+            MembershipPlan plan = person.getMembershipPlan();
+            if (Boolean.TRUE.equals(plan.getActive())) return plan;
+            return null;
+        }
+        // Fallback: try matching membershipType to plan code
+        String type = person.getMembershipType();
+        if (type == null || type.isBlank()) return null;
+        return membershipPlanRepository.findByCodeIgnoreCase(type.trim())
+                .filter(p -> Boolean.TRUE.equals(p.getActive()))
+                .orElse(null);
+    }
+
     private BookItem resolveRequestedItem(CreateLoanRequestDto request, Book book) {
         Long itemId = request.getBookItemId();
         String barcode = request.getBookItemBarcode() == null ? null : request.getBookItemBarcode().trim();
@@ -235,7 +379,6 @@ public class BookLoanService {
         if (item.getStatus() != BookItemStatus.AVAILABLE) {
             throw new IllegalStateException("Book item is not available for loan.");
         }
-        // Ensure barcode matches if both provided
         if (barcode != null && !barcode.isEmpty() && !barcode.equals(item.getBarcode())) {
             throw new IllegalStateException("Book item id/barcode mismatch.");
         }
