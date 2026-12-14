@@ -68,9 +68,16 @@ class ImageEndpointIntegrationTest {
                 MediaType.APPLICATION_JSON_VALUE, json.getBytes(StandardCharsets.UTF_8));
     }
 
+    private static final java.util.concurrent.atomic.AtomicInteger ISBN_SEQ = new java.util.concurrent.atomic.AtomicInteger();
+    private static final String[] TEST_ISBNS = {
+            "1111111111", "2222222222", "3333333333", "4444444444", "5555555555",
+            "6666666666", "7777777777", "8888888888", "9999999999", "123456789X"
+    };
+
     private long createBookWithCover(String token, byte[] cover) throws Exception {
         String suffix = UUID.randomUUID().toString().substring(0, 8);
-        String json = "{\"title\":\"Covered\",\"author\":\"Author\",\"isbn10\":\"3000000003\",\"subject\":\"Subject\"}";
+        String isbn = TEST_ISBNS[ISBN_SEQ.getAndIncrement() % TEST_ISBNS.length];
+        String json = "{\"title\":\"Covered\",\"author\":\"Author\",\"isbn10\":\"" + isbn + "\",\"subject\":\"Subject\"}";
         MvcResult res = mockMvc.perform(multipart("/api/book")
                         .file(jsonPart("book", json))
                         .file(new MockMultipartFile("bookCoverFile", "cover.png", "image/png", cover))
