@@ -41,12 +41,12 @@ public class InputDevice {
 
     @NotAudited
     @jakarta.persistence.Lob
-    @Column(name = "config_json", nullable = false)
+    @Column(name = "config_json", nullable = false, length = 65535)
     private String configJson = "{}";
 
     @NotAudited
     @jakarta.persistence.Lob
-    @Column(name = "capabilities_json", nullable = false)
+    @Column(name = "capabilities_json", nullable = false, length = 65535)
     private String capabilitiesJson = "[]";
 
     @NotAudited
