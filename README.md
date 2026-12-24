@@ -238,17 +238,50 @@ curl -X POST http://localhost:8079/api/auth/login \\
 - حذف کتاب/عضو soft-delete است؛ سابقهٔ گردش حفظ می‌شود. حذف فایل پیوست رفتار جداگانه دارد.
 - import/export Excel شامل preview و import است؛ خطاهای ردیفی/محدودیت اندازه و ردیف باید در UI/API بررسی شوند. خروجی گزارش جامع محصول هنوز کامل نیست.
 
-## توسعه، CI و آزمون
+## توسعه، CI و آزمون (CI/CD)
+
+### چه چیزی کجا اجرا می‌شود
+
+**محلی (فقط دروازه‌های سبک؛ بدون دیتابیس سنگین):**
 
 ```bash
-./mvnw test                 # آزمون‌ها (پروفایل test، H2، Flyway)
-./mvnw -B clean verify      # build + tests + verification
+./mvnw -q compile            # سریع؛ فقط ساختار
+./mvnw checkstyle:check      # با google_checks (غیرخط‌زننده)
 ```
 
-نکات:
-- CI در GitHub Actions با JDK 21 اجرا می‌شود.
-- dependency-check در workflow اجرا می‌شود اما با `continue-on-error`؛ گزارش نیازمند بررسی انسانی/فرآیند جداست.
-- این تغییرات در این محیط بدون JDK/Maven محلی اجرا نشده‌اند (ابزار Java/Maven در محیط در دسترس نبود)؛ بنابراین نتیجهٔ تست/کامپایل باید در CI یا محیط دارای JDK 21 تأیید شود.
+> تست‌های کامل، `verify`، بسته‌بندی و هر کاری سنگین ⬅️ همه‌اش در GitHub Actions است. مقدار محلی = کامپایل/فحص سریع فقط.
+
+**CI — GitHub Actions (workflow: `.github/workflows/ci.yml`):**
+
+- **Triggers:** `push` و `pull_request` به `master`/`main` + `workflow_dispatch` (دستی از Actions → Run workflow) + هفته‌ای (`0 4 * * 1` — canary خطیرات محیط/وابستگی).
+- **Concurrency:** `ci-{workflow}-{ref}`؛ فقط روی branch فعلی cancel می‌شوند (merge روی master اجرا نمی‌شود/متوقف نمی‌شود).
+- **Permissions:** `contents: read` — بدون `contents: write` (هیچ comment خودکار روی commit).
+- **Jobs:** `detect-changes` (صرفاً PRهای مستندات‌محور؛ gate همچنان check reports می‌دهد) → `build-h2` (تست + JaCoCo روی H2) → `build-mysql` (تست MySQL 8) → `owasp` (scan وابستگی‌ها، `continue-on-error`، CVSS >= 8) → `gate` (If H2/MySQL یا هر اجباری fail/cancel/timed_out شود → gate قرمز می‌شود). هر job صراتاً timeout دارد؛ هر Maven step با `tee ci-logs/*.log` لاگ دقیق می‌نویسد.
+- **فرایند خطا:** در صورت failure: ::error annotations + step summary (`### CI failure annotations`) + artifact `ci-tool-logs` (لاگ کامل، retention 7 روز).
+- **گزارش‌های آزمونی:** artifact `surefire-reports-h2` / `surefire-reports-mysql` (`if: always()`).
+- **همتبرو (hermetic):** H2 حافظه‌ای + Flyway + `ddl-auto=validate`؛ mail health check غیرفعال در پروفایل `test`؛ هیچ SMTP/network واقعی در تست.
+- **بررسی count چک‌لیست:** `node scripts/verify-checklist-counts.mjs` — اگر جمع کل در `docs/CHECKLIST.md` از تعداد ردیف‌ها اختلاف داشته باشد، CI می‌شکند.
+- **اجرای محلی تست الزامی نیست** (در sandbox فقط compile/فحص امکان‌پذیر است).
+
+**CD — بررسی deploy (workflow: `.github/workflows/deploy.yml`):**
+
+- فقط پس از merge به `master` (`push`) اجرا می‌شود — هرگز در `pull_request`/fork.
+- `scripts/poll-render-deploy.mjs` با `RENDER_SERVICE_ID` + `RENDER_API_KEY` (Actions secrets) برای SHA جاری commit، تا حدود ۱۰ دقیقه (۳۰ ثانیه فاصله) بررسی می‌کند که deploy در Render انجام شده یا خیر. **Fail-loud** در صورت خطای deploy / پاسخ HTTP ✗؛ و summary با sha/deploy id/status/URL/timestamp.
+- نسبت به Render git integration است: deploy خودش host-side در GitHub → Render انجام می‌شود؛ workflow فقط تأیید می‌کند.
+
+**پیکربندی دستی (برای مالک ریپو):**
+- Settings → General: فعال کردن «Automatically delete head branches».
+- Settings → Branches (ruleset روی `master`): PR + status checks اجباری = job‌های CI (`CI gate` و `Build & Test (H2, Java 21)` / `Build & Test (MySQL 8, Java 21)`).
+- Settings → Secrets and variables → Actions: `RENDER_SERVICE_ID` (variable، نه secret) + `RENDER_API_KEY` (secret؛ هرگز در log/summary نشتی ندارد).
+- تنظیم branch protection روی کانفیگ از Render (auto-deploy) جداگانه.
+
+**خواندن خطاها (ترتیب‌عادی):**
+1. annotations (`::error`) — فایل + خطا.
+2. step summary — `### CI failure annotations` (markdown).
+3. artifact `ci-tool-logs` (لاگ کامل failure step).
+4. `surefire-reports-*` (آزمون‌های ناموفق).
+
+> هر ادعای «سبز» بدون run URL قابل تأیید نیست؛ همیشه به Actions tab مراجعه کنید.
 
 ## امنیت و نکات عملیاتی
 

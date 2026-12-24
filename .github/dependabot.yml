@@ -1,0 +1,27 @@
+# Dependabot config for libraryBk.
+# - maven: grouped Spring stack moves in lockstep (frontend precedent: keep big majors in small green PRs)
+# - github-actions: monthly scan of workflow action versions
+# Rely on CI to accept/reject dependency bumps; do NOT auto-merge major bumps.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      spring-stack:
+        patterns:
+          - "org.springframework*"
+          - "org.springframework.boot*"
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "chore(ci)"
