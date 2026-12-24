@@ -30,7 +30,7 @@ jobs:
     # Deploys never come from pull_request events or forks — only push to master/main.
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
       - name: Verify Render deploy landed (bounded poll, never prints the key)
         env:
           RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
