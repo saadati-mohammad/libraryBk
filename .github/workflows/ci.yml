@@ -38,8 +38,9 @@ jobs:
     name: Detect docs-only change
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # Only meaningful for pull requests; push/dispatch/schedule always run everything.
-    if: github.event_name == 'pull_request'
+    # Runs on EVERY event (cheap). Only meaningfully computes docs_only on
+    # pull_request events; on push/dispatch/schedule it always outputs docs_only=false
+    # so heavy jobs run (and the workflow works with a needs-output, not a skip-aware if).
     outputs:
       docs_only: ${{ steps.detect.outputs.docs_only }}
     steps:
@@ -54,7 +55,7 @@ jobs:
           paths=()
           base_ref="origin/${{ github.base_ref }}"
           docs_only=false
-          if git rev-parse --verify "$base_ref" >/dev/null 2>&1; then
+          if [[ "${{ github.event_name }}" == "pull_request" ]] && git rev-parse --verify "$base_ref" >/dev/null 2>&1; then
             merge_base="$(git merge-base "$base_ref" HEAD 2>/dev/null || true)"
             if [[ -n "$merge_base" ]]; then
               mapfile -t paths < <(git diff --name-only "$merge_base" "${{ github.sha }}" || true)
@@ -88,7 +89,7 @@ jobs:
     name: Build & Test (H2, Java 21)
     # Skip only for docs-only PRs; everything else still runs.
     needs: [detect-changes]
-    if: ${{ github.event_name != 'pull_request' || needs.detect-changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.detect-changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -133,7 +134,7 @@ jobs:
   build-mysql:
     name: Build & Test (MySQL 8, Java 21)
     needs: [detect-changes]
-    if: ${{ github.event_name != 'pull_request' || needs.detect-changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.detect-changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -209,7 +210,7 @@ jobs:
   owasp:
     name: Dependency vulnerability scan (OWASP)
     needs: [detect-changes]
-    if: ${{ github.event_name != 'pull_request' || needs.detect-changes.outputs.docs_only != 'true' }}
+    if: ${{ needs.detect-changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Non-blocking: CVSS >= 8 findings surface as annotations without blocking the merge.
