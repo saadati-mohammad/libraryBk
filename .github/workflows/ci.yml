@@ -73,6 +73,17 @@ jobs:
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "Detected docs_only=$docs_only (paths: ${paths[*]:-none})"
 
+  checklist-verify:
+    name: Checklist count verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Always runs — never skipped (docs-only PRs can drift CHECKLIST.md).
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Verify CHECKLIST.md summary counts match the table rows
+        run: node scripts/verify-checklist-counts.mjs
+
   build-h2:
     name: Build & Test (H2, Java 21)
     # Skip only for docs-only PRs; everything else still runs.
@@ -233,7 +244,7 @@ jobs:
 
   gate:
     name: CI gate
-    needs: [detect-changes, build-h2, build-mysql, owasp]
+    needs: [detect-changes, checklist-verify, build-h2, build-mysql, owasp]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -243,6 +254,7 @@ jobs:
           set -euo pipefail
           fail=0
           for pair in \
+            "checklist-verify:${{ needs.checklist-verify.result }}" \
             "build-h2:${{ needs.build-h2.result }}" \
             "build-mysql:${{ needs.build-mysql.result }}"; do
             name="${pair%%:*}"
