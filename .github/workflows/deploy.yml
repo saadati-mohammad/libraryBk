@@ -1,0 +1,39 @@
+name: Deploy verified (Render)
+
+# Option A: Render git integration runs the host-side auto-deploy on every push to
+# master/main (configure in the Render dashboard: "Deploy on Push" from the repo).
+# This workflow does NOT build or deploy anything — it polls the Render API to prove
+# the deploy landed, and fails loudly if it errored. Deployments are visible via the
+# Environment/job summary so nobody has to guess whether the last merge shipped.
+#
+# Manual setup (one-time, by repo owner): settings → Secrets and variables → Actions:
+#   - RENDER_SERVICE_ID  (repository VARIABLE, not secret)
+#   - RENDER_API_KEY     (repository SECRET — never printed)
+# created Environment "production" with required reviewers is optional (manual approval).
+
+on:
+  push:
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy-verify:
+    name: Deploy verified (Render)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Deploys never come from pull_request events or forks — only push to master/main.
+    steps:
+      - name: Verify Render deploy landed (bounded poll, never prints the key)
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          SHA: ${{ github.sha }}
+          POLL_INTERVAL_SEC: '30'
+          POLL_LIMIT: '24'
+        run: node scripts/poll-render-deploy.mjs
