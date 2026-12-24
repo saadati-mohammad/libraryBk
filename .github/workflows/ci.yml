@@ -88,7 +88,7 @@ jobs:
     name: Build & Test (H2, Java 21)
     # Skip only for docs-only PRs; everything else still runs.
     needs: [detect-changes]
-    if: ${{ needs.detect-changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'pull_request' || needs.detect-changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -133,7 +133,7 @@ jobs:
   build-mysql:
     name: Build & Test (MySQL 8, Java 21)
     needs: [detect-changes]
-    if: ${{ needs.detect-changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'pull_request' || needs.detect-changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     services:
@@ -209,7 +209,7 @@ jobs:
   owasp:
     name: Dependency vulnerability scan (OWASP)
     needs: [detect-changes]
-    if: ${{ needs.detect-changes.outputs.docs_only != 'true' }}
+    if: ${{ github.event_name != 'pull_request' || needs.detect-changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # Non-blocking: CVSS >= 8 findings surface as annotations without blocking the merge.
