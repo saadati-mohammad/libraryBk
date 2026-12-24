@@ -99,6 +99,17 @@ jobs:
         run: ./mvnw -B -ntp verify 2>&1 | tee ci-logs/verify.log
       - name: Production packaging (skipping tests, proves the jar builds)
         run: ./mvnw -B -ntp -DskipTests package 2>&1 | tee ci-logs/package.log
+      - name: Report CI failures (never fails — observability only)
+        if: failure()
+        run: node scripts/report-ci-failures.mjs ci-logs || true
+      - name: Upload ci-tool-logs (full logs on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-tool-logs
+          path: ci-logs/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Upload surefire reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -164,6 +175,17 @@ jobs:
           exit 1
       - name: Full suite against MySQL (unit + integration)
         run: ./mvnw -B -ntp verify 2>&1 | tee ci-logs/verify-mysql.log
+      - name: Report CI failures (never fails — observability only)
+        if: failure()
+        run: node scripts/report-ci-failures.mjs ci-logs || true
+      - name: Upload ci-tool-logs (full logs on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ci-tool-logs
+          path: ci-logs/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Upload surefire reports
         if: always()
         uses: actions/upload-artifact@v7
@@ -178,7 +200,7 @@ jobs:
     needs: [detect-changes]
     if: ${{ needs.detect-changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     # Non-blocking: CVSS >= 8 findings surface as annotations without blocking the merge.
     continue-on-error: true
     steps:
