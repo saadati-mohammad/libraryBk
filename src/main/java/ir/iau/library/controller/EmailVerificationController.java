@@ -1,36 +1,33 @@
-
 package ir.iau.library.controller;
 
-import ir.iau.library.service.EmailVerificationService;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
 import java.util.Map;
 
+/**
+ * Email verification must issue a one-time token through a configured mail channel.
+ * Returning the raw token in an API response would expose the proof to the caller/client
+ * and is not an acceptable production verification flow.
+ */
 @RestController
 @RequestMapping("/api/auth/email-verification")
-@RequiredArgsConstructor
 public class EmailVerificationController {
-    private final EmailVerificationService service;
 
     @PostMapping("/issue")
-    @ResponseStatus(HttpStatus.CREATED)
-    public Map<String,Object> issue(@RequestBody Map<String,String> body) {
-        String email = body == null ? null : body.get("email");
-        if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("email is required");
-        }
-        var t = service.issue(email);
-        return Map.of("status","issued","email",t.getEmail(),"token",t.getToken(),"expiresAt",t.getExpiresAt().toString());
+    public ResponseEntity<Map<String, String>> issue() {
+        return unavailable();
     }
 
     @PostMapping("/verify")
-    public Map<String,Object> verify(@RequestBody Map<String,String> body) {
-        String token = body == null ? null : body.get("token");
-        if (token == null || token.isBlank()) {
-            throw new IllegalArgumentException("token is required");
-        }
-        boolean ok = service.verify(token);
-        return Map.of("verified", ok);
+    public ResponseEntity<Map<String, String>> verify() {
+        return unavailable();
+    }
+
+    private ResponseEntity<Map<String, String>> unavailable() {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(Map.of(
+                "code", "EMAIL_VERIFICATION_DELIVERY_NOT_IMPLEMENTED",
+                "message", "Email verification is disabled until one-time tokens are delivered through a configured mail provider."));
     }
 }

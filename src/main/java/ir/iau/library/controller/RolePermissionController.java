@@ -17,22 +17,31 @@ public class RolePermissionController {
     private final RolePermissionService service;
 
     @GetMapping
-    public List<RolePermission> listAll() { return service.listAll(); }
+    public List<RolePermission> listAll() {
+        return service.listAll();
+    }
 
     @GetMapping("/{roleName}")
-    public List<RolePermission> listByRole(@PathVariable String roleName) { return service.listByRole(roleName); }
+    public List<RolePermission> listByRole(@PathVariable String roleName) {
+        return service.listByRole(roleName);
+    }
 
+    /**
+     * Stored role-permission rows are not consulted by SecurityConfig. Until dynamic
+     * authorization is enforced consistently, writes are disabled to avoid implying
+     * that changing this table changes what a user can actually access.
+     */
     @PostMapping
-    public ResponseEntity<RolePermission> grant(@RequestBody Map<String, String> body) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(service.grant(body.get("roleName"), body.get("permissionKey")));
+    public ResponseEntity<Map<String, String>> grant() {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(Map.of(
+                "code", "DYNAMIC_RBAC_NOT_IMPLEMENTED",
+                "message", "Role permissions are currently informational; dynamic enforcement is not available."));
     }
 
     @PutMapping("/{roleName}")
-    public List<RolePermission> replace(@PathVariable String roleName, @RequestBody Map<String, Object> body) {
-        @SuppressWarnings("unchecked")
-        List<String> keys = (List<String>) body.get("permissionKeys");
-        service.replaceRolePermissions(roleName, keys);
-        return service.listByRole(roleName);
+    public ResponseEntity<Map<String, String>> replace(@PathVariable String roleName) {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(Map.of(
+                "code", "DYNAMIC_RBAC_NOT_IMPLEMENTED",
+                "message", "Role permissions are currently informational; dynamic enforcement is not available."));
     }
 }

@@ -1,72 +1,33 @@
 package ir.iau.library.controller;
 
-import ir.iau.library.entity.TwoFactorSecret;
-import ir.iau.library.repository.MemberAccountRepository;
-import ir.iau.library.repository.TwoFactorSecretRepository;
-import ir.iau.library.service.TotpService;
-import jakarta.persistence.EntityNotFoundException;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.Instant;
 import java.util.Map;
-import java.util.Objects;
 
+/**
+ * Two-factor authentication is not yet a login requirement: the authentication flow does
+ * not issue or verify a second-factor challenge and no recovery-code flow exists. Keep the
+ * API fail-closed rather than letting an enrollment endpoint imply that accounts are protected.
+ */
 @RestController
 @RequestMapping("/api/auth/2fa")
-@RequiredArgsConstructor
 public class TwoFactorController {
-    private final TwoFactorSecretRepository repo;
-    private final MemberAccountRepository memberAccounts;
-    private final TotpService totpService;
 
     @PostMapping("/enroll/{personId}")
-    @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> enroll(@PathVariable Long personId, Authentication authentication) {
-        requireOwnPerson(authentication, personId);
-        String secret = totpService.generateSecret();
-        TwoFactorSecret record = repo.findByPersonId(personId)
-                .orElse(TwoFactorSecret.builder().personId(personId).createdAt(Instant.now()).build());
-        record.setSecret(secret);
-        record.setEnabled(false);
-        repo.save(record);
-        return Map.of("personId", personId, "secret", secret,
-                "otpauth", "otpauth://totp/libraryBk?secret=" + secret);
+    public ResponseEntity<Map<String, String>> enroll(@PathVariable Long personId) {
+        return unavailable();
     }
 
     @PostMapping("/verify/{personId}")
-    public Map<String, Object> verify(@PathVariable Long personId,
-                                      @RequestBody Map<String, String> body,
-                                      Authentication authentication) {
-        requireOwnPerson(authentication, personId);
-        String code = body == null ? null : body.get("code");
-        if (code == null || !code.matches("\\d{6}")) {
-            throw new IllegalArgumentException("A six-digit authenticator code is required");
-        }
-        TwoFactorSecret record = repo.findByPersonId(personId)
-                .orElseThrow(() -> new EntityNotFoundException("2FA not enrolled"));
-        boolean verified = totpService.verify(record.getSecret(), code);
-        if (verified) {
-            record.setEnabled(true);
-            repo.save(record);
-        }
-        return Map.of("verified", verified, "enabled", Boolean.TRUE.equals(record.getEnabled()));
+    public ResponseEntity<Map<String, String>> verify(@PathVariable Long personId) {
+        return unavailable();
     }
 
-    private void requireOwnPerson(Authentication authentication, Long personId) {
-        if (authentication == null
-                || !authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_MEMBER"))) {
-            throw new AccessDeniedException("Only the authenticated member can manage their own second factor");
-        }
-        Long ownPersonId = memberAccounts.findByUsernameIgnoreCase(authentication.getName())
-                .map(account -> account.getPerson().getId())
-                .orElseThrow(() -> new AccessDeniedException("Member account not found"));
-        if (!Objects.equals(ownPersonId, personId)) {
-            throw new AccessDeniedException("A member can only manage their own second factor");
-        }
+    private ResponseEntity<Map<String, String>> unavailable() {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(Map.of(
+                "code", "TWO_FACTOR_LOGIN_NOT_IMPLEMENTED",
+                "message", "Two-factor enrollment is disabled until login challenges, recovery and rate limiting are implemented."));
     }
 }
