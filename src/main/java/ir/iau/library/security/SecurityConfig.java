@@ -116,6 +116,8 @@ public class SecurityConfig {
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         // WebSocket handshake (STOMP CONNECT carries its own identity).
                         .requestMatchers("/ws-chat/**").permitAll()
+                        // Member-owned security and communication preferences are never addressable by another role.
+                        .requestMatchers("/api/auth/2fa/**", "/api/notifications/preferences/**").hasRole("MEMBER")
                         .requestMatchers("/api/account/**").hasRole("MEMBER")
                         .requestMatchers("/api/input-policies/**").hasAnyRole("ADMIN", "LIBRARIAN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
