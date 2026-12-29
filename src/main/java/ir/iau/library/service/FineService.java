@@ -40,6 +40,13 @@ public class FineService {
     }
 
     @Transactional(readOnly = true)
+    public FineDto get(Long fineId) {
+        Fine fine = fines.findById(fineId)
+                .orElseThrow(() -> new EntityNotFoundException("Fine not found"));
+        return FineDto.from(fine);
+    }
+
+    @Transactional(readOnly = true)
     public List<FineDto> listForPerson(Long personId) {
         return fines.findByPersonIdOrderByCreatedAtDesc(personId).stream().map(FineDto::from).toList();
     }

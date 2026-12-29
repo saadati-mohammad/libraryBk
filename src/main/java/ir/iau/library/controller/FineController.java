@@ -5,22 +5,27 @@ import ir.iau.library.dto.FineDto;
 import ir.iau.library.dto.PayFineRequest;
 import ir.iau.library.dto.PaymentDto;
 import ir.iau.library.dto.WaiveFineRequest;
+import ir.iau.library.entity.IdempotencyRecord;
 import ir.iau.library.service.FineService;
+import ir.iau.library.service.IdempotencyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/fines")
 @RequiredArgsConstructor
 public class FineController {
     private final FineService service;
+    private final IdempotencyService idempotencyService;
 
     @GetMapping
     public Page<FineDto> list(@RequestParam(required = false) String status,
@@ -35,20 +40,42 @@ public class FineController {
     }
 
     @PostMapping
-    public ResponseEntity<FineDto> create(@Valid @RequestBody CreateFineRequest request,
-                                          Authentication authentication) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(
+    public org.springframework.http.ResponseEntity<FineDto> create(@Valid @RequestBody CreateFineRequest request,
+                                                                   Authentication authentication) {
+        return org.springframework.http.ResponseEntity.status(HttpStatus.CREATED).body(service.create(
                 request.personId(), request.loanId(), request.amount(),
                 request.reason(), request.note(), authentication.getName()));
     }
 
     @PostMapping("/{id}/pay")
+    @Transactional
     public FineDto pay(@PathVariable Long id,
                        @Valid @RequestBody(required = false) PayFineRequest request,
+                       @RequestHeader("Idempotency-Key") String idempotencyKey,
                        Authentication authentication) {
-        PayFineRequest body = request == null ? new PayFineRequest(null, null, null, null) : request;
-        return service.pay(id, authentication.getName(), body.amount(), body.method(),
+        String key = idempotencyKey == null ? "" : idempotencyKey.trim();
+        if (key.isBlank() || key.length() > 120) {
+            throw new IllegalArgumentException("Idempotency-Key must contain 1 to 120 characters");
+        }
+        String actorScope = UUID.nameUUIDFromBytes(authentication.getName().getBytes(StandardCharsets.UTF_8)).toString();
+        String scope = "fine:pay:" + id + ":" + actorScope;
+        var existing = idempotencyService.find(scope, key);
+        if (existing.isPresent()) {
+            IdempotencyRecord record = existing.get();
+            if (record.getStatusCode() == null || record.getStatusCode() == 0
+                    || "PENDING".equals(record.getResponseBody())) {
+                throw new IllegalStateException("A payment request with this key is still pending; reload the fine before continuing");
+            }
+            return service.get(id);
+        }
+
+        IdempotencyRecord reservation = idempotencyService.reserve(scope, key);
+        PayFineRequest body = request == null
+                ? new PayFineRequest(null, null, null, null) : request;
+        FineDto paid = service.pay(id, authentication.getName(), body.amount(), body.method(),
                 body.referenceCode(), body.note());
+        idempotencyService.complete(reservation, HttpStatus.OK.value(), String.valueOf(id));
+        return paid;
     }
 
     @PostMapping("/{id}/waive")
