@@ -43,6 +43,10 @@ public class BookLoanService {
     private static final int DEFAULT_MAX_ACTIVE_LOANS = 5;
 
     public BookLoanDto createLoan(CreateLoanRequestDto request) {
+        return createLoan(request, null);
+    }
+
+    public BookLoanDto createLoan(CreateLoanRequestDto request, String actor) {
         // Lock the book row first (current read) before any plain SELECT establishes a
         // REPEATABLE-READ snapshot — otherwise the active-loan COUNT can miss a concurrent
         // commit (MySQL InnoDB) and exceed copyCount.
@@ -102,7 +106,7 @@ public class BookLoanService {
         auditDetail.put("personId", person.getId());
         auditDetail.put("bookId", book.getId());
         auditDetail.put("bookItemId", item == null ? null : item.getId());
-        auditEventService.recordSafe(null, "LOAN_CREATE", "BookLoan", String.valueOf(saved.getId()), auditDetail);
+        auditEventService.recordSafe(actor, "LOAN_CREATE", "BookLoan", String.valueOf(saved.getId()), auditDetail);
         notificationService.notifySafe(person.getEmail(), "LOAN_CREATED",
                 "امانت ثبت شد",
                 "کتاب «" + book.getTitle() + "» تا " + saved.getDueDate() + " برای شما امانت ثبت شد.",
@@ -111,6 +115,14 @@ public class BookLoanService {
     }
 
     public BookLoanDto returnBook(Long loanId) {
+        return returnBook(loanId, null, null);
+    }
+
+    public BookLoanDto returnBook(Long loanId, String actor) {
+        return returnBook(loanId, actor, null);
+    }
+
+    public BookLoanDto returnBook(Long loanId, String actor, String reason) {
         BookLoan loan = loanRepository.findById(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
         if (loan.getStatus() == LoanStatus.RETURNED) {
@@ -129,8 +141,11 @@ public class BookLoanService {
         // Notify next reservation in queue, if any.
         promoteReservationQueue(saved.getBook());
 
-        auditEventService.recordSafe(null, "LOAN_RETURN", "BookLoan", String.valueOf(saved.getId()),
-                java.util.Map.of("personId", saved.getPerson().getId(), "bookId", saved.getBook().getId()));
+        java.util.Map<String, Object> returnAudit = new java.util.HashMap<>();
+        returnAudit.put("personId", saved.getPerson().getId());
+        returnAudit.put("bookId", saved.getBook().getId());
+        if (reason != null && !reason.isBlank()) returnAudit.put("reason", reason.trim());
+        auditEventService.recordSafe(actor, "LOAN_RETURN", "BookLoan", String.valueOf(saved.getId()), returnAudit);
         notificationService.notifySafe(saved.getPerson().getEmail(), "LOAN_RETURNED",
                 "بازگشت ثبت شد",
                 "کتاب «" + saved.getBook().getTitle() + "» بازگشت داده شد.",
@@ -213,6 +228,11 @@ public class BookLoanService {
      * and no active reservation queue by other members for the same title.
      */
     public BookLoanDto renewLoan(Long loanId, Integer maxRenewalsOverride, Integer renewalDaysOverride) {
+        return renewLoan(loanId, maxRenewalsOverride, renewalDaysOverride, null);
+    }
+
+    public BookLoanDto renewLoan(Long loanId, Integer maxRenewalsOverride,
+                                 Integer renewalDaysOverride, String actor) {
         BookLoan loan = loanRepository.findById(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
         if (loan.getStatus() == LoanStatus.RETURNED) {
@@ -248,7 +268,7 @@ public class BookLoanService {
         loan.setStatus(LoanStatus.ON_LOAN);
         BookLoan saved = loanRepository.save(loan);
 
-        auditEventService.recordSafe(null, "LOAN_RENEW", "BookLoan", String.valueOf(saved.getId()),
+        auditEventService.recordSafe(actor, "LOAN_RENEW", "BookLoan", String.valueOf(saved.getId()),
                 java.util.Map.of("personId", person.getId(), "renewalCount", saved.getRenewalCount()));
         notificationService.notifySafe(person.getEmail(), "LOAN_RENEWED",
                 "تمدید انجام شد",

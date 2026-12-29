@@ -7,6 +7,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +19,10 @@ import java.util.List;
 @Repository
 public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSpecificationExecutor<BookLoan> {
     List<BookLoan> findByStatus(LoanStatus status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT bl FROM BookLoan bl JOIN FETCH bl.person JOIN FETCH bl.book WHERE bl.id = :id")
+    java.util.Optional<BookLoan> findByIdForUpdate(@Param("id") Long id);
     @EntityGraph(attributePaths = "book")
     Page<BookLoan> findByPersonIdOrderByLoanDateDescIdDesc(Long personId, Pageable pageable);
 

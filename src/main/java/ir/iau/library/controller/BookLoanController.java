@@ -9,9 +9,11 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -24,37 +26,39 @@ public class BookLoanController {
     private IdempotencyService idempotencyService;
 
     @GetMapping
-    public Page<BookLoanDto> listLoans(BookLoanFilterDto filter, @PageableDefault(sort = "id", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
+    public Page<BookLoanDto> listLoans(BookLoanFilterDto filter,
+            @PageableDefault(sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
         return loanService.findAllFiltered(filter, pageable);
     }
 
     @PostMapping
     public ResponseEntity<BookLoanDto> createLoan(@Valid @RequestBody CreateLoanRequestDto request,
-                                                  @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey) {
+            @RequestHeader(name = "Idempotency-Key", required = false) String idempotencyKey,
+            Authentication authentication) {
         String scope = "loan:create";
         String key = idempotencyKey == null ? "" : idempotencyKey.trim();
         if (!key.isBlank() && idempotencyService.find(scope, key).isPresent()) {
             return ResponseEntity.status(HttpStatus.CONFLICT).build();
         }
-        BookLoanDto createdLoan = loanService.createLoan(request);
+        BookLoanDto createdLoan = loanService.createLoan(request, authentication.getName());
         if (!key.isBlank() && createdLoan.getId() != null) {
             try {
                 idempotencyService.save(scope, key, 201, String.valueOf(createdLoan.getId()));
             } catch (Exception ignored) {
-                // unique constraint race: another request won; treat as conflict on replay
+                // A concurrent request may win the unique-key race; replay is never silently duplicated.
             }
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(createdLoan);
     }
 
     @PutMapping("/{id}/return")
-    public ResponseEntity<BookLoanDto> returnBook(@PathVariable Long id) {
-        BookLoanDto updatedLoan = loanService.returnBook(id);
+    public ResponseEntity<BookLoanDto> returnBook(@PathVariable Long id, Authentication authentication) {
+        BookLoanDto updatedLoan = loanService.returnBook(id, authentication.getName());
         return ResponseEntity.ok(updatedLoan);
     }
 
     @PutMapping("/{id}/renew")
-    public ResponseEntity<BookLoanDto> renewLoan(@PathVariable Long id) {
-        return ResponseEntity.ok(loanService.renewLoan(id));
+    public ResponseEntity<BookLoanDto> renewLoan(@PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(loanService.renewLoan(id, null, null, authentication.getName()));
     }
 }
