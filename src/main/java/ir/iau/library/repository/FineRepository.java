@@ -16,6 +16,7 @@ import java.util.Optional;
 
 public interface FineRepository extends JpaRepository<Fine, Long> {
     List<Fine> findByPersonIdOrderByCreatedAtDesc(Long personId);
+    List<Fine> findByLoanIdOrderByCreatedAtDesc(Long loanId);
     Page<Fine> findByStatus(FineStatus status, Pageable pageable);
     Page<Fine> findAllByOrderByCreatedAtDesc(Pageable pageable);
     boolean existsByLoanIdAndStatus(Long loanId, FineStatus status);

@@ -3,6 +3,8 @@ package ir.iau.library.controller;
 import ir.iau.library.dto.PersonDto;
 import ir.iau.library.dto.PersonFilterDto;
 import ir.iau.library.entity.Person;
+import ir.iau.library.entity.MembershipPlan;
+import ir.iau.library.repository.MembershipPlanRepository;
 import ir.iau.library.service.EntityMapper;
 import ir.iau.library.service.ImageContentType;
 import ir.iau.library.service.PersonService;
@@ -38,6 +40,9 @@ public class PersonController {
 
     @Autowired
     private EntityMapper entityMapper;
+
+    @Autowired
+    private MembershipPlanRepository membershipPlanRepository;
 
     @GetMapping
     public Page<PersonDto> listPersons(
@@ -94,12 +99,16 @@ public class PersonController {
             @PathVariable Long id,
             @Valid @RequestPart("person") PersonDto personDto,
             @RequestPart(value = "profilePicture", required = false) MultipartFile profilePicture) throws IOException {
-        Person updatedPerson = personService.updatePerson(id, toEntity(personDto), profilePicture);
+        Person updatedPerson = personService.updatePerson(id, toEntity(personDto), profilePicture,
+                Boolean.TRUE.equals(personDto.getMembershipPlanSpecified()));
         return ResponseEntity.ok(entityMapper.toDto(updatedPerson));
     }
 
     private Person toEntity(PersonDto dto) {
         if (dto == null) return null;
+        MembershipPlan plan = dto.getMembershipPlanId() == null ? null
+                : membershipPlanRepository.findById(dto.getMembershipPlanId())
+                        .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Membership plan not found"));
         return Person.builder()
                 .id(dto.getId())
                 .firstName(dto.getFirstName())
@@ -110,6 +119,7 @@ public class PersonController {
                 .birthDate(dto.getBirthDate())
                 .membershipDate(dto.getMembershipDate())
                 .membershipType(dto.getMembershipType())
+                .membershipPlan(plan)
                 .address(dto.getAddress())
                 .notes(dto.getNotes())
                 .active(dto.getActive())

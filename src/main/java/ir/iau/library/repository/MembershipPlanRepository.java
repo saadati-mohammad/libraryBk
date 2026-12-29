@@ -7,5 +7,6 @@ import java.util.Optional;
 
 public interface MembershipPlanRepository extends JpaRepository<MembershipPlan, Long> {
     Optional<MembershipPlan> findByCodeIgnoreCase(String code);
+    java.util.List<MembershipPlan> findByActiveTrueOrderByNameAsc();
     boolean existsByCodeIgnoreCase(String code);
 }

@@ -2,6 +2,7 @@ package ir.iau.library.service;
 
 import ir.iau.library.dto.PersonFilterDto;
 import ir.iau.library.entity.Person;
+import ir.iau.library.entity.MembershipPlan;
 import ir.iau.library.repository.PersonRepository;
 import ir.iau.library.repository.MemberAccountRepository;
 import ir.iau.library.specification.PersonSpecification;
@@ -40,6 +41,7 @@ public class PersonService {
         person.setId(null);
         person.setLoans(null);
         person.setActive(true);
+        validateMembershipPlan(person.getMembershipPlan());
         if (person.getMembershipDate() == null) person.setMembershipDate(java.time.LocalDate.now());
         normalizePersonIdentity(person);
         ensureUniquePerson(person, null);
@@ -52,6 +54,11 @@ public class PersonService {
     }
 
     public Person updatePerson(Long id, Person personDetails, MultipartFile profilePicture) throws IOException {
+        return updatePerson(id, personDetails, profilePicture, false);
+    }
+
+    public Person updatePerson(Long id, Person personDetails, MultipartFile profilePicture,
+                               boolean membershipPlanSpecified) throws IOException {
         Person person = personRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Person not found with id " + id));
 
@@ -62,6 +69,15 @@ public class PersonService {
         person.setPhone(personDetails.getPhone());
         person.setBirthDate(personDetails.getBirthDate());
         person.setMembershipType(personDetails.getMembershipType());
+        if (membershipPlanSpecified) {
+            MembershipPlan requestedPlan = personDetails.getMembershipPlan();
+            if (requestedPlan != null && !Boolean.TRUE.equals(requestedPlan.getActive())
+                    && (person.getMembershipPlan() == null
+                    || !person.getMembershipPlan().getId().equals(requestedPlan.getId()))) {
+                throw new IllegalArgumentException("An inactive membership plan cannot be newly assigned");
+            }
+            person.setMembershipPlan(requestedPlan);
+        }
         person.setAddress(personDetails.getAddress());
         person.setNotes(personDetails.getNotes());
         if (personDetails.getActive() != null) {
@@ -100,6 +116,12 @@ public class PersonService {
                 .orElseThrow(() -> new EntityNotFoundException("Person not found with id " + id));
         person.setActive(true);
         return personRepository.save(person);
+    }
+
+    private void validateMembershipPlan(MembershipPlan plan) {
+        if (plan != null && !Boolean.TRUE.equals(plan.getActive())) {
+            throw new IllegalArgumentException("An inactive membership plan cannot be assigned");
+        }
     }
 
     private void normalizePersonIdentity(Person person) {

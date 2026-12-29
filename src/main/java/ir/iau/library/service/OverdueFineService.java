@@ -4,6 +4,8 @@ import ir.iau.library.entity.BookLoan;
 import ir.iau.library.entity.Fine;
 import ir.iau.library.entity.FineStatus;
 import ir.iau.library.entity.LoanStatus;
+import ir.iau.library.entity.MembershipPlan;
+import ir.iau.library.entity.Person;
 import ir.iau.library.repository.BookLoanRepository;
 import ir.iau.library.repository.FineRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +26,7 @@ public class OverdueFineService {
     private final BookLoanRepository loanRepository;
     private final FineRepository fineRepository;
     private final AppSettingService appSettingService;
+    private final FineLedgerService fineLedgerService;
     private final java.util.concurrent.atomic.AtomicBoolean running = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final Clock clock = Clock.systemDefaultZone();
 
@@ -44,22 +47,24 @@ public class OverdueFineService {
     public int accrueOverdueFines() {
         LocalDate today = LocalDate.now(clock);
         int graceDays = safeInt("fines.graceDays", 0);
-        int perDay = safeInt("fines.perDayAmount", 10000);
-        int maxAmount = safeInt("fines.maxAmount", 500000);
+        int defaultPerDay = Math.max(0, safeInt("fines.perDayAmount", 10000));
+        int maxAmount = Math.max(0, safeInt("fines.maxAmount", 500000));
         List<BookLoan> overdue = loanRepository.findByStatus(LoanStatus.OVERDUE);
         int count = 0;
-        for (BookLoan loan : overdue) {
-            if (loan.getDueDate() == null) continue;
+        for (BookLoan candidate : overdue) {
+            BookLoan loan = loanRepository.findByIdForUpdate(candidate.getId()).orElse(null);
+            if (loan == null || loan.getStatus() != LoanStatus.OVERDUE || loan.getDueDate() == null) continue;
+            int perDay = resolveFinePerDay(loan.getPerson(), defaultPerDay);
+            if (perDay <= 0) continue;
             long days = ChronoUnit.DAYS.between(loan.getDueDate(), today) - graceDays;
             if (days <= 0) continue;
             long amount = Math.min((long) days * perDay, maxAmount);
             if (amount <= 0) continue;
-            Fine existing = fineRepository.findAll().stream()
-                    .filter(f -> f.getLoan() != null && f.getLoan().getId().equals(loan.getId())
-                            && (f.getStatus() == FineStatus.OUTSTANDING || f.getStatus() == FineStatus.PARTIALLY_PAID))
+            List<Fine> priorFines = fineRepository.findByLoanIdOrderByCreatedAtDesc(loan.getId());
+            Fine existing = priorFines.stream()
+                    .filter(f -> f.getStatus() == FineStatus.OUTSTANDING || f.getStatus() == FineStatus.PARTIALLY_PAID)
                     .findFirst().orElse(null);
-            boolean hasAnyFineForLoan = fineRepository.findAll().stream()
-                    .anyMatch(f -> f.getLoan() != null && f.getLoan().getId().equals(loan.getId()));
+            boolean hasAnyFineForLoan = !priorFines.isEmpty();
             if (existing == null && !hasAnyFineForLoan) {
                 Fine fine = Fine.builder()
                         .person(loan.getPerson())
@@ -71,14 +76,29 @@ public class OverdueFineService {
                         .reason("دیرکرد بازگشت کتاب: " + (loan.getBook() != null ? loan.getBook().getTitle() : ""))
                         .createdAt(java.time.Instant.now())
                         .build();
-                fineRepository.save(fine);
+                Fine saved = fineRepository.save(fine);
+                fineLedgerService.append(saved, "CHARGE", (int) amount, (int) amount,
+                        "Automatic overdue accrual", "SYSTEM", null);
                 count++;
-            } else if (existing.getAmount() == null || existing.getAmount() < amount) {
+            } else if (existing != null && (existing.getAmount() == null || existing.getAmount() < amount)) {
+                int previousAmount = existing.getAmount() == null ? 0 : existing.getAmount();
+                int delta = (int) amount - previousAmount;
                 existing.setAmount((int) amount);
-                fineRepository.save(existing);
+                Fine saved = fineRepository.save(existing);
+                fineLedgerService.append(saved, "CHARGE", delta,
+                        Math.max(0, (int) amount - (saved.getPaidAmount() == null ? 0 : saved.getPaidAmount())),
+                        "Additional automatic overdue accrual", "SYSTEM", null);
             }
         }
         return count;
+    }
+
+    private int resolveFinePerDay(Person person, int defaultPerDay) {
+        MembershipPlan plan = person == null ? null : person.getMembershipPlan();
+        if (plan != null && Boolean.TRUE.equals(plan.getActive())) {
+            return Math.max(0, plan.getFinePerDay() == null ? 0 : plan.getFinePerDay());
+        }
+        return defaultPerDay;
     }
 
     private int safeInt(String key, int def) {

@@ -19,6 +19,9 @@ public class MembershipPlanService {
     public List<MembershipPlan> list() { return repository.findAll(); }
 
     @Transactional(readOnly = true)
+    public List<MembershipPlan> listActive() { return repository.findByActiveTrueOrderByNameAsc(); }
+
+    @Transactional(readOnly = true)
     public MembershipPlan get(Long id) {
         return repository.findById(id).orElseThrow(() -> new EntityNotFoundException("Membership plan not found"));
     }
@@ -36,6 +39,7 @@ public class MembershipPlanService {
         if (plan.getMaxReservations() == null) plan.setMaxReservations(3);
         if (plan.getFinePerDay() == null) plan.setFinePerDay(0);
         plan.setCreatedAt(Instant.now());
+        validate(plan);
         plan.setUpdatedAt(plan.getCreatedAt());
         return repository.save(plan);
     }
@@ -51,7 +55,27 @@ public class MembershipPlanService {
         if (patch.getMaxReservations() != null) plan.setMaxReservations(patch.getMaxReservations());
         if (patch.getFinePerDay() != null) plan.setFinePerDay(patch.getFinePerDay());
         if (patch.getActive() != null) plan.setActive(patch.getActive());
+        validate(plan);
         plan.setUpdatedAt(Instant.now());
         return repository.save(plan);
+    }
+
+    private void validate(MembershipPlan plan) {
+        if (plan.getCode() == null || !plan.getCode().matches("[A-Z0-9][A-Z0-9._-]{0,63}")) {
+            throw new IllegalArgumentException("Plan code must be 1-64 characters and contain only A-Z, 0-9, dot, underscore or hyphen");
+        }
+        if (plan.getName() == null || plan.getName().isBlank() || plan.getName().length() > 120) {
+            throw new IllegalArgumentException("Plan name is required and must be at most 120 characters");
+        }
+        if (plan.getDescription() != null && plan.getDescription().length() > 1000) {
+            throw new IllegalArgumentException("Plan description must be at most 1000 characters");
+        }
+        if (plan.getLoanDays() == null || plan.getLoanDays() < 1
+                || plan.getMaxLoans() == null || plan.getMaxLoans() < 1
+                || plan.getMaxRenewals() == null || plan.getMaxRenewals() < 0
+                || plan.getMaxReservations() == null || plan.getMaxReservations() < 0
+                || plan.getFinePerDay() == null || plan.getFinePerDay() < 0) {
+            throw new IllegalArgumentException("Plan limits must be valid; loanDays and maxLoans must be positive, other values non-negative");
+        }
     }
 }

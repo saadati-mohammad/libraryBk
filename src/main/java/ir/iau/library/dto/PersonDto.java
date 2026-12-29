@@ -42,4 +42,9 @@ public class PersonDto {
      * {@code GET /api/person/{id}/picture}; the flag keeps image payloads out of list responses.
      */
     private Boolean hasPicture;
+    private Long membershipPlanId;
+    private String membershipPlanCode;
+    private String membershipPlanName;
+    /** True when a request explicitly submits a plan assignment or clear operation. */
+    private Boolean membershipPlanSpecified;
 }
