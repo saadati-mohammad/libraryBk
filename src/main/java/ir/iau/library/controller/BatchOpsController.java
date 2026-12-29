@@ -1,73 +1,103 @@
-
 package ir.iau.library.controller;
+
+import ir.iau.library.dto.BatchBookItemLocationRequest;
+import ir.iau.library.dto.BatchBookItemStatusRequest;
 import ir.iau.library.entity.BookItem;
 import ir.iau.library.entity.BookItemStatus;
+import ir.iau.library.entity.LoanStatus;
 import ir.iau.library.repository.BookItemRepository;
+import ir.iau.library.repository.BookLoanRepository;
+import ir.iau.library.service.AuditEventService;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import java.nio.charset.StandardCharsets;
+
 import java.time.Instant;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/admin/batch")
 @RequiredArgsConstructor
 public class BatchOpsController {
     private final BookItemRepository bookItemRepository;
+    private final BookLoanRepository bookLoanRepository;
+    private final AuditEventService auditEventService;
 
     @PostMapping("/items/status")
-    public Map<String,Object> updateStatus(@RequestBody Map<String,Object> body) {
-        @SuppressWarnings("unchecked")
-        List<Integer> ids = (List<Integer>) body.getOrDefault("ids", List.of());
-        String status = String.valueOf(body.get("status"));
-        int updated=0;
-        for (Integer id : ids) {
-            var item = bookItemRepository.findById(id.longValue()).orElse(null);
-            if (item == null) continue;
-            item.setStatus(BookItemStatus.valueOf(status));
-            item.setUpdatedAt(Instant.now());
-            bookItemRepository.save(item);
-            updated++;
+    @Transactional
+    public Map<String, Object> updateStatus(@Valid @RequestBody BatchBookItemStatusRequest body,
+                                            Authentication authentication) {
+        List<BookItem> items = requireAllItems(body.ids());
+        for (BookItem item : items) {
+            assertNotOnLoan(item);
+            if (!Boolean.TRUE.equals(item.getActive())) {
+                throw new IllegalStateException("Inactive items cannot be changed in a batch");
+            }
         }
-        return Map.of("updated", updated);
+
+        Instant now = Instant.now();
+        for (BookItem item : items) {
+            item.setStatus(body.status());
+            if (body.status() == BookItemStatus.WITHDRAWN) {
+                item.setActive(false);
+            }
+            item.setUpdatedAt(now);
+        }
+        bookItemRepository.saveAll(items);
+        auditEventService.record(authentication.getName(), "BOOK_ITEMS_BATCH_STATUS",
+                "BookItemBatch", String.valueOf(items.size()),
+                Map.of("itemIds", body.ids(), "status", body.status().name()));
+        return Map.of("updated", items.size());
     }
 
     @PostMapping("/items/location")
-    public Map<String,Object> updateLocation(@RequestBody Map<String,Object> body) {
-        @SuppressWarnings("unchecked")
-        List<Integer> ids = (List<Integer>) body.getOrDefault("ids", List.of());
-        String location = String.valueOf(body.get("locationCode"));
-        int updated=0;
-        for (Integer id : ids) {
-            var item = bookItemRepository.findById(id.longValue()).orElse(null);
-            if (item == null) continue;
+    @Transactional
+    public Map<String, Object> updateLocation(@Valid @RequestBody BatchBookItemLocationRequest body,
+                                              Authentication authentication) {
+        List<BookItem> items = requireAllItems(body.ids());
+        for (BookItem item : items) {
+            assertNotOnLoan(item);
+            if (!Boolean.TRUE.equals(item.getActive())) {
+                throw new IllegalStateException("Inactive items cannot be moved in a batch");
+            }
+        }
+
+        String location = body.locationCode().trim();
+        Instant now = Instant.now();
+        for (BookItem item : items) {
             item.setLocationCode(location);
-            item.setUpdatedAt(Instant.now());
-            bookItemRepository.save(item);
-            updated++;
+            item.setUpdatedAt(now);
         }
-        return Map.of("updated", updated);
+        bookItemRepository.saveAll(items);
+        auditEventService.record(authentication.getName(), "BOOK_ITEMS_BATCH_LOCATION",
+                "BookItemBatch", String.valueOf(items.size()),
+                Map.of("itemIds", body.ids(), "locationCode", location));
+        return Map.of("updated", items.size());
     }
 
-    @PostMapping(value="/labels", produces = MediaType.TEXT_HTML_VALUE)
-    public ResponseEntity<byte[]> labels(@RequestBody Map<String,Object> body) {
-        @SuppressWarnings("unchecked")
-        List<Integer> ids = (List<Integer>) body.getOrDefault("ids", List.of());
-        StringBuilder sb = new StringBuilder();
-        sb.append("<!doctype html><html><head><meta charset='utf-8'><title>Labels</title>")
-          .append("<style>.label{display:inline-block;border:1px solid #000;padding:8px;margin:6px;width:220px;font-family:monospace} .barcode{font-size:18px;letter-spacing:2px}</style></head><body>");
-        for (Integer id : ids) {
-            bookItemRepository.findById(id.longValue()).ifPresent(item -> {
-                sb.append("<div class='label'><div>").append(escape(item.getBook()!=null?item.getBook().getTitle():"")).append("</div>")
-                  .append("<div class='barcode'>").append(escape(item.getBarcode())).append("</div>")
-                  .append("<div>").append(escape(item.getLocationCode()==null?"":item.getLocationCode())).append("</div></div>");
-            });
+    private List<BookItem> requireAllItems(List<Long> ids) {
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("Duplicate item identifiers are not allowed");
         }
-        sb.append("<script>window.print&&window.print()</script></body></html>");
-        return ResponseEntity.ok().contentType(MediaType.TEXT_HTML).body(sb.toString().getBytes(StandardCharsets.UTF_8));
+        List<BookItem> items = new ArrayList<>(bookItemRepository.findAllById(ids));
+        if (items.size() != ids.size()) {
+            throw new EntityNotFoundException("One or more selected book items do not exist");
+        }
+        return items;
     }
 
-    private static String escape(String s){ return s==null?"":s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;"); }
+    private void assertNotOnLoan(BookItem item) {
+        if (item.getStatus() == BookItemStatus.ON_LOAN
+                || bookLoanRepository.existsByBookItemIdAndStatusIn(
+                        item.getId(), List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE))) {
+            throw new IllegalStateException("An item linked to an active loan cannot be changed in a batch");
+        }
+    }
 }

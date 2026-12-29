@@ -1,15 +1,17 @@
 package ir.iau.library.controller;
 
 import ir.iau.library.dto.BookItemDto;
-import ir.iau.library.entity.BookItemStatus;
+import ir.iau.library.dto.CreateBookItemRequest;
+import ir.iau.library.dto.UpdateBookItemRequest;
 import ir.iau.library.service.BookItemService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping({"/api/book-items", "/api/items"})
@@ -28,29 +30,28 @@ public class BookItemController {
     }
 
     @PostMapping
-    public ResponseEntity<BookItemDto> create(@RequestBody Map<String, Object> body) {
-        Long bookId = body.get("bookId") == null ? null : ((Number) body.get("bookId")).longValue();
-        String barcode = body.get("barcode") == null ? null : String.valueOf(body.get("barcode"));
-        String locationCode = body.get("locationCode") == null ? null : String.valueOf(body.get("locationCode"));
-        String conditionNote = body.get("conditionNote") == null ? null : String.valueOf(body.get("conditionNote"));
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(bookId, barcode, locationCode, conditionNote));
+    public ResponseEntity<BookItemDto> create(@Valid @RequestBody CreateBookItemRequest request,
+                                              Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(
+                request.bookId(), request.barcode(), request.locationCode(),
+                request.conditionNote(), authentication.getName()));
     }
 
     @PatchMapping("/{id}/status")
-    public BookItemDto updateStatus(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        BookItemStatus status = body.get("status") == null ? null : BookItemStatus.valueOf(String.valueOf(body.get("status")).trim().toUpperCase());
-        String conditionNote = body.get("conditionNote") == null ? null : String.valueOf(body.get("conditionNote"));
-        return service.updateStatus(id, status, conditionNote);
+    public BookItemDto updateStatus(@PathVariable Long id,
+                                    @Valid @RequestBody UpdateBookItemRequest request,
+                                    Authentication authentication) {
+        return service.updateStatus(id, request.status(), request.conditionNote(), authentication.getName());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        service.delete(id);
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication authentication) {
+        service.delete(id, authentication.getName());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/book/{bookId}/reconcile")
-    public List<BookItemDto> reconcile(@PathVariable Long bookId) {
-        return service.reconcileForBook(bookId);
+    public List<BookItemDto> reconcile(@PathVariable Long bookId, Authentication authentication) {
+        return service.reconcileForBook(bookId, authentication.getName());
     }
 }

@@ -19,6 +19,7 @@ import java.util.List;
 @Repository
 public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSpecificationExecutor<BookLoan> {
     List<BookLoan> findByStatus(LoanStatus status);
+    boolean existsByBookItemIdAndStatusIn(Long bookItemId, java.util.Collection<LoanStatus> statuses);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT bl FROM BookLoan bl JOIN FETCH bl.person JOIN FETCH bl.book WHERE bl.id = :id")
