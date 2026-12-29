@@ -146,9 +146,9 @@ public class BookItemService {
                 .orElseThrow(() -> new EntityNotFoundException("Book not found"));
         int desired = book.getCopyCount() == null ? 0 : Math.max(0, book.getCopyCount());
         List<BookItem> existing = items.findByBookIdOrderByIdAsc(bookId);
-        int existingCount = existing.size();
+        int activeCount = (int) existing.stream().filter(existingItem -> Boolean.TRUE.equals(existingItem.getActive())).count();
         int created = 0;
-        for (int seq = existingCount + 1; seq <= desired; seq++) {
+        for (int seq = activeCount + 1; seq <= desired; seq++) {
             String candidate = "BK-" + book.getId() + "-" + seq;
             int suffix = seq;
             while (items.existsByBarcode(candidate)) {

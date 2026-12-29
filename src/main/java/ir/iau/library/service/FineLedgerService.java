@@ -19,13 +19,15 @@ public class FineLedgerService {
     @Transactional
     public FineLedgerEntry append(Fine fine, String type, int amount, Integer balanceAfter,
                                   String note, String actor, Long reversesEntryId) {
+        String safeNote = note == null ? null : note.substring(0, Math.min(note.length(), 500));
+        String safeActor = actor == null ? null : actor.substring(0, Math.min(actor.length(), 254));
         FineLedgerEntry entry = FineLedgerEntry.builder()
                 .fine(fine)
                 .entryType(type)
                 .amount(amount)
                 .balanceAfter(balanceAfter)
-                .note(note)
-                .createdBy(actor)
+                .note(safeNote)
+                .createdBy(safeActor)
                 .createdAt(Instant.now())
                 .reversesEntryId(reversesEntryId)
                 .build();

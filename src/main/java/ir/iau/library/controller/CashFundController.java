@@ -3,6 +3,7 @@ package ir.iau.library.controller;
 import ir.iau.library.dto.CloseCashDrawerRequest;
 import ir.iau.library.dto.OpenCashDrawerRequest;
 import ir.iau.library.entity.CashDrawerSession;
+import ir.iau.library.repository.AppSettingRepository;
 import ir.iau.library.repository.CashDrawerSessionRepository;
 import ir.iau.library.service.AuditEventService;
 import jakarta.persistence.EntityNotFoundException;
@@ -21,7 +22,9 @@ import java.util.Map;
 @RequestMapping("/api/admin/cash-fund")
 @RequiredArgsConstructor
 public class CashFundController {
+    private static final String OPEN_SESSION_LOCK_KEY = "system.cash_drawer_open_lock";
     private final CashDrawerSessionRepository repo;
+    private final AppSettingRepository appSettings;
     private final AuditEventService auditEventService;
 
     @GetMapping
@@ -35,6 +38,10 @@ public class CashFundController {
     @Transactional
     public CashDrawerSession open(@Valid @RequestBody OpenCashDrawerRequest body,
                                   Authentication authentication) {
+        // A pre-seeded singleton setting row serializes the empty-table case as well as
+        // existing sessions, including requests handled by different application instances.
+        appSettings.findBySettingKeyForUpdate(OPEN_SESSION_LOCK_KEY)
+                .orElseThrow(() -> new IllegalStateException("Cash drawer lock is not initialized"));
         if (repo.findFirstByClosedAtIsNullOrderByOpenedAtDesc().isPresent()) {
             throw new IllegalStateException("A cash drawer session is already open");
         }

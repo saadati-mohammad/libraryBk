@@ -34,6 +34,9 @@ public class BatchOpsController {
     @Transactional
     public Map<String, Object> updateStatus(@Valid @RequestBody BatchBookItemStatusRequest body,
                                             Authentication authentication) {
+        if (body.status() == BookItemStatus.ON_LOAN) {
+            throw new IllegalArgumentException("ON_LOAN can only be set by the circulation workflow");
+        }
         List<BookItem> items = requireAllItems(body.ids());
         for (BookItem item : items) {
             assertNotOnLoan(item);
