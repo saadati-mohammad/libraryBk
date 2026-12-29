@@ -125,6 +125,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/files/stats").hasAnyRole("ADMIN", "LIBRARIAN")
                         // Due-date corrections and legacy status overrides are privileged, audited operations.
                         .requestMatchers(HttpMethod.POST, "/api/loan/*/due-date", "/api/loan/*/status").hasRole("ADMIN")
+                        .requestMatchers("/api/sync/**").hasRole("ADMIN")
                         .requestMatchers("/api/book/**", "/api/editions/**", "/api/person/**", "/api/persons/**", "/api/loan/**",
                                 "/api/reservations/**", "/api/dashboard/**", "/api/excel-import/**",
                                 "/api/fines/**", "/api/book-items/**", "/api/items/**", "/api/works/**", "/api/reports/**", "/api/search/**",
