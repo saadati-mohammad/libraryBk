@@ -151,7 +151,9 @@ public class ReservationService {
     }
 
     private int resolveMaxReservations(Person person) {
-        if (person.getMembershipPlan() != null && person.getMembershipPlan().getMaxReservations() != null) {
+        if (person.getMembershipPlan() != null
+                && Boolean.TRUE.equals(person.getMembershipPlan().getActive())
+                && person.getMembershipPlan().getMaxReservations() != null) {
             return person.getMembershipPlan().getMaxReservations();
         }
         return appSettingService.getIntOrDefault("reservation.max-active-per-person", DEFAULT_MAX_ACTIVE_RESERVATIONS);
