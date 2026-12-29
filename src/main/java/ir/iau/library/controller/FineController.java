@@ -1,8 +1,12 @@
 package ir.iau.library.controller;
 
+import ir.iau.library.dto.CreateFineRequest;
 import ir.iau.library.dto.FineDto;
+import ir.iau.library.dto.PayFineRequest;
 import ir.iau.library.dto.PaymentDto;
+import ir.iau.library.dto.WaiveFineRequest;
 import ir.iau.library.service.FineService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -11,7 +15,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/fines")
@@ -32,30 +35,26 @@ public class FineController {
     }
 
     @PostMapping
-    public ResponseEntity<FineDto> create(@RequestBody Map<String, Object> body) {
-        Long personId = body.get("personId") == null ? null : ((Number) body.get("personId")).longValue();
-        Long loanId = body.get("loanId") == null ? null : ((Number) body.get("loanId")).longValue();
-        Integer amount = body.get("amount") == null ? null : ((Number) body.get("amount")).intValue();
-        String reason = body.get("reason") == null ? null : String.valueOf(body.get("reason"));
-        String note = body.get("note") == null ? null : String.valueOf(body.get("note"));
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(personId, loanId, amount, reason, note));
+    public ResponseEntity<FineDto> create(@Valid @RequestBody CreateFineRequest request,
+                                          Authentication authentication) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.create(
+                request.personId(), request.loanId(), request.amount(),
+                request.reason(), request.note(), authentication.getName()));
     }
 
     @PostMapping("/{id}/pay")
-    public FineDto pay(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body, Authentication auth) {
-        Map<String, Object> b = body == null ? Map.of() : body;
-        Integer amount = b.get("amount") == null ? null : ((Number) b.get("amount")).intValue();
-        String method = b.get("method") == null ? null : String.valueOf(b.get("method"));
-        String referenceCode = b.get("referenceCode") == null ? null : String.valueOf(b.get("referenceCode"));
-        String note = b.get("note") == null ? null : String.valueOf(b.get("note"));
-        String actor = auth != null ? auth.getName() : null;
-        return service.pay(id, actor, amount, method, referenceCode, note);
+    public FineDto pay(@PathVariable Long id,
+                       @Valid @RequestBody(required = false) PayFineRequest request,
+                       Authentication authentication) {
+        PayFineRequest body = request == null ? new PayFineRequest(null, null, null, null) : request;
+        return service.pay(id, authentication.getName(), body.amount(), body.method(),
+                body.referenceCode(), body.note());
     }
 
     @PostMapping("/{id}/waive")
-    public FineDto waive(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body) {
-        String reason = body == null || body.get("reason") == null ? null : String.valueOf(body.get("reason"));
-        return service.waive(id, reason);
+    public FineDto waive(@PathVariable Long id, @Valid @RequestBody WaiveFineRequest request,
+                         Authentication authentication) {
+        return service.waive(id, request.reason(), authentication.getName());
     }
 
     @GetMapping("/{id}/payments")

@@ -1,6 +1,6 @@
-
 package ir.iau.library.service;
 
+import ir.iau.library.dto.FineLedgerEntryDto;
 import ir.iau.library.entity.Fine;
 import ir.iau.library.entity.FineLedgerEntry;
 import ir.iau.library.repository.FineLedgerEntryRepository;
@@ -17,8 +17,9 @@ public class FineLedgerService {
     private final FineLedgerEntryRepository repo;
 
     @Transactional
-    public FineLedgerEntry append(Fine fine, String type, int amount, Integer balanceAfter, String note, String actor, Long reversesEntryId) {
-        FineLedgerEntry e = FineLedgerEntry.builder()
+    public FineLedgerEntry append(Fine fine, String type, int amount, Integer balanceAfter,
+                                  String note, String actor, Long reversesEntryId) {
+        FineLedgerEntry entry = FineLedgerEntry.builder()
                 .fine(fine)
                 .entryType(type)
                 .amount(amount)
@@ -28,10 +29,13 @@ public class FineLedgerService {
                 .createdAt(Instant.now())
                 .reversesEntryId(reversesEntryId)
                 .build();
-        return repo.save(e);
+        return repo.save(entry);
     }
 
-    public List<FineLedgerEntry> forFine(Long fineId) {
-        return repo.findByFineIdOrderByCreatedAtAsc(fineId);
+    @Transactional(readOnly = true)
+    public List<FineLedgerEntryDto> forFine(Long fineId) {
+        return repo.findByFineIdOrderByCreatedAtAsc(fineId).stream()
+                .map(FineLedgerEntryDto::from)
+                .toList();
     }
 }

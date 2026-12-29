@@ -2,6 +2,7 @@ package ir.iau.library.controller;
 
 import ir.iau.library.entity.BookLoan;
 import ir.iau.library.entity.LoanStatus;
+import ir.iau.library.entity.FineStatus;
 import ir.iau.library.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -32,13 +33,14 @@ public class ExtendedReportsController {
                 .toList();
     }
 
-
     @GetMapping("/fines-summary")
     public Map<String,Object> finesSummary() {
-        var fines = fineRepository.findAll();
-        long outstanding = fines.stream().mapToLong(f -> f.outstandingAmount()).sum();
-        long total = fines.stream().mapToLong(f -> f.getAmount()==null?0:f.getAmount()).sum();
-        return Map.of("totalFineAmount", total, "outstandingAmount", outstanding, "count", fines.size());
+        long outstanding = fineRepository.sumOutstandingAmount(
+                List.of(FineStatus.OUTSTANDING, FineStatus.PARTIALLY_PAID));
+        long waived = fineRepository.sumBalanceByStatus(FineStatus.WAIVED);
+        return Map.of("totalFineAmount", fineRepository.sumTotalAmount(),
+                "outstandingAmount", outstanding, "waivedAmount", waived,
+                "count", fineRepository.count());
     }
 
     @GetMapping("/inventory-sessions")

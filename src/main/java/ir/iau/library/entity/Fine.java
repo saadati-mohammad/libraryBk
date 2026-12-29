@@ -7,9 +7,14 @@ import java.time.Instant;
 
 @Entity
 @Table(name = "fine")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Fine {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -58,6 +63,9 @@ public class Fine {
 
     @Transient
     public int outstandingAmount() {
+        if (status == FineStatus.WAIVED) {
+            return 0;
+        }
         int total = amount == null ? 0 : amount;
         int paid = paidAmount == null ? 0 : paidAmount;
         return Math.max(0, total - paid);

@@ -45,11 +45,23 @@ public class FineService {
     }
 
     @Transactional
-    public FineDto create(Long personId, Long loanId, Integer amount, String reason, String note) {
-        Person person = people.findById(personId).orElseThrow(() -> new EntityNotFoundException("Person not found"));
+    public FineDto create(Long personId, Long loanId, Integer amount, String reason, String note, String actor) {
+        if (personId == null) {
+            throw new IllegalArgumentException("personId is required");
+        }
+        Person person = people.findById(personId)
+                .orElseThrow(() -> new EntityNotFoundException("Person not found"));
         BookLoan loan = null;
-        if (loanId != null) loan = loans.findById(loanId).orElseThrow(() -> new EntityNotFoundException("Loan not found"));
-        if (amount == null || amount < 0) throw new IllegalArgumentException("amount must be >= 0");
+        if (loanId != null) {
+            loan = loans.findById(loanId).orElseThrow(() -> new EntityNotFoundException("Loan not found"));
+            if (loan.getPerson() == null || !personId.equals(loan.getPerson().getId())) {
+                throw new IllegalArgumentException("The selected loan does not belong to the selected person");
+            }
+        }
+        if (amount == null || amount <= 0) {
+            throw new IllegalArgumentException("amount must be > 0");
+        }
+
         Fine fine = Fine.builder()
                 .person(person)
                 .loan(loan)
@@ -61,25 +73,30 @@ public class FineService {
                 .createdAt(Instant.now())
                 .note(note)
                 .build();
-        return FineDto.from(fines.save(fine));
+        Fine saved = fines.save(fine);
+        fineLedgerService.append(saved, "CHARGE", amount, amount,
+                note == null ? "Fine created" : note, actor, null);
+        return FineDto.from(saved);
     }
 
     @Transactional
     public FineDto pay(Long fineId, String actor, Integer amount, String method, String referenceCode, String note) {
-        Fine fine = fines.findById(fineId).orElseThrow(() -> new EntityNotFoundException("Fine not found"));
+        Fine fine = fines.findByIdForUpdate(fineId)
+                .orElseThrow(() -> new EntityNotFoundException("Fine not found"));
         if (fine.getStatus() != FineStatus.OUTSTANDING && fine.getStatus() != FineStatus.PARTIALLY_PAID) {
             throw new IllegalStateException("Only outstanding or partially paid fines can be paid");
         }
+
         int total = fine.getAmount() == null ? 0 : fine.getAmount();
         int alreadyPaid = fine.getPaidAmount() == null ? 0 : fine.getPaidAmount();
         int outstanding = Math.max(0, total - alreadyPaid);
         if (outstanding <= 0) {
-            fine.setStatus(FineStatus.PAID);
-            if (fine.getPaidAt() == null) fine.setPaidAt(Instant.now());
-            return FineDto.from(fines.save(fine));
+            throw new IllegalStateException("Fine has no collectible balance");
         }
-        int paymentAmount = (amount == null) ? outstanding : amount;
-        if (paymentAmount <= 0) throw new IllegalArgumentException("amount must be > 0");
+        int paymentAmount = amount == null ? outstanding : amount;
+        if (paymentAmount <= 0) {
+            throw new IllegalArgumentException("amount must be > 0");
+        }
         if (paymentAmount > outstanding) {
             throw new IllegalArgumentException("Payment amount exceeds outstanding balance (" + outstanding + ")");
         }
@@ -105,19 +122,31 @@ public class FineService {
             fine.setStatus(FineStatus.PARTIALLY_PAID);
             fine.setPaidAt(null);
         }
-        return FineDto.from(fines.save(fine));
+        Fine saved = fines.save(fine);
+        fineLedgerService.append(saved, "PAYMENT", -paymentAmount,
+                Math.max(0, total - newPaid), note, actor, null);
+        return FineDto.from(saved);
     }
 
     @Transactional
-    public FineDto waive(Long fineId, String reason) {
-        Fine fine = fines.findById(fineId).orElseThrow(() -> new EntityNotFoundException("Fine not found"));
+    public FineDto waive(Long fineId, String reason, String actor) {
+        Fine fine = fines.findByIdForUpdate(fineId)
+                .orElseThrow(() -> new EntityNotFoundException("Fine not found"));
         if (fine.getStatus() != FineStatus.OUTSTANDING && fine.getStatus() != FineStatus.PARTIALLY_PAID) {
             throw new IllegalStateException("Only outstanding or partially paid fines can be waived");
         }
+        if (reason == null || reason.isBlank() || reason.length() > 500) {
+            throw new IllegalArgumentException("A waiver reason of at most 500 characters is required");
+        }
+
+        int waivedAmount = fine.outstandingAmount();
         fine.setStatus(FineStatus.WAIVED);
         fine.setWaivedAt(Instant.now());
-        fine.setWaivedReason(reason);
-        return FineDto.from(fines.save(fine));
+        fine.setWaivedReason(reason.trim());
+        Fine saved = fines.save(fine);
+        fineLedgerService.append(saved, "WAIVER", -waivedAmount, 0,
+                reason.trim(), actor, null);
+        return FineDto.from(saved);
     }
 
     @Transactional(readOnly = true)
