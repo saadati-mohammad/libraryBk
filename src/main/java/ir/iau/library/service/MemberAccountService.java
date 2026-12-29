@@ -1,12 +1,14 @@
 package ir.iau.library.service;
 
 import ir.iau.library.dto.MemberLoanDto;
+import ir.iau.library.dto.FineDto;
 import ir.iau.library.dto.MemberProfileDto;
 import ir.iau.library.dto.MemberReservationDto;
 import ir.iau.library.dto.UpdateMemberProfileDto;
 import ir.iau.library.entity.MemberAccount;
 import ir.iau.library.entity.Person;
 import ir.iau.library.repository.BookLoanRepository;
+import ir.iau.library.repository.FineRepository;
 import ir.iau.library.repository.MemberAccountRepository;
 import ir.iau.library.repository.ReservationRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -27,6 +29,7 @@ import java.util.List;
 public class MemberAccountService {
     private final MemberAccountRepository accounts;
     private final BookLoanRepository loans;
+    private final FineRepository fines;
     private final ReservationRepository reservations;
     private final ReservationService reservationService;
     private final BookLoanService bookLoanService;
@@ -45,6 +48,12 @@ public class MemberAccountService {
         return loans.findByPersonIdOrderByLoanDateDescIdDesc(person.getId(),
                 PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 50)))
                 .map(MemberLoanDto::from);
+    }
+
+    public List<FineDto> fines(String username) {
+        Person person = member(username).getPerson();
+        return fines.findByPersonIdOrderByCreatedAtDesc(person.getId()).stream()
+                .map(FineDto::from).toList();
     }
 
     public List<MemberReservationDto> reservations(String username) {

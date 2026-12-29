@@ -2,6 +2,7 @@ package ir.iau.library.controller;
 
 import ir.iau.library.dto.CreateMemberReservationDto;
 import ir.iau.library.dto.MemberLoanDto;
+import ir.iau.library.dto.FineDto;
 import ir.iau.library.dto.MemberProfileDto;
 import ir.iau.library.dto.MemberReservationDto;
 import ir.iau.library.dto.UpdateMemberProfileDto;
@@ -39,6 +40,11 @@ public class MemberAccountController {
                                     @RequestParam(defaultValue = "0") int page,
                                     @RequestParam(defaultValue = "10") int size) {
         return accountService.loans(AccessControl.requireUsername(principal), page, size);
+    }
+
+    @GetMapping("/fines")
+    public List<FineDto> fines(Principal principal) {
+        return accountService.fines(AccessControl.requireUsername(principal));
     }
 
     @GetMapping("/reservations")
