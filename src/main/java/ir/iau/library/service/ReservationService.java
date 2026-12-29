@@ -81,21 +81,39 @@ public class ReservationService {
         return reservationRepository.save(reservation);
     }
 
+    @org.springframework.transaction.annotation.Transactional(
+            isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Reservation fulfillReservation(Long reservationId) {
+        // Read identifiers first, then take the same global lock order as checkout:
+        // Person -> Book -> Reservation. Acquiring the reservation lock first can deadlock
+        // with a concurrent checkout that already owns Person/Book and later fulfills its hold.
+        Reservation reference = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new EntityNotFoundException("Reservation not found"));
+        Long personId = reference.getPerson().getId();
+        Long bookId = reference.getBook().getId();
+
+        Person person = personRepository.findByIdForUpdate(personId)
+                .orElseThrow(() -> new EntityNotFoundException("Person not found"));
+        Book book = bookRepository.findByIdForUpdate(bookId)
+                .orElseThrow(() -> new EntityNotFoundException("Book not found"));
         Reservation reservation = reservationRepository.findByIdForUpdate(reservationId)
                 .orElseThrow(() -> new EntityNotFoundException("Reservation not found"));
 
+        if (!personId.equals(reservation.getPerson().getId())
+                || !bookId.equals(reservation.getBook().getId())) {
+            throw new IllegalStateException("Reservation ownership changed; reload before fulfilling");
+        }
         // Only an ACTIVE reservation can be fulfilled; reject double-fulfilment.
         if (reservation.getStatus() != ReservationStatus.ACTIVE) {
             throw new IllegalStateException("Only an active reservation can be fulfilled (current status: "
                     + reservation.getStatus() + ").");
         }
 
-        // A fulfilled reservation is an actual checkout. The loan service applies member,
-        // book and copy-capacity rules in this same transaction; failures keep it active.
+        // A fulfilled reservation is an actual checkout. The loan service re-enters the
+        // already-held Person/Book locks and applies all member and copy-capacity rules.
         CreateLoanRequestDto loanRequest = new CreateLoanRequestDto();
-        loanRequest.setPersonId(reservation.getPerson().getId());
-        loanRequest.setBookId(reservation.getBook().getId());
+        loanRequest.setPersonId(person.getId());
+        loanRequest.setBookId(book.getId());
         bookLoanService.createLoan(loanRequest);
 
         reservation.setStatus(ReservationStatus.FULFILLED);
