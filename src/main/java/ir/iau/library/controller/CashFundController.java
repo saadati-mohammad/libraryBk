@@ -1,39 +1,73 @@
-
 package ir.iau.library.controller;
+
+import ir.iau.library.dto.CloseCashDrawerRequest;
+import ir.iau.library.dto.OpenCashDrawerRequest;
 import ir.iau.library.entity.CashDrawerSession;
 import ir.iau.library.repository.CashDrawerSessionRepository;
+import ir.iau.library.service.AuditEventService;
+import jakarta.persistence.EntityNotFoundException;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+
 import java.time.Instant;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/cash-fund")
 @RequiredArgsConstructor
 public class CashFundController {
     private final CashDrawerSessionRepository repo;
+    private final AuditEventService auditEventService;
 
     @GetMapping
-    public List<CashDrawerSession> list(){ return repo.findAll(); }
+    @Transactional(readOnly = true)
+    public List<CashDrawerSession> list() {
+        return repo.findAll();
+    }
 
     @PostMapping("/open")
     @ResponseStatus(HttpStatus.CREATED)
-    public CashDrawerSession open(@RequestBody Map<String,Object> body){
-        return repo.save(CashDrawerSession.builder()
-                .openedBy(String.valueOf(body.getOrDefault("openedBy","")))
+    @Transactional
+    public CashDrawerSession open(@Valid @RequestBody OpenCashDrawerRequest body,
+                                  Authentication authentication) {
+        if (repo.findFirstByClosedAtIsNullOrderByOpenedAtDesc().isPresent()) {
+            throw new IllegalStateException("A cash drawer session is already open");
+        }
+        CashDrawerSession session = repo.save(CashDrawerSession.builder()
+                .openedBy(authentication.getName())
                 .openedAt(Instant.now())
-                .openingAmount(body.get("openingAmount")==null?0:Integer.valueOf(String.valueOf(body.get("openingAmount"))))
-                .note((String)body.get("note"))
+                .openingAmount(body.openingAmount())
+                .note(body.note())
                 .build());
+        auditEventService.record(authentication.getName(), "CASH_DRAWER_OPENED",
+                "CashDrawerSession", String.valueOf(session.getId()),
+                Map.of("openingAmount", body.openingAmount()));
+        return session;
     }
 
     @PostMapping("/{id}/close")
-    public CashDrawerSession close(@PathVariable Long id, @RequestBody Map<String,Object> body){
-        CashDrawerSession s = repo.findById(id).orElseThrow();
-        s.setClosedBy(String.valueOf(body.getOrDefault("closedBy","")));
-        s.setClosedAt(Instant.now());
-        s.setClosingAmount(body.get("closingAmount")==null?null:Integer.valueOf(String.valueOf(body.get("closingAmount"))));
-        return repo.save(s);
+    @Transactional
+    public CashDrawerSession close(@PathVariable Long id,
+                                   @Valid @RequestBody CloseCashDrawerRequest body,
+                                   Authentication authentication) {
+        CashDrawerSession session = repo.findByIdForUpdate(id)
+                .orElseThrow(() -> new EntityNotFoundException("Cash drawer session not found"));
+        if (session.getClosedAt() != null) {
+            throw new IllegalStateException("Cash drawer session is already closed");
+        }
+        session.setClosedBy(authentication.getName());
+        session.setClosedAt(Instant.now());
+        session.setClosingAmount(body.closingAmount());
+        CashDrawerSession saved = repo.save(session);
+        auditEventService.record(authentication.getName(), "CASH_DRAWER_CLOSED",
+                "CashDrawerSession", String.valueOf(saved.getId()),
+                Map.of("openingAmount", saved.getOpeningAmount(),
+                        "closingAmount", saved.getClosingAmount()));
+        return saved;
     }
 }
