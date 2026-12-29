@@ -80,7 +80,7 @@ public class BookItemService {
 
     @Transactional
     public BookItemDto updateStatus(Long itemId, BookItemStatus status, String conditionNote, String actor) {
-        BookItem item = items.findById(itemId)
+        BookItem item = items.findByIdForUpdate(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
         if (!Boolean.TRUE.equals(item.getActive())) {
             throw new IllegalStateException("Inactive items cannot be edited");
@@ -114,7 +114,7 @@ public class BookItemService {
 
     @Transactional
     public void delete(Long itemId, String actor) {
-        BookItem item = items.findById(itemId)
+        BookItem item = items.findByIdForUpdate(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
         if (item.getStatus() == BookItemStatus.ON_LOAN
                 || loans.existsByBookItemIdAndStatusIn(itemId, List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE, LoanStatus.LOST, LoanStatus.CLAIMED_RETURNED))) {

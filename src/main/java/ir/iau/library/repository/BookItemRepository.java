@@ -16,6 +16,10 @@ public interface BookItemRepository extends JpaRepository<BookItem, Long> {
     Optional<BookItem> findByBarcode(String barcode);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select item from BookItem item where item.id in :ids")
+    List<BookItem> findAllByIdForUpdate(@Param("ids") java.util.Collection<Long> ids);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select item from BookItem item where item.id = :id")
     Optional<BookItem> findByIdForUpdate(@Param("id") Long id);
 

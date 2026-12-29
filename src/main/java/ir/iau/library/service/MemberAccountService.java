@@ -67,7 +67,7 @@ public class MemberAccountService {
     public MemberLoanDto renewLoan(String username, Long loanId) {
         Person person = member(username).getPerson();
         // Delegate to the canonical renewal logic (policy/limits/hold checks) in BookLoanService.
-        bookLoanService.renewLoanForMember(loanId, person.getId());
+        bookLoanService.renewLoanForMember(loanId, person.getId(), username);
         ir.iau.library.entity.BookLoan loan = loans.findById(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
         return MemberLoanDto.from(loan);

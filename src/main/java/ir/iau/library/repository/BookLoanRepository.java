@@ -29,6 +29,9 @@ public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSp
 
     @EntityGraph(attributePaths = {"book", "person"})
     List<BookLoan> findByPersonIdOrderByLoanDateDesc(Long personId);
+    @Query("SELECT COUNT(bl) FROM BookLoan bl WHERE bl.book = :book AND bl.bookItem IS NULL AND bl.status IN ('ON_LOAN', 'OVERDUE', 'LOST', 'CLAIMED_RETURNED')")
+    long countActiveTitleLevelLoansByBook(@Param("book") Book book);
+
     /** Number of copies of this title currently out, including overdue loans. */
     @Query("SELECT COUNT(bl) FROM BookLoan bl WHERE bl.book = :book AND bl.status IN ('ON_LOAN', 'OVERDUE', 'LOST', 'CLAIMED_RETURNED')")
     long countActiveLoansByBook(@Param("book") Book book);

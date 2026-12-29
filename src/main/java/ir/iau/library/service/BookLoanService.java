@@ -106,7 +106,7 @@ public class BookLoanService {
         auditDetail.put("personId", person.getId());
         auditDetail.put("bookId", book.getId());
         auditDetail.put("bookItemId", item == null ? null : item.getId());
-        auditEventService.recordSafe(actor, "LOAN_CREATE", "BookLoan", String.valueOf(saved.getId()), auditDetail);
+        recordLoanEvent(actor, "LOAN_CREATE", "BookLoan", String.valueOf(saved.getId()), auditDetail);
         notificationService.notifySafe(person.getEmail(), "LOAN_CREATED",
                 "امانت ثبت شد",
                 "کتاب «" + book.getTitle() + "» تا " + saved.getDueDate() + " برای شما امانت ثبت شد.",
@@ -133,7 +133,8 @@ public class BookLoanService {
         loan.setReturnDate(LocalDate.now(clock));
         BookLoan saved = loanRepository.save(loan);
         if (saved.getBookItem() != null) {
-            BookItem item = saved.getBookItem();
+            BookItem item = bookItemRepository.findByIdForUpdate(saved.getBookItem().getId())
+                    .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
             item.setStatus(BookItemStatus.AVAILABLE);
             item.setUpdatedAt(java.time.Instant.now());
             bookItemRepository.save(item);
@@ -146,7 +147,7 @@ public class BookLoanService {
         returnAudit.put("personId", saved.getPerson().getId());
         returnAudit.put("bookId", saved.getBook().getId());
         if (reason != null && !reason.isBlank()) returnAudit.put("reason", reason.trim());
-        auditEventService.recordSafe(actor, "LOAN_RETURN", "BookLoan", String.valueOf(saved.getId()), returnAudit);
+        recordLoanEvent(actor, "LOAN_RETURN", "BookLoan", String.valueOf(saved.getId()), returnAudit);
         notificationService.notifySafe(saved.getPerson().getEmail(), "LOAN_RETURNED",
                 "بازگشت ثبت شد",
                 "کتاب «" + saved.getBook().getTitle() + "» بازگشت داده شد.",
@@ -185,15 +186,19 @@ public class BookLoanService {
         }
 
         BookItem item = loan.getBookItem();
-        if (item != null && targetStatus != LoanStatus.CLAIMED_RETURNED) {
-            item.setStatus(targetStatus == LoanStatus.LOST
-                    ? BookItemStatus.LOST : BookItemStatus.IN_REPAIR);
-            item.setUpdatedAt(java.time.Instant.now());
-            bookItemRepository.save(item);
+        if (item != null) {
+            BookItem lockedItem = bookItemRepository.findByIdForUpdate(item.getId())
+                    .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
+            if (targetStatus != LoanStatus.CLAIMED_RETURNED) {
+                lockedItem.setStatus(targetStatus == LoanStatus.LOST
+                        ? BookItemStatus.LOST : BookItemStatus.IN_REPAIR);
+                lockedItem.setUpdatedAt(java.time.Instant.now());
+                bookItemRepository.save(lockedItem);
+            }
         }
 
         BookLoan saved = loanRepository.save(loan);
-        auditEventService.recordSafe(actor, "LOAN_OPERATIONAL_STATUS_CHANGED", "BookLoan",
+        recordLoanEvent(actor, "LOAN_OPERATIONAL_STATUS_CHANGED", "BookLoan",
                 String.valueOf(saved.getId()), java.util.Map.of(
                         "previousStatus", previousStatus.name(),
                         "newStatus", targetStatus.name(),
@@ -320,7 +325,7 @@ public class BookLoanService {
         loan.setStatus(LoanStatus.ON_LOAN);
         BookLoan saved = loanRepository.save(loan);
 
-        auditEventService.recordSafe(actor, "LOAN_RENEW", "BookLoan", String.valueOf(saved.getId()),
+        recordLoanEvent(actor, "LOAN_RENEW", "BookLoan", String.valueOf(saved.getId()),
                 java.util.Map.of("personId", person.getId(), "renewalCount", saved.getRenewalCount()));
         notificationService.notifySafe(person.getEmail(), "LOAN_RENEWED",
                 "تمدید انجام شد",
@@ -335,12 +340,16 @@ public class BookLoanService {
 
     /** Renew on behalf of a member (ownership enforced). */
     public BookLoanDto renewLoanForMember(Long loanId, Long personId) {
+        return renewLoanForMember(loanId, personId, null);
+    }
+
+    public BookLoanDto renewLoanForMember(Long loanId, Long personId, String actor) {
         BookLoan loan = loanRepository.findByIdForUpdate(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
         if (!Objects.equals(loan.getPerson().getId(), personId)) {
             throw new org.springframework.security.access.AccessDeniedException("Loan belongs to another member");
         }
-        return renewLoan(loanId, null, null);
+        return renewLoan(loanId, null, null, actor);
     }
 
     public BookLoanDto convertToDto(BookLoan loan) {
@@ -372,6 +381,16 @@ public class BookLoanService {
                 .workId(workId)
                 .workTitle(workTitle)
                 .build();
+    }
+
+    private void recordLoanEvent(String actor, String action, String entityType,
+                                 String entityId, java.util.Map<String, Object> detail) {
+        if (actor == null || actor.isBlank()) {
+            auditEventService.recordSafe(null, action, entityType, entityId, detail);
+            return;
+        }
+        // User-attributed circulation mutations and their audit entry must commit or roll back together.
+        auditEventService.record(actor, action, entityType, entityId, detail);
     }
 
     private void assertPersonCanBorrow(Person person) {
@@ -481,13 +500,18 @@ public class BookLoanService {
     private BookItem resolveRequestedItem(CreateLoanRequestDto request, Book book) {
         Long itemId = request.getBookItemId();
         String barcode = request.getBookItemBarcode() == null ? null : request.getBookItemBarcode().trim();
-        if (itemId == null && (barcode == null || barcode.isEmpty())) {
-            // Legacy books without physical-copy rows remain title-level loans. Once physical
-            // copies exist, always allocate a real AVAILABLE copy (or fail closed).
-            List<BookItem> existing = bookItemRepository.findByBookIdOrderByIdAsc(book.getId());
-            if (existing.isEmpty()) {
-                return null;
+        List<BookItem> existing = bookItemRepository.findByBookIdOrderByIdAsc(book.getId());
+        if (existing.isEmpty()) {
+            if (itemId != null || (barcode != null && !barcode.isEmpty())) {
+                throw new EntityNotFoundException("Book item not found");
             }
+            return null;
+        }
+        if (loanRepository.countActiveTitleLevelLoansByBook(book) > 0) {
+            throw new IllegalStateException(
+                    "This book has active legacy title-level loans. Return those loans before using physical-copy checkout.");
+        }
+        if (itemId == null && (barcode == null || barcode.isEmpty())) {
             return bookItemRepository.findByBookIdAndActiveTrueAndStatusOrderByIdAsc(
                             book.getId(), BookItemStatus.AVAILABLE).stream()
                     .findFirst()

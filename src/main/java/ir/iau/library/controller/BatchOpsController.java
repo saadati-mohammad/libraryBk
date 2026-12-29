@@ -89,7 +89,7 @@ public class BatchOpsController {
         if (new HashSet<>(ids).size() != ids.size()) {
             throw new IllegalArgumentException("Duplicate item identifiers are not allowed");
         }
-        List<BookItem> items = new ArrayList<>(bookItemRepository.findAllById(ids));
+        List<BookItem> items = new ArrayList<>(bookItemRepository.findAllByIdForUpdate(ids));
         if (items.size() != ids.size()) {
             throw new EntityNotFoundException("One or more selected book items do not exist");
         }
