@@ -120,6 +120,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/2fa/**", "/api/notifications/preferences/**").hasRole("MEMBER")
                         .requestMatchers("/api/account/**").hasRole("MEMBER")
                         .requestMatchers("/api/input-policies/**").hasAnyRole("ADMIN", "LIBRARIAN")
+                        // Catalog copy batches/labels and cash-drawer workflows are exposed to staff with matching UI capabilities.
+                        .requestMatchers("/api/admin/batch/**", "/api/admin/cash-fund/**").hasAnyRole("ADMIN", "LIBRARIAN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // Global storage statistics are operational data, not a member message resource.
                         .requestMatchers("/api/v1/files/stats").hasAnyRole("ADMIN", "LIBRARIAN")
