@@ -46,7 +46,7 @@ public class OverdueFineService {
     @Transactional
     public int accrueOverdueFines() {
         LocalDate today = LocalDate.now(clock);
-        int graceDays = safeInt("fines.graceDays", 0);
+        int graceDays = Math.max(0, safeInt("fines.graceDays", 0));
         int defaultPerDay = Math.max(0, safeInt("fines.perDayAmount", 10000));
         int maxAmount = Math.max(0, safeInt("fines.maxAmount", 500000));
         List<BookLoan> overdue = loanRepository.findByStatus(LoanStatus.OVERDUE);
@@ -73,7 +73,7 @@ public class OverdueFineService {
                         .paidAmount(0)
                         .currency(appSettingService.getValueOrDefault("fines.currency", "IRR"))
                         .status(FineStatus.OUTSTANDING)
-                        .reason("دیرکرد بازگشت کتاب: " + (loan.getBook() != null ? loan.getBook().getTitle() : ""))
+                        .reason(truncate("دیرکرد بازگشت کتاب: " + (loan.getBook() != null ? loan.getBook().getTitle() : ""), 255))
                         .createdAt(java.time.Instant.now())
                         .build();
                 Fine saved = fineRepository.save(fine);
@@ -91,6 +91,13 @@ public class OverdueFineService {
             }
         }
         return count;
+    }
+
+    private static String truncate(String value, int maxLength) {
+        if (value == null || value.length() <= maxLength) {
+            return value;
+        }
+        return value.substring(0, maxLength);
     }
 
     private int resolveFinePerDay(Person person, int defaultPerDay) {

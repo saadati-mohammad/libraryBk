@@ -16,6 +16,7 @@ import java.util.Optional;
 
 public interface FineRepository extends JpaRepository<Fine, Long> {
     List<Fine> findByPersonIdOrderByCreatedAtDesc(Long personId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<Fine> findByLoanIdOrderByCreatedAtDesc(Long loanId);
     Page<Fine> findByStatus(FineStatus status, Pageable pageable);
     Page<Fine> findAllByOrderByCreatedAtDesc(Pageable pageable);
