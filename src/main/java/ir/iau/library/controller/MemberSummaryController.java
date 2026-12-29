@@ -25,7 +25,9 @@ public class MemberSummaryController {
     public MemberProfileSummaryDto summary(@PathVariable Long id) {
         Person p = personRepository.findById(id).orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Person not found"));
         List<BookLoan> loans = loanRepository.findByPersonIdOrderByLoanDateDesc(id);
-        long activeLoans = loans.stream().filter(l -> l.getStatus() == LoanStatus.ON_LOAN || l.getStatus() == LoanStatus.OVERDUE).count();
+        long activeLoans = loans.stream().filter(l -> l.getStatus() == LoanStatus.ON_LOAN
+                || l.getStatus() == LoanStatus.OVERDUE || l.getStatus() == LoanStatus.LOST
+                || l.getStatus() == LoanStatus.CLAIMED_RETURNED).count();
         long overdue = loans.stream().filter(l -> l.getStatus() == LoanStatus.OVERDUE).count();
         List<Reservation> reservations = reservationRepository.findTop50ByPersonIdOrderByReservationDateDescIdDesc(id);
         long activeRes = reservations.stream().filter(r -> r.getStatus() == ReservationStatus.ACTIVE).count();

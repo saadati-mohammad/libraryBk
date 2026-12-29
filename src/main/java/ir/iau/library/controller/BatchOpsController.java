@@ -99,7 +99,7 @@ public class BatchOpsController {
     private void assertNotOnLoan(BookItem item) {
         if (item.getStatus() == BookItemStatus.ON_LOAN
                 || bookLoanRepository.existsByBookItemIdAndStatusIn(
-                        item.getId(), List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE))) {
+                        item.getId(), List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE, LoanStatus.LOST, LoanStatus.CLAIMED_RETURNED))) {
             throw new IllegalStateException("An item linked to an active loan cannot be changed in a batch");
         }
     }

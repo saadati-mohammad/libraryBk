@@ -30,7 +30,7 @@ public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSp
     @EntityGraph(attributePaths = {"book", "person"})
     List<BookLoan> findByPersonIdOrderByLoanDateDesc(Long personId);
     /** Number of copies of this title currently out, including overdue loans. */
-    @Query("SELECT COUNT(bl) FROM BookLoan bl WHERE bl.book = :book AND bl.status IN ('ON_LOAN', 'OVERDUE')")
+    @Query("SELECT COUNT(bl) FROM BookLoan bl WHERE bl.book = :book AND bl.status IN ('ON_LOAN', 'OVERDUE', 'LOST', 'CLAIMED_RETURNED')")
     long countActiveLoansByBook(@Param("book") Book book);
 
     /**
@@ -41,7 +41,7 @@ public interface BookLoanRepository extends JpaRepository<BookLoan, Long>, JpaSp
     List<BookLoan> findByStatusAndDueDateBefore(LoanStatus status, LocalDate date);
 
     /** Loans that are currently out: on loan or already flagged overdue. */
-    @Query("SELECT COUNT(bl) FROM BookLoan bl WHERE bl.status = 'ON_LOAN' OR bl.status = 'OVERDUE'")
+    @Query("SELECT COUNT(bl) FROM BookLoan bl WHERE bl.status IN ('ON_LOAN', 'OVERDUE', 'LOST', 'CLAIMED_RETURNED')")
     long countActiveLoans();
 
     /** Loans in a given state (used by the dashboard for the overdue count). */

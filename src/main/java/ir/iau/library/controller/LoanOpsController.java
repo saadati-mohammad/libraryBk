@@ -53,10 +53,10 @@ public class LoanOpsController {
     public BookLoanDto changeStatus(@PathVariable Long id,
                                     @Valid @RequestBody ChangeLoanStatusRequest request,
                                     Authentication authentication) {
-        if (request.status() != LoanStatus.RETURNED) {
-            throw new IllegalArgumentException(
-                    "Direct status changes are disabled; use the supported return workflow or inventory workflow");
+        if (request.status() == LoanStatus.RETURNED) {
+            return loanService.returnBook(id, authentication.getName(), request.reason());
         }
-        return loanService.returnBook(id, authentication.getName(), request.reason());
+        return loanService.updateOperationalStatus(id, request.status(),
+                authentication.getName(), request.reason());
     }
 }

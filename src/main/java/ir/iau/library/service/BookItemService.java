@@ -86,7 +86,7 @@ public class BookItemService {
             throw new IllegalStateException("Inactive items cannot be edited");
         }
         if (item.getStatus() == BookItemStatus.ON_LOAN
-                || loans.existsByBookItemIdAndStatusIn(itemId, List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE))) {
+                || loans.existsByBookItemIdAndStatusIn(itemId, List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE, LoanStatus.LOST, LoanStatus.CLAIMED_RETURNED))) {
             throw new IllegalStateException("The physical item is linked to an active loan; use the return workflow");
         }
         if (status == BookItemStatus.ON_LOAN || status == BookItemStatus.WITHDRAWN) {
@@ -117,7 +117,7 @@ public class BookItemService {
         BookItem item = items.findById(itemId)
                 .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
         if (item.getStatus() == BookItemStatus.ON_LOAN
-                || loans.existsByBookItemIdAndStatusIn(itemId, List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE))) {
+                || loans.existsByBookItemIdAndStatusIn(itemId, List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE, LoanStatus.LOST, LoanStatus.CLAIMED_RETURNED))) {
             throw new IllegalStateException("An item linked to an active loan cannot be withdrawn");
         }
         if (!Boolean.TRUE.equals(item.getActive())) {

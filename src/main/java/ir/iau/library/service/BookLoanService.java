@@ -125,8 +125,9 @@ public class BookLoanService {
     public BookLoanDto returnBook(Long loanId, String actor, String reason) {
         BookLoan loan = loanRepository.findByIdForUpdate(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
-        if (loan.getStatus() != LoanStatus.ON_LOAN && loan.getStatus() != LoanStatus.OVERDUE) {
-            throw new IllegalStateException("Only active or overdue loans can be returned through this workflow.");
+        if (loan.getStatus() != LoanStatus.ON_LOAN && loan.getStatus() != LoanStatus.OVERDUE
+                && loan.getStatus() != LoanStatus.LOST && loan.getStatus() != LoanStatus.CLAIMED_RETURNED) {
+            throw new IllegalStateException("Only unresolved loans can be returned through this workflow.");
         }
         loan.setStatus(LoanStatus.RETURNED);
         loan.setReturnDate(LocalDate.now(clock));
@@ -149,6 +150,60 @@ public class BookLoanService {
         notificationService.notifySafe(saved.getPerson().getEmail(), "LOAN_RETURNED",
                 "بازگشت ثبت شد",
                 "کتاب «" + saved.getBook().getTitle() + "» بازگشت داده شد.",
+                "BookLoan", saved.getId());
+        return convertToDto(saved);
+    }
+
+    /**
+     * Records an operator's unresolved-loan outcome. ON_LOAN/OVERDUE cannot be set
+     * manually; checkout and overdue scheduling own those transitions.
+     *
+     * DAMAGED means the physical copy has been returned but requires repair.
+     * LOST and CLAIMED_RETURNED remain unresolved until the copy is physically recovered.
+     */
+    public BookLoanDto updateOperationalStatus(Long loanId, LoanStatus targetStatus,
+                                               String actor, String reason) {
+        if (targetStatus != LoanStatus.LOST && targetStatus != LoanStatus.DAMAGED
+                && targetStatus != LoanStatus.CLAIMED_RETURNED) {
+            throw new IllegalArgumentException(
+                    "Only LOST, DAMAGED or CLAIMED_RETURNED can be recorded through this workflow");
+        }
+        if (reason == null || reason.isBlank() || reason.length() > 500) {
+            throw new IllegalArgumentException("A reason of at most 500 characters is required");
+        }
+
+        BookLoan loan = loanRepository.findByIdForUpdate(loanId)
+                .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
+        if (loan.getStatus() != LoanStatus.ON_LOAN && loan.getStatus() != LoanStatus.OVERDUE) {
+            throw new IllegalStateException("Only ON_LOAN or OVERDUE loans can be marked with an operational outcome");
+        }
+
+        LoanStatus previousStatus = loan.getStatus();
+        loan.setStatus(targetStatus);
+        if (targetStatus == LoanStatus.DAMAGED) {
+            loan.setReturnDate(LocalDate.now(clock));
+        }
+
+        BookItem item = loan.getBookItem();
+        if (item != null && targetStatus != LoanStatus.CLAIMED_RETURNED) {
+            item.setStatus(targetStatus == LoanStatus.LOST
+                    ? BookItemStatus.LOST : BookItemStatus.IN_REPAIR);
+            item.setUpdatedAt(java.time.Instant.now());
+            bookItemRepository.save(item);
+        }
+
+        BookLoan saved = loanRepository.save(loan);
+        auditEventService.recordSafe(actor, "LOAN_OPERATIONAL_STATUS_CHANGED", "BookLoan",
+                String.valueOf(saved.getId()), java.util.Map.of(
+                        "previousStatus", previousStatus.name(),
+                        "newStatus", targetStatus.name(),
+                        "reason", reason.trim(),
+                        "personId", saved.getPerson().getId(),
+                        "bookId", saved.getBook().getId()));
+        notificationService.notifySafe(saved.getPerson().getEmail(), "LOAN_STATUS_UPDATED",
+                "وضعیت امانت به‌روزرسانی شد",
+                "وضعیت امانت «" + saved.getBook().getTitle() + "» به " + targetStatus.name()
+                        + " تغییر کرد. دلیل: " + reason.trim(),
                 "BookLoan", saved.getId());
         return convertToDto(saved);
     }
@@ -330,7 +385,7 @@ public class BookLoanService {
         }
 
         int maxActive = resolveMaxLoans(person);
-        long active = loanRepository.countByPersonIdAndStatusIn(person.getId(), List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE));
+        long active = loanRepository.countByPersonIdAndStatusIn(person.getId(), List.of(LoanStatus.ON_LOAN, LoanStatus.OVERDUE, LoanStatus.LOST, LoanStatus.CLAIMED_RETURNED));
         if (active >= maxActive) {
             throw new IllegalStateException("Member has reached the maximum number of active loans (" + maxActive + ").");
         }
@@ -426,14 +481,25 @@ public class BookLoanService {
     private BookItem resolveRequestedItem(CreateLoanRequestDto request, Book book) {
         Long itemId = request.getBookItemId();
         String barcode = request.getBookItemBarcode() == null ? null : request.getBookItemBarcode().trim();
-        if (itemId == null && (barcode == null || barcode.isEmpty())) return null;
+        if (itemId == null && (barcode == null || barcode.isEmpty())) {
+            // Legacy books without physical-copy rows remain title-level loans. Once physical
+            // copies exist, always allocate a real AVAILABLE copy (or fail closed).
+            List<BookItem> existing = bookItemRepository.findByBookIdOrderByIdAsc(book.getId());
+            if (existing.isEmpty()) {
+                return null;
+            }
+            return bookItemRepository.findByBookIdAndActiveTrueAndStatusOrderByIdAsc(
+                            book.getId(), BookItemStatus.AVAILABLE).stream()
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("No physical copy is currently available for loan."));
+        }
 
         BookItem item;
         if (itemId != null) {
-            item = bookItemRepository.findById(itemId)
+            item = bookItemRepository.findByIdForUpdate(itemId)
                     .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
         } else {
-            item = bookItemRepository.findByBarcode(barcode)
+            item = bookItemRepository.findByBarcodeForUpdate(barcode)
                     .orElseThrow(() -> new EntityNotFoundException("Book item not found"));
         }
         if (item.getBook() == null || !item.getBook().getId().equals(book.getId())) {

@@ -44,7 +44,10 @@ public class ReportsController {
         out.put("books", books.count());
         out.put("people", people.count());
         out.put("loansTotal", loans.count());
-        out.put("loansActive", loans.countByStatus(LoanStatus.ON_LOAN));
+        out.put("loansActive", loans.countActiveLoans());
+        out.put("loansLost", loans.countByStatus(LoanStatus.LOST));
+        out.put("loansDamaged", loans.countByStatus(LoanStatus.DAMAGED));
+        out.put("loansClaimedReturned", loans.countByStatus(LoanStatus.CLAIMED_RETURNED));
         out.put("loansOverdue", loans.countByStatus(LoanStatus.OVERDUE));
         out.put("reservationsActive", reservations.countByStatus(ir.iau.library.entity.ReservationStatus.ACTIVE));
         out.put("finesOutstanding", fines.countByStatus(FineStatus.OUTSTANDING));
@@ -60,6 +63,9 @@ public class ReportsController {
         out.put("totalLoans", loans.count());
         out.put("onLoan", loans.countByStatus(LoanStatus.ON_LOAN));
         out.put("overdue", loans.countByStatus(LoanStatus.OVERDUE));
+        out.put("lost", loans.countByStatus(LoanStatus.LOST));
+        out.put("damaged", loans.countByStatus(LoanStatus.DAMAGED));
+        out.put("claimedReturned", loans.countByStatus(LoanStatus.CLAIMED_RETURNED));
         out.put("returned", loans.countByStatus(LoanStatus.RETURNED));
         out.put("activeReservations", reservations.countByStatus(ir.iau.library.entity.ReservationStatus.ACTIVE));
         out.put("generatedAt", LocalDate.now().toString());
