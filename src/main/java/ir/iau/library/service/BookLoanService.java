@@ -123,10 +123,10 @@ public class BookLoanService {
     }
 
     public BookLoanDto returnBook(Long loanId, String actor, String reason) {
-        BookLoan loan = loanRepository.findById(loanId)
+        BookLoan loan = loanRepository.findByIdForUpdate(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
-        if (loan.getStatus() == LoanStatus.RETURNED) {
-            throw new IllegalStateException("This book has already been returned.");
+        if (loan.getStatus() != LoanStatus.ON_LOAN && loan.getStatus() != LoanStatus.OVERDUE) {
+            throw new IllegalStateException("Only active or overdue loans can be returned through this workflow.");
         }
         loan.setStatus(LoanStatus.RETURNED);
         loan.setReturnDate(LocalDate.now(clock));
@@ -233,13 +233,10 @@ public class BookLoanService {
 
     public BookLoanDto renewLoan(Long loanId, Integer maxRenewalsOverride,
                                  Integer renewalDaysOverride, String actor) {
-        BookLoan loan = loanRepository.findById(loanId)
+        BookLoan loan = loanRepository.findByIdForUpdate(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
-        if (loan.getStatus() == LoanStatus.RETURNED) {
-            throw new IllegalStateException("Returned loans cannot be renewed.");
-        }
-        if (loan.getStatus() == LoanStatus.OVERDUE) {
-            throw new IllegalStateException("Overdue loans must be returned or resolved before renewal.");
+        if (loan.getStatus() != LoanStatus.ON_LOAN) {
+            throw new IllegalStateException("Only active, non-overdue loans can be renewed.");
         }
         Person person = loan.getPerson();
         assertPersonCanBorrow(person); // also blocks when fines/expired/blocked
@@ -283,7 +280,7 @@ public class BookLoanService {
 
     /** Renew on behalf of a member (ownership enforced). */
     public BookLoanDto renewLoanForMember(Long loanId, Long personId) {
-        BookLoan loan = loanRepository.findById(loanId)
+        BookLoan loan = loanRepository.findByIdForUpdate(loanId)
                 .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
         if (!Objects.equals(loan.getPerson().getId(), personId)) {
             throw new org.springframework.security.access.AccessDeniedException("Loan belongs to another member");
