@@ -39,7 +39,8 @@ public class ReservationService {
     private static final int DEFAULT_MAX_ACTIVE_RESERVATIONS = 3;
 
     public Reservation createReservation(Long personId, Long bookId, LocalDate expiryDate) {
-        Person person = personRepository.findById(personId)
+        // Use the same Person -> Book lock order as checkout to serialize member caps.
+        Person person = personRepository.findByIdForUpdate(personId)
                 .orElseThrow(() -> new EntityNotFoundException("Person not found"));
         // Serialize duplicate checks for the same title to close the create/create race.
         Book book = bookRepository.findByIdForUpdate(bookId)

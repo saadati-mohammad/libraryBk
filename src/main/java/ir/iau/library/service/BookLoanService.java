@@ -50,10 +50,12 @@ public class BookLoanService {
         // Lock the book row first (current read) before any plain SELECT establishes a
         // REPEATABLE-READ snapshot — otherwise the active-loan COUNT can miss a concurrent
         // commit (MySQL InnoDB) and exceed copyCount.
+        // Global lock order for member circulation is Person -> Book -> BookItem.
+        // This serializes the member loan cap while the book lock serializes copy capacity.
+        Person person = personRepository.findByIdForUpdate(request.getPersonId())
+                .orElseThrow(() -> new EntityNotFoundException("Person not found"));
         Book book = bookRepository.findByIdForUpdate(request.getBookId())
                 .orElseThrow(() -> new EntityNotFoundException("Book not found"));
-        Person person = personRepository.findById(request.getPersonId())
-                .orElseThrow(() -> new EntityNotFoundException("Person not found"));
 
         assertPersonCanBorrow(person);
 
