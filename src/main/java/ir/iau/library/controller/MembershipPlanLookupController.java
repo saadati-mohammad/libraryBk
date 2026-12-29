@@ -20,11 +20,6 @@ public class MembershipPlanLookupController {
         return service.list().stream().map(MembershipPlanDto::from).toList();
     }
 
-    @GetMapping
-    public List<MembershipPlanDto> list() {
-        return service.list().stream().map(MembershipPlanDto::from).toList();
-    }
-
     @GetMapping("/active")
     public List<MembershipPlanDto> activePlans() {
         return service.listActive().stream().map(MembershipPlanDto::from).toList();
