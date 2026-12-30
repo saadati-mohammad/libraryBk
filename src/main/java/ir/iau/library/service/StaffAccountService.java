@@ -15,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Locale;
 
 
@@ -56,9 +57,11 @@ public class StaffAccountService {
                 && staffAccounts.countByRoleAndActiveTrue(ir.iau.library.entity.StaffRole.ADMIN) <= 1) {
             throw new IllegalStateException("At least one active administrator must remain");
         }
-        boolean credentialsChanged = account.getRole() != request.role();
+        String nextEmail = request.email().strip().toLowerCase(Locale.ROOT);
+        boolean credentialsChanged = account.getRole() != request.role()
+                || !Objects.equals(account.getEmail(), nextEmail);
         account.setDisplayName(request.displayName().strip());
-        account.setEmail(request.email().strip().toLowerCase(Locale.ROOT));
+        account.setEmail(nextEmail);
         ensureEmailAvailable(account.getEmail(), account.getId());
         account.setRole(request.role());
         if (request.password() != null && !request.password().isBlank()) {
