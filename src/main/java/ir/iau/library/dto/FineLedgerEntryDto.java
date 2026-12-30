@@ -12,7 +12,8 @@ public record FineLedgerEntryDto(
         String note,
         Instant createdAt,
         String createdBy,
-        Long reversesEntryId) {
+        Long reversesEntryId,
+        Long paymentId) {
 
     public static FineLedgerEntryDto from(FineLedgerEntry entry) {
         return new FineLedgerEntryDto(
@@ -23,6 +24,7 @@ public record FineLedgerEntryDto(
                 entry.getNote(),
                 entry.getCreatedAt(),
                 entry.getCreatedBy(),
-                entry.getReversesEntryId());
+                entry.getReversesEntryId(),
+                entry.getPayment() == null ? null : entry.getPayment().getId());
     }
 }
