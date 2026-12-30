@@ -14,9 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin/inventory")
@@ -24,6 +24,7 @@ import java.util.Map;
 public class InventoryController {
     private final InventorySessionRepository sessionRepo;
     private final InventoryScanRepository scanRepo;
+    private final InventorySnapshotItemRepository snapshotRepo;
     private final BookItemRepository bookItemRepository;
     private final AuditEventService auditEventService;
 
@@ -38,16 +39,33 @@ public class InventoryController {
     @Transactional
     public InventorySession create(@Valid @RequestBody CreateInventorySessionRequest body,
                                    Authentication authentication) {
+        String location = normalize(body.locationCode());
+        Instant now = Instant.now();
         InventorySession session = sessionRepo.save(InventorySession.builder()
                 .name(body.name().trim())
-                .locationCode(body.locationCode() == null ? null : body.locationCode().trim())
+                .locationCode(location)
                 .status("OPEN")
                 .createdBy(authentication.getName())
-                .createdAt(Instant.now())
+                .createdAt(now)
                 .build());
+
+        List<BookItem> expectedItems = bookItemRepository.findActiveForInventorySnapshot(location);
+        List<InventorySnapshotItem> snapshot = expectedItems.stream()
+                .map(item -> InventorySnapshotItem.builder()
+                        .session(session)
+                        .bookItemId(item.getId())
+                        .barcode(item.getBarcode())
+                        .expectedStatus(item.getStatus().name())
+                        .expectedLocationCode(item.getLocationCode())
+                        .capturedAt(now)
+                        .build())
+                .toList();
+        snapshotRepo.saveAll(snapshot);
+
         Map<String, Object> detail = new HashMap<>();
         detail.put("name", session.getName());
         detail.put("locationCode", session.getLocationCode());
+        detail.put("expectedItems", snapshot.size());
         auditEventService.record(authentication.getName(), "INVENTORY_SESSION_CREATED",
                 "InventorySession", String.valueOf(session.getId()), detail);
         return session;
@@ -64,7 +82,12 @@ public class InventoryController {
             throw new IllegalStateException("Inventory session is closed");
         }
         String barcode = body.barcode().trim();
-        var item = bookItemRepository.findByBarcode(barcode);
+        Optional<InventoryScan> previous = scanRepo.findBySessionIdAndBarcode(id, barcode);
+        if (previous.isPresent()) {
+            return scanResult(previous.get(), previous.get().getBookItemId() != null, true);
+        }
+
+        Optional<BookItem> item = bookItemRepository.findByBarcode(barcode);
         InventoryScan scan = scanRepo.save(InventoryScan.builder()
                 .session(session)
                 .barcode(barcode)
@@ -75,7 +98,16 @@ public class InventoryController {
         auditEventService.record(authentication.getName(), "INVENTORY_ITEM_SCANNED",
                 "InventorySession", String.valueOf(session.getId()),
                 Map.of("scanId", scan.getId(), "found", item.isPresent()));
-        return Map.of("scanId", scan.getId(), "found", item.isPresent());
+        return scanResult(scan, item.isPresent(), false);
+    }
+
+    private static Map<String, Object> scanResult(InventoryScan scan, boolean found, boolean duplicate) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("scanId", scan.getId());
+        result.put("found", found);
+        result.put("duplicate", duplicate);
+        result.put("barcode", scan.getBarcode());
+        return result;
     }
 
     @PostMapping("/sessions/{id}/close")
@@ -84,14 +116,15 @@ public class InventoryController {
         InventorySession session = sessionRepo.findByIdForUpdate(id)
                 .orElseThrow(() -> new EntityNotFoundException("Inventory session not found"));
         if (!"OPEN".equals(session.getStatus())) {
-            throw new IllegalStateException("Inventory session is already closed");
+            // A retry after a response loss returns the already-closed session.
+            return session;
         }
         session.setStatus("CLOSED");
         session.setClosedAt(Instant.now());
         InventorySession saved = sessionRepo.save(session);
+        Map<String, Object> report = reconciliationCounts(saved.getId());
         auditEventService.record(authentication.getName(), "INVENTORY_SESSION_CLOSED",
-                "InventorySession", String.valueOf(saved.getId()),
-                Map.of("scanCount", scanRepo.countBySessionId(saved.getId())));
+                "InventorySession", String.valueOf(saved.getId()), report);
         return saved;
     }
 
@@ -100,10 +133,101 @@ public class InventoryController {
     public Map<String, Object> report(@PathVariable Long id) {
         InventorySession session = sessionRepo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Inventory session not found"));
-        List<InventoryScan> scans = scanRepo.findBySessionId(id);
+        List<InventorySnapshotItem> expected = snapshotRepo.findBySessionIdOrderByBarcodeAsc(id);
+        List<InventoryScan> scans = scanRepo.findBySessionIdOrderByScannedAtAsc(id);
+
+        Set<Long> expectedIds = expected.stream().map(InventorySnapshotItem::getBookItemId)
+                .collect(Collectors.toSet());
+        Set<Long> scannedIds = scans.stream().map(InventoryScan::getBookItemId)
+                .filter(Objects::nonNull).collect(Collectors.toSet());
+        Set<Long> foundExpected = new HashSet<>(expectedIds);
+        foundExpected.retainAll(scannedIds);
+
+        List<InventorySnapshotItem> missing = expected.stream()
+                .filter(item -> !scannedIds.contains(item.getBookItemId())).toList();
+        List<InventoryScan> unexpected = scans.stream()
+                .filter(scan -> scan.getBookItemId() != null && !expectedIds.contains(scan.getBookItemId()))
+                .toList();
+
+        List<BookItem> current = bookItemRepository.findAllById(expectedIds);
+        Map<Long, BookItem> currentById = current.stream()
+                .collect(Collectors.toMap(BookItem::getId, Function.identity()));
+        List<Map<String, Object>> changedItems = new ArrayList<>();
+        for (InventorySnapshotItem snapshot : expected) {
+            BookItem now = currentById.get(snapshot.getBookItemId());
+            if (now == null || !Objects.equals(snapshot.getExpectedStatus(), now.getStatus().name())
+                    || !Objects.equals(snapshot.getExpectedLocationCode(), now.getLocationCode())
+                    || !Boolean.TRUE.equals(now.getActive())) {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("bookItemId", snapshot.getBookItemId());
+                row.put("barcode", snapshot.getBarcode());
+                row.put("expectedStatus", snapshot.getExpectedStatus());
+                row.put("currentStatus", now == null ? "DELETED_OR_UNAVAILABLE" : now.getStatus().name());
+                row.put("expectedLocationCode", snapshot.getExpectedLocationCode());
+                row.put("currentLocationCode", now == null ? null : now.getLocationCode());
+                changedItems.add(row);
+            }
+        }
+
         long found = scans.stream().filter(scan -> scan.getBookItemId() != null).count();
         long unknown = scans.size() - found;
-        return Map.of("session", session, "totalScans", scans.size(),
-                "foundItems", found, "unknownBarcodes", unknown, "scans", scans);
+        List<Map<String, Object>> scanRows = scans.stream().map(scan -> {
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("id", scan.getId());
+            row.put("barcode", scan.getBarcode());
+            row.put("bookItemId", scan.getBookItemId());
+            row.put("scannedAt", scan.getScannedAt());
+            row.put("scannedBy", scan.getScannedBy());
+            row.put("expected", scan.getBookItemId() != null && expectedIds.contains(scan.getBookItemId()));
+            return row;
+        }).toList();
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("session", session);
+        result.put("totalScans", scans.size());
+        result.put("foundItems", found);
+        result.put("unknownBarcodes", unknown);
+        result.put("expectedItems", expected.size());
+        result.put("foundExpectedItems", foundExpected.size());
+        result.put("missingItems", missing.stream().map(InventoryController::snapshotRow).toList());
+        result.put("unexpectedItems", unexpected.stream().map(InventoryController::scanRow).toList());
+        result.put("changedItems", changedItems);
+        result.put("scans", scanRows);
+        return result;
+    }
+
+    private Map<String, Object> reconciliationCounts(Long sessionId) {
+        List<InventorySnapshotItem> expected = snapshotRepo.findBySessionIdOrderByBarcodeAsc(sessionId);
+        List<InventoryScan> scans = scanRepo.findBySessionIdOrderByScannedAtAsc(sessionId);
+        Set<Long> expectedIds = expected.stream().map(InventorySnapshotItem::getBookItemId).collect(Collectors.toSet());
+        Set<Long> scannedIds = scans.stream().map(InventoryScan::getBookItemId).filter(Objects::nonNull).collect(Collectors.toSet());
+        long missing = expected.stream().filter(item -> !scannedIds.contains(item.getBookItemId())).count();
+        long unexpected = scans.stream().filter(scan -> scan.getBookItemId() != null && !expectedIds.contains(scan.getBookItemId())).count();
+        long unknown = scans.stream().filter(scan -> scan.getBookItemId() == null).count();
+        return Map.of("expectedItems", expected.size(), "scannedRows", scans.size(),
+                "missingItems", missing, "unexpectedItems", unexpected, "unknownBarcodes", unknown);
+    }
+
+    private static Map<String, Object> snapshotRow(InventorySnapshotItem item) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("bookItemId", item.getBookItemId());
+        row.put("barcode", item.getBarcode());
+        row.put("expectedStatus", item.getExpectedStatus());
+        row.put("expectedLocationCode", item.getExpectedLocationCode());
+        return row;
+    }
+
+    private static Map<String, Object> scanRow(InventoryScan scan) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("scanId", scan.getId());
+        row.put("barcode", scan.getBarcode());
+        row.put("bookItemId", scan.getBookItemId());
+        row.put("scannedAt", scan.getScannedAt());
+        return row;
+    }
+
+    private static String normalize(String value) {
+        if (value == null || value.isBlank()) return null;
+        return value.trim();
     }
 }
