@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
-import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -80,9 +79,14 @@ public class StaffInvitationService {
                     deliveryFailure);
         }
 
-        transactionTemplate.executeWithoutResult(status ->
-                invitations.deleteByEmailIgnoreCaseAndAcceptedAtIsNullAndIdNot(
-                        email, prepared.invitationId()));
+        try {
+            transactionTemplate.executeWithoutResult(status ->
+                    invitations.deleteByEmailIgnoreCaseAndAcceptedAtIsNullAndIdNot(
+                            email, prepared.invitationId()));
+        } catch (RuntimeException cleanupFailure) {
+            // Delivery already succeeded. Keep the new capability usable; stale invites
+            // are still bounded by expiry and the scheduled cleanup job.
+        }
         return GENERIC_RESPONSE;
     }
 
