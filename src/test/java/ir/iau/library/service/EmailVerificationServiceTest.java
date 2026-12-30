@@ -81,7 +81,7 @@ class EmailVerificationServiceTest {
                 org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender).send(mailCaptor.capture());
         assertThat(mailCaptor.getValue().getTo()).containsExactly("member@example.test");
-        assertThat(mailCaptor.getValue().getText()).contains("/verify-email?token=");
+        assertThat(mailCaptor.getValue().getText()).contains("/verify-email#token=");
         assertThat(mailCaptor.getValue().getText()).doesNotContain(persisted.getTokenHash());
         verify(transactions).executeWithoutResult(any());
         verify(tokens).deleteByEmailIgnoreCaseAndUsedAtIsNullAndIdNot("member@example.test", 42L);
