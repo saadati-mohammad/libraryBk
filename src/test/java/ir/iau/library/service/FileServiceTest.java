@@ -21,6 +21,8 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -115,6 +117,31 @@ class FileServiceTest {
 
         assertThat(response.isSuccess()).isFalse();
         // The DB record must NOT be deleted when the disk path is rejected.
+        verify(fileAttachmentRepository, never()).delete(any(FileAttachment.class));
+    }
+
+    @Test
+    void downloadAndDeleteRefuseAFileSymlinkThatTargetsOutsideTheUploadRoot() throws Exception {
+        Path outside = uploadRoot.getParent().resolve("outside-secret.txt");
+        Files.writeString(outside, "private");
+        Path link = uploadRoot.resolve("linked-secret.txt");
+        try {
+            Files.createSymbolicLink(link, outside);
+        } catch (UnsupportedOperationException | SecurityException | java.io.IOException unavailable) {
+            assumeTrue(false, "Symbolic links are unavailable on this test platform");
+        }
+
+        FileAttachment tampered = FileAttachment.builder()
+                .id(3L)
+                .filePath(link.toString())
+                .build();
+        when(fileAttachmentRepository.findById(3L)).thenReturn(Optional.of(tampered));
+
+        assertThatThrownBy(() -> fileService.downloadFile(3L)).isInstanceOf(Exception.class);
+        ApiResponse<String> response = fileService.deleteFile(3L);
+
+        assertThat(response.isSuccess()).isFalse();
+        assertThat(Files.readString(outside)).isEqualTo("private");
         verify(fileAttachmentRepository, never()).delete(any(FileAttachment.class));
     }
 
