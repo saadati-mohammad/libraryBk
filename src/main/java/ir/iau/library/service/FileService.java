@@ -19,7 +19,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -93,10 +92,22 @@ public class FileService {
                 return ApiResponse.error("Invalid storage target");
             }
 
+            createdFile = targetLocation;
+            if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+                Path rollbackTarget = targetLocation;
+                org.springframework.transaction.support.TransactionSynchronizationManager
+                        .registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
+                            @Override
+                            public void afterCompletion(int status) {
+                                if (status != org.springframework.transaction.support.TransactionSynchronization.STATUS_COMMITTED) {
+                                    deleteCreatedFileQuietly(rollbackTarget);
+                                }
+                            }
+                        });
+            }
             try (var input = file.getInputStream()) {
                 Files.copy(input, targetLocation);
             }
-            createdFile = targetLocation;
 
             // ایجاد رکورد در پایگاه داده
             FileAttachment.FileAttachmentBuilder fileBuilder = FileAttachment.builder()
