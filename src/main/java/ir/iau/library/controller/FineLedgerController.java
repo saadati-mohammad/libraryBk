@@ -33,15 +33,17 @@ public class FineLedgerController {
 
     @GetMapping("/ledger/backfill/preview")
     public FineLedgerService.BackfillResult previewLegacyBackfill(
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "100") int limit) {
-        return ledgerService.previewLegacyBackfill(limit);
+        return ledgerService.previewLegacyBackfill(page, limit);
     }
 
     @PostMapping("/ledger/backfill")
     public FineLedgerService.BackfillResult backfillLegacy(
+            @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "100") int limit,
             Authentication authentication) {
-        return ledgerService.backfillLegacy(limit, authentication.getName());
+        return ledgerService.backfillLegacy(page, limit, authentication.getName());
     }
 
     @PostMapping("/{fineId}/ledger/adjustments")

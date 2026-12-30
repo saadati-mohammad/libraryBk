@@ -82,8 +82,14 @@ public class FineLedgerService {
 
     @Transactional(readOnly = true)
     public BackfillResult previewLegacyBackfill(int requestedLimit) {
+        return previewLegacyBackfill(0, requestedLimit);
+    }
+
+    @Transactional(readOnly = true)
+    public BackfillResult previewLegacyBackfill(int requestedPage, int requestedLimit) {
         int limit = normalizeLimit(requestedLimit);
-        var page = fines.findAllByOrderByCreatedAtDesc(PageRequest.of(0, limit,
+        int pageNumber = normalizePage(requestedPage);
+        var page = fines.findAllByOrderByCreatedAtDesc(PageRequest.of(pageNumber, limit,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
         int existing = 0;
         int eligible = 0;
@@ -97,13 +103,20 @@ public class FineLedgerService {
                 review++;
             }
         }
-        return new BackfillResult(page.getNumberOfElements(), eligible, existing, review, limit);
+        return new BackfillResult(pageNumber, page.getNumberOfElements(), eligible, existing, review,
+                page.hasNext(), limit);
     }
 
     @Transactional
     public BackfillResult backfillLegacy(int requestedLimit, String actor) {
+        return backfillLegacy(0, requestedLimit, actor);
+    }
+
+    @Transactional
+    public BackfillResult backfillLegacy(int requestedPage, int requestedLimit, String actor) {
         int limit = normalizeLimit(requestedLimit);
-        var page = fines.findAllByOrderByCreatedAtDesc(PageRequest.of(0, limit,
+        int pageNumber = normalizePage(requestedPage);
+        var page = fines.findAllByOrderByCreatedAtDesc(PageRequest.of(pageNumber, limit,
                 Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
         int existing = 0;
         int imported = 0;
@@ -148,13 +161,15 @@ public class FineLedgerService {
         }
 
         Map<String, Object> detail = new HashMap<>();
+        detail.put("page", pageNumber);
         detail.put("scanned", page.getNumberOfElements());
         detail.put("imported", imported);
         detail.put("alreadyHadLedger", existing);
         detail.put("requiresManualReview", review);
         detail.put("limit", limit);
         auditEventService.record(actor, "FINE_LEDGER_LEGACY_BACKFILL", "FineLedger", "batch", detail);
-        return new BackfillResult(page.getNumberOfElements(), imported, existing, review, limit);
+        return new BackfillResult(pageNumber, page.getNumberOfElements(), imported, existing,
+                review, page.hasNext(), limit);
     }
 
     @Transactional
@@ -296,8 +311,12 @@ public class FineLedgerService {
                 || fine.getStatus() == null) return false;
         long paymentTotal = 0;
         for (Payment payment : legacyPayments) {
-            if (payment.getAmount() == null || payment.getAmount() <= 0) return false;
-            if (payment.getReversedAt() == null) paymentTotal += payment.getAmount();
+            // A historical reversal has no original ledger provenance and cannot be
+            // reconstructed safely from the current balance alone. Route it to review.
+            if (payment.getAmount() == null || payment.getAmount() <= 0 || payment.getReversedAt() != null) {
+                return false;
+            }
+            paymentTotal += payment.getAmount();
         }
         if (paymentTotal != fine.getPaidAmount()) return false;
         if (fine.getStatus() == FineStatus.WAIVED) {
@@ -310,12 +329,19 @@ public class FineLedgerService {
         return Math.min(Math.max(1, requestedLimit), 500);
     }
 
+    private static int normalizePage(int requestedPage) {
+        if (requestedPage < 0 || requestedPage > 100000) {
+            throw new IllegalArgumentException("Backfill page must be between 0 and 100000");
+        }
+        return requestedPage;
+    }
+
     private static void requireReason(String reason) {
         if (reason == null || reason.isBlank() || reason.length() > 500) {
             throw new IllegalArgumentException("A reason of 1 to 500 characters is required");
         }
     }
 
-    public record BackfillResult(int scanned, int imported, int alreadyHadLedger,
-                                 int requiresManualReview, int limit) {}
+    public record BackfillResult(int page, int scanned, int imported, int alreadyHadLedger,
+                                 int requiresManualReview, boolean hasNext, int limit) {}
 }
