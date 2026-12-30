@@ -113,7 +113,7 @@ public class EmailVerificationService {
                 .build();
         token = tokens.save(token);
 
-        String link = publicUrl.replaceAll("/+$", "") + "/verify-email?token="
+        String link = publicUrl.replaceAll("/+$", "") + "/verify-email#token="
                 + java.net.URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
