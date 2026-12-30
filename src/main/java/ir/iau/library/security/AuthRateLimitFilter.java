@@ -36,6 +36,10 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private int emailVerificationLimit = 10;
     @Value("${app.security.rate-limit.email-verification.window:PT1H}")
     private Duration emailVerificationWindow = Duration.ofHours(1);
+    @Value("${app.security.rate-limit.staff-invitation.limit:5}")
+    private int staffInvitationLimit = 5;
+    @Value("${app.security.rate-limit.staff-invitation.window:PT1H}")
+    private Duration staffInvitationWindow = Duration.ofHours(1);
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 
     public AuthRateLimitFilter(ObjectMapper mapper,
@@ -76,11 +80,11 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         boolean staffInvitation = "/api/auth/staff-invitations/accept".equals(path);
         boolean device = path.startsWith("/api/device-inputs/") || path.startsWith("/api/phone-scanner/sessions/");
         Duration window = login ? loginWindow : registration ? safeRegistrationWindow()
-                : emailVerification ? safeEmailVerificationWindow() : staffInvitation ? safeEmailVerificationWindow()
+                : emailVerification ? safeEmailVerificationWindow() : staffInvitation ? safeStaffInvitationWindow()
                 : device ? deviceWindow : resetWindow;
         int limit = login ? loginLimit : registration ? Math.max(1, registrationLimit)
                 : emailVerification ? Math.max(1, emailVerificationLimit)
-                : staffInvitation ? Math.max(1, emailVerificationLimit) : device ? deviceLimit : resetLimit;
+                : staffInvitation ? Math.max(1, staffInvitationLimit) : device ? deviceLimit : resetLimit;
         String scope = path.startsWith("/api/device-inputs/") ? "/api/device-inputs/*/heartbeat"
                 : path.startsWith("/api/phone-scanner/sessions/") ? "/api/phone-scanner/sessions/*/scans"
                 : path;
@@ -120,6 +124,11 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
                 ? Duration.ofHours(1) : emailVerificationWindow;
     }
 
+    private Duration safeStaffInvitationWindow() {
+        return staffInvitationWindow == null || staffInvitationWindow.isNegative() || staffInvitationWindow.isZero()
+                ? Duration.ofHours(1) : staffInvitationWindow;
+    }
+
     private void prune(long now) {
         windows.forEach((key, bucket) -> {
             synchronized (bucket) {
@@ -127,6 +136,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
                 if (deviceWindow.compareTo(longestWindow) > 0) longestWindow = deviceWindow;
                 if (safeRegistrationWindow().compareTo(longestWindow) > 0) longestWindow = safeRegistrationWindow();
                 if (safeEmailVerificationWindow().compareTo(longestWindow) > 0) longestWindow = safeEmailVerificationWindow();
+                if (safeStaffInvitationWindow().compareTo(longestWindow) > 0) longestWindow = safeStaffInvitationWindow();
                 if (bucket.events.isEmpty() || now - bucket.events.peekLast() > longestWindow.toMillis()) {
                     windows.remove(key, bucket);
                 }
