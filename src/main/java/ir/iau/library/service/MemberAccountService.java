@@ -73,6 +73,16 @@ public class MemberAccountService {
         reservationService.cancelReservationForPerson(reservationId, person.getId());
     }
 
+    public MemberLoanDto loan(String username, Long loanId) {
+        Person person = member(username).getPerson();
+        ir.iau.library.entity.BookLoan loan = loans.findById(loanId)
+                .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
+        if (loan.getPerson() == null || !person.getId().equals(loan.getPerson().getId())) {
+            throw new AccessDeniedException("Loan does not belong to the authenticated member");
+        }
+        return MemberLoanDto.from(loan);
+    }
+
     public MemberLoanDto renewLoan(String username, Long loanId) {
         Person person = member(username).getPerson();
         // Delegate to the canonical renewal logic (policy/limits/hold checks) in BookLoanService.
