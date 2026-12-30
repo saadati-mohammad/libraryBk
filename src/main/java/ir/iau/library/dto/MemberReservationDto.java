@@ -5,7 +5,9 @@ import java.time.LocalDate;
 
 public record MemberReservationDto(Long id, Long bookId, String title, String author,
                                    Long workId, String workTitle,
-                                   LocalDate reservationDate, LocalDate expiryDate, String status) {
+                                   LocalDate reservationDate, LocalDate expiryDate, String status,
+                                   Integer queuePosition, String pickupLocation,
+                                   LocalDate pickupExpiryDate, LocalDate suspendedUntil) {
     public static MemberReservationDto from(Reservation reservation) {
         Long workId = null;
         String workTitle = null;
@@ -18,6 +20,8 @@ public record MemberReservationDto(Long id, Long bookId, String title, String au
         return new MemberReservationDto(reservation.getId(), reservation.getBook().getId(),
                 reservation.getBook().getTitle(), reservation.getBook().getAuthor(),
                 workId, workTitle,
-                reservation.getReservationDate(), reservation.getExpiryDate(), reservation.getStatus().name());
+                reservation.getReservationDate(), reservation.getExpiryDate(), reservation.getStatus().name(),
+                reservation.getQueuePosition(), reservation.getPickupLocation(),
+                reservation.getPickupExpiryDate(), reservation.getSuspendedUntil());
     }
 }

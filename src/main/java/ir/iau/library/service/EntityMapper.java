@@ -105,6 +105,10 @@ public class EntityMapper {
                 .reservationDate(reservation.getReservationDate())
                 .expiryDate(reservation.getExpiryDate())
                 .status(reservation.getStatus() == null ? null : reservation.getStatus().name())
+                .queuePosition(reservation.getQueuePosition())
+                .pickupLocation(reservation.getPickupLocation())
+                .pickupExpiryDate(reservation.getPickupExpiryDate())
+                .suspendedUntil(reservation.getSuspendedUntil())
                 .person(toDto(reservation.getPerson()))
                 .book(toDto(reservation.getBook()))
                 .build();

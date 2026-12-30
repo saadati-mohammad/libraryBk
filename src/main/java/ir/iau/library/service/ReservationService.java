@@ -78,7 +78,9 @@ public class ReservationService {
                 .status(ReservationStatus.ACTIVE)
                 .build();
 
-        return reservationRepository.save(reservation);
+        Reservation saved = reservationRepository.save(reservation);
+        reindexQueue(book);
+        return saved;
     }
 
     @org.springframework.transaction.annotation.Transactional(
@@ -117,7 +119,9 @@ public class ReservationService {
         bookLoanService.createLoan(loanRequest);
 
         reservation.setStatus(ReservationStatus.FULFILLED);
-        return reservationRepository.save(reservation);
+        Reservation saved = reservationRepository.save(reservation);
+        reindexQueue(book);
+        return saved;
     }
 
     public Reservation cancelReservation(Long reservationId) {
@@ -128,6 +132,7 @@ public class ReservationService {
         }
         reservation.setStatus(ReservationStatus.CANCELLED);
         Reservation saved = reservationRepository.save(reservation);
+        reindexQueue(saved.getBook());
         notifyReservationEvent(saved, "RESERVATION_CANCELLED", "رزرو لغو شد", "رزرو کتاب «" + (saved.getBook() != null ? saved.getBook().getTitle() : "") + "» لغو شد.");
         return saved;
     }
@@ -157,10 +162,28 @@ public class ReservationService {
         List<Reservation> toExpire = reservationRepository.findByExpiryDateBeforeAndStatus(today, ReservationStatus.ACTIVE);
         toExpire.forEach(r -> r.setStatus(ReservationStatus.EXPIRED));
         List<Reservation> saved = reservationRepository.saveAll(toExpire);
+        toExpire.stream().map(Reservation::getBook).filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toMap(Book::getId, book -> book, (left, right) -> left))
+                .values().forEach(this::reindexQueue);
         for (Reservation r : saved) {
             notifyReservationEvent(r, "RESERVATION_EXPIRED", "رزرو منقضی شد", "رزرو کتاب «" + (r.getBook() != null ? r.getBook().getTitle() : "") + "» منقضی شد.");
         }
         return saved;
+    }
+
+    /** Keeps queue positions contiguous after every membership change. Caller holds the book lock on create/fulfil. */
+    private void reindexQueue(Book book) {
+        if (book == null || book.getId() == null) return;
+        List<Reservation> active = reservationRepository.findByBookAndStatusOrderByReservationDateAscIdAsc(
+                book, ReservationStatus.ACTIVE);
+        for (int index = 0; index < active.size(); index++) {
+            Reservation row = active.get(index);
+            int position = index + 1;
+            if (!java.util.Objects.equals(row.getQueuePosition(), position)) {
+                row.setQueuePosition(position);
+                reservationRepository.save(row);
+            }
+        }
     }
 
     private void notifyReservationEvent(Reservation reservation, String type, String title, String body) {

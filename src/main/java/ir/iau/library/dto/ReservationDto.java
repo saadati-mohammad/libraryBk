@@ -21,6 +21,10 @@ public class ReservationDto {
     private LocalDate reservationDate;
     private LocalDate expiryDate;
     private String status;
+    private Integer queuePosition;
+    private String pickupLocation;
+    private LocalDate pickupExpiryDate;
+    private LocalDate suspendedUntil;
     private PersonDto person;
     private BookDto book;
 }
