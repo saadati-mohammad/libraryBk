@@ -106,10 +106,18 @@ public class ReservationService {
                 || !bookId.equals(reservation.getBook().getId())) {
             throw new IllegalStateException("Reservation ownership changed; reload before fulfilling");
         }
-        // Only an ACTIVE reservation can be fulfilled; reject double-fulfilment.
-        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
-            throw new IllegalStateException("Only an active reservation can be fulfilled (current status: "
-                    + reservation.getStatus() + ").");
+        // Only the first, non-suspended and unexpired active reservation may be checked out.
+        requireActive(reservation);
+        LocalDate today = LocalDate.now(clock);
+        if (reservation.getExpiryDate() != null && reservation.getExpiryDate().isBefore(today)) {
+            throw new IllegalStateException("The reservation has expired and cannot be fulfilled");
+        }
+        if (reservation.getSuspendedUntil() != null && reservation.getSuspendedUntil().isAfter(today)) {
+            throw new IllegalStateException("A suspended reservation cannot be fulfilled");
+        }
+        List<Reservation> queue = reservationRepository.findQueueByBook(book, ReservationStatus.ACTIVE, today);
+        if (queue.isEmpty() || !reservationId.equals(queue.get(0).getId())) {
+            throw new IllegalStateException("Only the first active reservation in the queue can be fulfilled");
         }
 
         // A fulfilled reservation is an actual checkout. The loan service re-enters the
@@ -251,14 +259,40 @@ public class ReservationService {
 
     public List<Reservation> expireOverdueReservations() {
         LocalDate today = LocalDate.now(clock);
-        List<Reservation> toExpire = reservationRepository.findByExpiryDateBeforeAndStatus(today, ReservationStatus.ACTIVE);
-        toExpire.forEach(r -> r.setStatus(ReservationStatus.EXPIRED));
-        List<Reservation> saved = reservationRepository.saveAll(toExpire);
-        toExpire.stream().map(Reservation::getBook).filter(java.util.Objects::nonNull)
-                .collect(java.util.stream.Collectors.toMap(Book::getId, book -> book, (left, right) -> left))
-                .values().forEach(this::reindexQueue);
-        for (Reservation r : saved) {
-            notifyReservationEvent(r, "RESERVATION_EXPIRED", "رزرو منقضی شد", "رزرو کتاب «" + (r.getBook() != null ? r.getBook().getTitle() : "") + "» منقضی شد.");
+        List<Reservation> candidates = reservationRepository.findByExpiryDateBeforeAndStatus(
+                today, ReservationStatus.ACTIVE);
+        if (candidates.isEmpty()) return List.of();
+
+        // Match the global mutation lock order: Person -> Book -> Reservation.
+        List<Long> personIds = candidates.stream().map(row -> row.getPerson().getId())
+                .distinct().sorted().toList();
+        List<Long> bookIds = candidates.stream().map(row -> row.getBook().getId())
+                .distinct().sorted().toList();
+        personIds.forEach(personId -> personRepository.findByIdForUpdate(personId)
+                .orElseThrow(() -> new EntityNotFoundException("Person not found")));
+        java.util.Map<Long, Book> lockedBooks = new java.util.LinkedHashMap<>();
+        for (Long bookId : bookIds) {
+            Book book = bookRepository.findByIdForUpdate(bookId)
+                    .orElseThrow(() -> new EntityNotFoundException("Book not found"));
+            lockedBooks.put(bookId, book);
+        }
+
+        List<Reservation> saved = new java.util.ArrayList<>();
+        List<Long> reservationIds = candidates.stream().map(Reservation::getId).sorted().toList();
+        for (Long reservationId : reservationIds) {
+            Reservation row = reservationRepository.findByIdForUpdate(reservationId)
+                    .orElseThrow(() -> new EntityNotFoundException("Reservation not found"));
+            if (row.getStatus() == ReservationStatus.ACTIVE && row.getExpiryDate() != null
+                    && row.getExpiryDate().isBefore(today)) {
+                row.setStatus(ReservationStatus.EXPIRED);
+                saved.add(reservationRepository.save(row));
+            }
+        }
+        lockedBooks.values().forEach(this::reindexQueue);
+        for (Reservation row : saved) {
+            recordReservationChange(row, "RESERVATION_EXPIRED", "system", Map.of());
+            notifyReservationEvent(row, "RESERVATION_EXPIRED", "رزرو منقضی شد",
+                    "رزرو کتاب «" + (row.getBook() != null ? row.getBook().getTitle() : "") + "» منقضی شد.");
         }
         return saved;
     }
