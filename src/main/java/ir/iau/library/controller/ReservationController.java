@@ -68,7 +68,7 @@ public class ReservationController {
             @RequestHeader(name = "Idempotency-Key") String rawKey,
             Authentication authentication) {
         return mutateReservation("cancel", id, rawKey, authentication,
-                () -> reservationService.cancelReservation(id));
+                () -> reservationService.cancelReservation(id, authentication.getName()));
     }
 
     private ResponseEntity<ReservationDto> mutateReservation(String action, Long id, String rawKey,
