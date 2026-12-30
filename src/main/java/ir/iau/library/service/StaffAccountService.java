@@ -56,13 +56,16 @@ public class StaffAccountService {
                 && staffAccounts.countByRoleAndActiveTrue(ir.iau.library.entity.StaffRole.ADMIN) <= 1) {
             throw new IllegalStateException("At least one active administrator must remain");
         }
+        boolean credentialsChanged = account.getRole() != request.role();
         account.setDisplayName(request.displayName().strip());
         account.setEmail(request.email().strip().toLowerCase(Locale.ROOT));
         ensureEmailAvailable(account.getEmail(), account.getId());
         account.setRole(request.role());
         if (request.password() != null && !request.password().isBlank()) {
             account.setPasswordHash(passwordEncoder.encode(request.password()));
+            credentialsChanged = true;
         }
+        if (credentialsChanged) invalidateSessions(account);
         return StaffAccountDto.from(account);
     }
 
@@ -76,14 +79,26 @@ public class StaffAccountService {
                 && staffAccounts.countByRoleAndActiveTrue(ir.iau.library.entity.StaffRole.ADMIN) <= 1) {
             throw new IllegalStateException("At least one active administrator must remain");
         }
-        account.setActive(false);
+        if (account.isActive()) {
+            account.setActive(false);
+            invalidateSessions(account);
+        }
         return StaffAccountDto.from(account);
     }
 
     public StaffAccountDto reactivate(long id) {
         StaffAccount account = find(id);
-        account.setActive(true);
+        if (!account.isActive()) {
+            account.setActive(true);
+            // Tokens issued before deactivation must not become valid again after reactivation.
+            invalidateSessions(account);
+        }
         return StaffAccountDto.from(account);
+    }
+
+    /** Invalidate every access token issued before this account-state change. */
+    private static void invalidateSessions(StaffAccount account) {
+        account.setAuthVersion(Math.addExact(account.getAuthVersion(), 1L));
     }
 
     private StaffAccount find(long id) {
