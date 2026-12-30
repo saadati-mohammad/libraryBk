@@ -89,7 +89,7 @@ class StaffInvitationServiceTest {
                 org.mockito.ArgumentCaptor.forClass(SimpleMailMessage.class);
         verify(mailSender).send(mailCaptor.capture());
         assertThat(mailCaptor.getValue().getTo()).containsExactly("new.staff@example.test");
-        assertThat(mailCaptor.getValue().getText()).contains("/accept-invitation?token=");
+        assertThat(mailCaptor.getValue().getText()).contains("/accept-invitation#token=");
         assertThat(mailCaptor.getValue().getText()).doesNotContain(persisted.getTokenHash());
         verify(invitations).deleteByEmailIgnoreCaseAndAcceptedAtIsNullAndIdNot(
                 "new.staff@example.test", 42L);
