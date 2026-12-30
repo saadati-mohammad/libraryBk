@@ -39,7 +39,8 @@ class LocalStorageServiceTest {
                 new ByteArrayInputStream(content), content.length, "text/plain");
 
         assertThat(key).isEqualTo("messages/42/note.txt");
-        assertThat(storage.read(key)).contains(content);
+        assertThat(storage.read(key)).isPresent();
+        assertThat(storage.read(key).orElseThrow()).containsExactly(content);
         storage.delete(key);
         assertThat(storage.read(key)).isEmpty();
     }
@@ -103,6 +104,11 @@ class LocalStorageServiceTest {
                 new ByteArrayInputStream(content), content.length, "text/plain"))
                 .isInstanceOf(IOException.class);
         assertThat(Files.exists(outside.resolve("new.txt"))).isFalse();
+        assertThat(Files.exists(outside.resolve("new"))).isFalse();
+        assertThatThrownBy(() -> storage.store("escape/new", "nested.txt",
+                new ByteArrayInputStream(content), content.length, "text/plain"))
+                .isInstanceOf(IOException.class);
+        assertThat(Files.exists(outside.resolve("new"))).isFalse();
     }
 
     @Test
