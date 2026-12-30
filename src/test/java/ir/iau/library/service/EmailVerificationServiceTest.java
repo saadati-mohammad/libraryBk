@@ -88,6 +88,36 @@ class EmailVerificationServiceTest {
     }
 
     @Test
+    void requestFailsClosedWhenMailHostIsMissing() {
+        ReflectionTestUtils.setField(service, "mailHost", "");
+
+        assertThatThrownBy(() -> service.request("member@example.test"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode())
+                        .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        verifyNoInteractions(tokens, mailSender);
+    }
+
+    @Test
+    void failedSmtpDeliveryDeletesTheUndeliveredVerificationCapability() {
+        when(tokens.findTopByEmailIgnoreCaseAndCreatedAtAfterOrderByCreatedAtDesc(
+                eq("member@example.test"), any(Instant.class))).thenReturn(Optional.empty());
+        when(tokens.save(any(EmailVerificationToken.class))).thenAnswer(invocation -> {
+            EmailVerificationToken token = invocation.getArgument(0);
+            token.setId(43L);
+            return token;
+        });
+        doThrow(new org.springframework.mail.MailSendException("SMTP unavailable"))
+                .when(mailSender).send(any(SimpleMailMessage.class));
+
+        assertThatThrownBy(() -> service.request("member@example.test"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode())
+                        .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+        verify(tokens).deleteById(43L);
+    }
+
+    @Test
     void verifyConsumesValidTokenExactlyOnce() throws Exception {
         String rawToken = "one-time-verification-token-value-123456";
         String digest = sha256(rawToken);
