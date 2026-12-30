@@ -67,16 +67,16 @@ public class StaffInvitationService {
 
         try {
             sender.send(prepared.message());
-        } catch (RuntimeException deliveryFailure) {
+        } catch (RuntimeException ignoredDeliveryFailure) {
             try {
                 transactionTemplate.executeWithoutResult(status ->
                         invitations.deleteById(prepared.invitationId()));
             } catch (RuntimeException cleanupFailure) {
                 // Never log or expose the raw capability; expiration cleanup is the fallback.
             }
+            // Do not propagate provider exceptions: they may retain the failed mail body and raw token.
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Staff invitation could not be delivered. Check the mail provider configuration.",
-                    deliveryFailure);
+                    "Staff invitation could not be delivered. Check the mail provider configuration.");
         }
 
         try {
