@@ -68,7 +68,7 @@ public class StaffInvitationService {
 
         try {
             sender.send(prepared.message());
-        } catch (MailException | IllegalStateException deliveryFailure) {
+        } catch (RuntimeException deliveryFailure) {
             try {
                 transactionTemplate.executeWithoutResult(status ->
                         invitations.deleteById(prepared.invitationId()));
