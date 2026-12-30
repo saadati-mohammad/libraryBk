@@ -2,6 +2,11 @@ package ir.iau.library.service;
 
 import ir.iau.library.entity.MembershipPlan;
 import ir.iau.library.repository.MembershipPlanRepository;
+import ir.iau.library.repository.PersonRepository;
+import ir.iau.library.entity.Person;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,6 +19,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MembershipPlanService {
     private final MembershipPlanRepository repository;
+    private final PersonRepository people;
+    private final AuditEventService auditEventService;
 
     @Transactional(readOnly = true)
     public List<MembershipPlan> list() { return repository.findAll(); }
@@ -59,6 +66,58 @@ public class MembershipPlanService {
         plan.setUpdatedAt(Instant.now());
         return repository.save(plan);
     }
+
+    @Transactional
+    public void delete(Long id) {
+        MembershipPlan plan = get(id);
+        if (people.existsByMembershipPlan_Id(id)) {
+            throw new IllegalStateException("This plan is assigned to members; reassign them before deleting it");
+        }
+        repository.delete(plan);
+    }
+
+    @Transactional
+    public AssignmentResult assignMembers(Long planId, List<Long> personIds, String actor) {
+        if (personIds == null || personIds.isEmpty() || personIds.size() > 500) {
+            throw new IllegalArgumentException("Select between 1 and 500 members");
+        }
+        var uniqueIds = new java.util.LinkedHashSet<>(personIds);
+        if (uniqueIds.size() != personIds.size() || uniqueIds.stream().anyMatch(id -> id == null || id <= 0)) {
+            throw new IllegalArgumentException("Member ids must be positive and unique");
+        }
+
+        MembershipPlan plan = planId == null ? null : get(planId);
+        if (plan != null && !Boolean.TRUE.equals(plan.getActive())) {
+            throw new IllegalArgumentException("An inactive membership plan cannot be newly assigned");
+        }
+
+        var orderedIds = uniqueIds.stream().sorted().toList();
+        int updated = 0;
+        List<Long> changedMemberIds = new ArrayList<>();
+        for (Long personId : orderedIds) {
+            Person person = people.findByIdForUpdate(personId)
+                    .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("Member not found: " + personId));
+            Long currentPlanId = person.getMembershipPlan() == null ? null : person.getMembershipPlan().getId();
+            Long requestedPlanId = plan == null ? null : plan.getId();
+            if (!java.util.Objects.equals(currentPlanId, requestedPlanId)) {
+                person.setMembershipPlan(plan);
+                people.save(person);
+                updated++;
+                changedMemberIds.add(personId);
+            }
+        }
+
+        Map<String, Object> detail = new HashMap<>();
+        detail.put("planId", planId);
+        detail.put("requestedCount", personIds.size());
+        detail.put("updatedCount", updated);
+        detail.put("personIds", changedMemberIds);
+        auditEventService.record(actor, "MEMBERSHIP_PLAN_BULK_ASSIGNED", "MembershipPlan",
+                String.valueOf(planId), detail);
+        return new AssignmentResult(planId, personIds.size(), updated);
+    }
+
+    public record AssignmentResult(Long planId, int requestedCount, int updatedCount) {}
 
     private void validate(MembershipPlan plan) {
         if (plan.getCode() == null || !plan.getCode().matches("[A-Z0-9][A-Z0-9._-]{0,63}")) {

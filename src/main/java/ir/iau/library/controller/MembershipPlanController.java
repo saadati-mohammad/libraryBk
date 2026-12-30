@@ -8,6 +8,9 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import jakarta.validation.Valid;
+import org.springframework.security.core.Authentication;
+import ir.iau.library.dto.BulkMembershipAssignmentRequest;
 
 @RestController
 @RequestMapping("/api/admin/membership-plans")
@@ -28,6 +31,19 @@ public class MembershipPlanController {
     @PostMapping
     public ResponseEntity<MembershipPlanDto> create(@RequestBody MembershipPlanDto dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(MembershipPlanDto.from(service.create(dto.toEntity())));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        service.delete(id);
+    }
+
+    @PutMapping("/assignments")
+    public MembershipPlanService.AssignmentResult assignMembers(
+            @Valid @RequestBody BulkMembershipAssignmentRequest request,
+            Authentication authentication) {
+        return service.assignMembers(request.planId(), request.personIds(), authentication.getName());
     }
 
     @PutMapping("/{id}")

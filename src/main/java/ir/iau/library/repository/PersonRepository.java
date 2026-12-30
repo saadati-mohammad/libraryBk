@@ -43,4 +43,6 @@ public interface PersonRepository extends JpaRepository<Person, Long>, JpaSpecif
 
     /** Members that are not deactivated. Used by the dashboard. */
     long countByActiveTrue();
+
+    boolean existsByMembershipPlan_Id(Long membershipPlanId);
 }
