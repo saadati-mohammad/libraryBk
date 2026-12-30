@@ -20,6 +20,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api/fines")
@@ -41,11 +42,26 @@ public class FineController {
     }
 
     @PostMapping
+    @Transactional
     public org.springframework.http.ResponseEntity<FineDto> create(@Valid @RequestBody CreateFineRequest request,
-                                                                   Authentication authentication) {
-        return org.springframework.http.ResponseEntity.status(HttpStatus.CREATED).body(service.create(
-                request.personId(), request.loanId(), request.amount(),
-                request.reason(), request.note(), authentication.getName()));
+            @RequestHeader(name = "Idempotency-Key") String rawKey,
+            Authentication authentication) {
+        String key = requireKey(rawKey);
+        String scope = "fine:create:" + actorScope(authentication);
+        String fingerprint = idempotencyService.fingerprint(
+                "create", String.valueOf(request.personId()), String.valueOf(request.loanId()),
+                String.valueOf(request.amount()), request.reason(), request.note());
+        var existing = idempotencyService.find(scope, key);
+        if (existing.isPresent()) {
+            IdempotencyRecord record = existing.get();
+            assertReplayMatches(record, fingerprint);
+            return org.springframework.http.ResponseEntity.status(HttpStatus.CREATED).body(service.get(parseFineId(record)));
+        }
+        IdempotencyRecord reservation = idempotencyService.reserve(scope, key, fingerprint);
+        FineDto created = service.create(request.personId(), request.loanId(), request.amount(),
+                request.reason(), request.note(), authentication.getName());
+        idempotencyService.complete(reservation, HttpStatus.CREATED.value(), String.valueOf(created.id()));
+        return org.springframework.http.ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @PostMapping("/{id}/pay")
@@ -88,11 +104,57 @@ public class FineController {
     }
 
     @PostMapping("/{id}/waive")
+    @Transactional
     public FineDto waive(@PathVariable Long id, @Valid @RequestBody WaiveFineRequest request,
-                         Authentication authentication) {
-        return service.waive(id, request.reason(), authentication.getName());
+            @RequestHeader(name = "Idempotency-Key") String rawKey,
+            Authentication authentication) {
+        String key = requireKey(rawKey);
+        String scope = "fine:waive:" + id + ":" + actorScope(authentication);
+        String fingerprint = idempotencyService.fingerprint("waive", String.valueOf(id), request.reason());
+        var existing = idempotencyService.find(scope, key);
+        if (existing.isPresent()) {
+            IdempotencyRecord record = existing.get();
+            assertReplayMatches(record, fingerprint);
+            return service.get(parseFineId(record));
+        }
+        IdempotencyRecord reservation = idempotencyService.reserve(scope, key, fingerprint);
+        FineDto waived = service.waive(id, request.reason(), authentication.getName());
+        idempotencyService.complete(reservation, HttpStatus.OK.value(), String.valueOf(id));
+        return waived;
     }
 
+    private static String requireKey(String rawKey) {
+        String key = rawKey == null ? "" : rawKey.trim();
+        if (key.isBlank() || key.length() > 120) {
+            throw new IllegalArgumentException("Idempotency-Key must contain 1 to 120 characters");
+        }
+        return key;
+    }
+
+    private static String actorScope(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
+            throw new org.springframework.security.access.AccessDeniedException("Authenticated actor is required");
+        }
+        return UUID.nameUUIDFromBytes(authentication.getName().getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    private static void assertReplayMatches(IdempotencyRecord record, String fingerprint) {
+        if (record.getRequestFingerprint() == null || !Objects.equals(fingerprint, record.getRequestFingerprint())
+                || record.getStatusCode() == null || record.getStatusCode() == 0
+                || "PENDING".equals(record.getResponseBody())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The previous fine request cannot be safely replayed");
+        }
+    }
+
+    private static Long parseFineId(IdempotencyRecord record) {
+        try {
+            return Long.parseLong(record.getResponseBody());
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The stored idempotency response cannot be replayed", e);
+        }
+    }
     @GetMapping("/{id}/payments")
     public List<PaymentDto> payments(@PathVariable Long id) {
         return service.paymentsForFine(id);
