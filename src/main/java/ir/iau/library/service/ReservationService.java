@@ -40,6 +40,10 @@ public class ReservationService {
     private static final int DEFAULT_MAX_ACTIVE_RESERVATIONS = 3;
 
     public Reservation createReservation(Long personId, Long bookId, LocalDate expiryDate) {
+        return createReservation(personId, bookId, expiryDate, "system");
+    }
+
+    public Reservation createReservation(Long personId, Long bookId, LocalDate expiryDate, String actor) {
         // Use the same Person -> Book lock order as checkout to serialize member caps.
         Person person = personRepository.findByIdForUpdate(personId)
                 .orElseThrow(() -> new EntityNotFoundException("Person not found"));
@@ -81,12 +85,18 @@ public class ReservationService {
 
         Reservation saved = reservationRepository.save(reservation);
         reindexQueue(book);
+        recordReservationChange(saved, "RESERVATION_CREATED", actor,
+                Map.of("expiryDate", expiryDate == null ? "" : expiryDate.toString()));
         return saved;
     }
 
     @org.springframework.transaction.annotation.Transactional(
             isolation = org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Reservation fulfillReservation(Long reservationId) {
+        return fulfillReservation(reservationId, "system");
+    }
+
+    public Reservation fulfillReservation(Long reservationId, String actor) {
         // Read identifiers first, then take the same global lock order as checkout:
         // Person -> Book -> Reservation. Acquiring the reservation lock first can deadlock
         // with a concurrent checkout that already owns Person/Book and later fulfills its hold.
@@ -130,6 +140,7 @@ public class ReservationService {
         reservation.setStatus(ReservationStatus.FULFILLED);
         Reservation saved = reservationRepository.save(reservation);
         reindexQueue(book);
+        recordReservationChange(saved, "RESERVATION_FULFILLED", actor, Map.of("loanCreated", true));
         return saved;
     }
 

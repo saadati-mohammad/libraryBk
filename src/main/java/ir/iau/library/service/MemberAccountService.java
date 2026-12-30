@@ -65,7 +65,7 @@ public class MemberAccountService {
     public MemberReservationDto reserve(String username, Long bookId) {
         Person person = member(username).getPerson();
         return MemberReservationDto.from(reservationService.createReservation(person.getId(), bookId,
-                LocalDate.now(clock).plusDays(14)));
+                LocalDate.now(clock).plusDays(14), username));
     }
 
     public void cancelReservation(String username, Long reservationId) {

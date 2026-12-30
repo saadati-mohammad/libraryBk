@@ -48,7 +48,7 @@ public class ReservationController {
             return ResponseEntity.status(HttpStatus.CREATED).body(entityMapper.toDto(reservationService.get(parseId(record))));
         }
         IdempotencyRecord reservationKey = idempotencyService.reserve(scope, key, fingerprint);
-        Reservation created = reservationService.createReservation(personId, bookId, expiryDate);
+        Reservation created = reservationService.createReservation(personId, bookId, expiryDate, authentication.getName());
         idempotencyService.complete(reservationKey, HttpStatus.CREATED.value(), String.valueOf(created.getId()));
         return ResponseEntity.status(HttpStatus.CREATED).body(entityMapper.toDto(created));
     }
@@ -59,7 +59,7 @@ public class ReservationController {
             @RequestHeader(name = "Idempotency-Key") String rawKey,
             Authentication authentication) {
         return mutateReservation("fulfill", id, rawKey, authentication,
-                () -> reservationService.fulfillReservation(id));
+                () -> reservationService.fulfillReservation(id, authentication.getName()));
     }
 
     @PutMapping("/{id}/cancel")
