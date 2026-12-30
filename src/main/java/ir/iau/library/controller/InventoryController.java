@@ -184,7 +184,7 @@ public class InventoryController {
             throw new IllegalStateException("Inventory reconciliation report could not be frozen", e);
         }
         sessionRepo.save(saved);
-        Map<String, Object> audit = reconciliationCounts(saved.getId());
+        Map<String, Object> audit = new LinkedHashMap<>(reconciliationCounts(saved.getId()));
         audit.put("reportFrozen", true);
         auditEventService.record(authentication.getName(), "INVENTORY_SESSION_CLOSED",
                 "InventorySession", String.valueOf(saved.getId()), audit);
