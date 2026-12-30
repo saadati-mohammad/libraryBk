@@ -53,6 +53,7 @@ class EmailVerificationServiceTest {
         ReflectionTestUtils.setField(service, "registrationEnabled", true);
         ReflectionTestUtils.setField(service, "publicUrl", "https://library.example.test");
         ReflectionTestUtils.setField(service, "fromAddress", "no-reply@example.test");
+        ReflectionTestUtils.setField(service, "mailHost", "smtp.example.test");
     }
 
     @Test
