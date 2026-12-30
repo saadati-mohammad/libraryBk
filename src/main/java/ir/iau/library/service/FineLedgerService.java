@@ -108,7 +108,7 @@ public class FineLedgerService {
                 review++;
             }
         }
-        return new BackfillResult(pageNumber, page.getNumberOfElements(), eligible, existing, review,
+        return new BackfillResult(pageNumber, page.getNumberOfElements(), eligible, 0, existing, review,
                 page.hasNext(), limit);
     }
 
@@ -173,7 +173,7 @@ public class FineLedgerService {
         detail.put("requiresManualReview", review);
         detail.put("limit", limit);
         auditEventService.record(actor, "FINE_LEDGER_LEGACY_BACKFILL", "FineLedger", "batch", detail);
-        return new BackfillResult(pageNumber, page.getNumberOfElements(), imported, existing,
+        return new BackfillResult(pageNumber, page.getNumberOfElements(), 0, imported, existing,
                 review, page.hasNext(), limit);
     }
 
@@ -347,6 +347,7 @@ public class FineLedgerService {
         }
     }
 
-    public record BackfillResult(int page, int scanned, int imported, int alreadyHadLedger,
-                                 int requiresManualReview, boolean hasNext, int limit) {}
+    public record BackfillResult(int page, int scanned, int eligible, int imported,
+                                 int alreadyHadLedger, int requiresManualReview,
+                                 boolean hasNext, int limit) {}
 }
