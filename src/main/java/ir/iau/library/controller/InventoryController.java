@@ -3,8 +3,11 @@ package ir.iau.library.controller;
 import ir.iau.library.dto.CreateInventorySessionRequest;
 import ir.iau.library.dto.ScanInventoryBarcodeRequest;
 import ir.iau.library.entity.*;
+import org.springframework.web.server.ResponseStatusException;
+import java.nio.charset.StandardCharsets;
 import ir.iau.library.repository.*;
 import ir.iau.library.service.AuditEventService;
+import ir.iau.library.service.IdempotencyService;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +30,7 @@ public class InventoryController {
     private final InventorySnapshotItemRepository snapshotRepo;
     private final BookItemRepository bookItemRepository;
     private final AuditEventService auditEventService;
+    private final IdempotencyService idempotencyService;
 
     @GetMapping("/sessions")
     @Transactional(readOnly = true)
@@ -38,11 +42,25 @@ public class InventoryController {
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
     public InventorySession create(@Valid @RequestBody CreateInventorySessionRequest body,
+                                   @RequestHeader(name = "Idempotency-Key") String rawKey,
                                    Authentication authentication) {
+        String key = requireKey(rawKey);
+        String scope = "inventory:create:" + actorScope(authentication);
         String location = normalize(body.locationCode());
+        String name = body.name().trim();
+        String fingerprint = idempotencyService.fingerprint("create-inventory", name, location);
+        var existing = idempotencyService.find(scope, key);
+        if (existing.isPresent()) {
+            IdempotencyRecord record = existing.get();
+            assertReplayMatches(record, fingerprint);
+            return sessionRepo.findById(parseId(record))
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                            "The original inventory session no longer exists"));
+        }
+        IdempotencyRecord reservation = idempotencyService.reserve(scope, key, fingerprint);
         Instant now = Instant.now();
         InventorySession session = sessionRepo.save(InventorySession.builder()
-                .name(body.name().trim())
+                .name(name)
                 .locationCode(location)
                 .status("OPEN")
                 .createdBy(authentication.getName())
@@ -68,7 +86,41 @@ public class InventoryController {
         detail.put("expectedItems", snapshot.size());
         auditEventService.record(authentication.getName(), "INVENTORY_SESSION_CREATED",
                 "InventorySession", String.valueOf(session.getId()), detail);
+        idempotencyService.complete(reservation, HttpStatus.CREATED.value(), String.valueOf(session.getId()));
         return session;
+    }
+
+    private static String requireKey(String rawKey) {
+        String key = rawKey == null ? "" : rawKey.trim();
+        if (key.isBlank() || key.length() > 120) {
+            throw new IllegalArgumentException("Idempotency-Key must contain 1 to 120 characters");
+        }
+        return key;
+    }
+
+    private static String actorScope(Authentication authentication) {
+        if (authentication == null || authentication.getName() == null || authentication.getName().isBlank()) {
+            throw new org.springframework.security.access.AccessDeniedException("Authenticated actor is required");
+        }
+        return UUID.nameUUIDFromBytes(authentication.getName().getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    private static void assertReplayMatches(IdempotencyRecord record, String fingerprint) {
+        if (record.getRequestFingerprint() == null || !fingerprint.equals(record.getRequestFingerprint())
+                || record.getStatusCode() == null || record.getStatusCode() == 0
+                || "PENDING".equals(record.getResponseBody())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The previous inventory request cannot be safely replayed");
+        }
+    }
+
+    private static Long parseId(IdempotencyRecord record) {
+        try {
+            return Long.parseLong(record.getResponseBody());
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The stored inventory session response cannot be replayed", e);
+        }
     }
 
     @PostMapping("/sessions/{id}/scan")
