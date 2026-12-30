@@ -64,12 +64,40 @@ public class OverdueFineService {
             Fine existing = priorFines.stream()
                     .filter(f -> f.getStatus() == FineStatus.OUTSTANDING || f.getStatus() == FineStatus.PARTIALLY_PAID)
                     .findFirst().orElse(null);
-            boolean hasAnyFineForLoan = !priorFines.isEmpty();
-            if (existing == null && !hasAnyFineForLoan) {
+            long previouslyAssessed = priorFines.stream()
+                    .mapToLong(f -> f.getAmount() == null ? 0L : Math.max(0L, f.getAmount().longValue()))
+                    .sum();
+
+            if (existing != null) {
+                // A fine can have earlier paid/waived entries for the same still-overdue
+                // loan. Grow only the active entry by the incremental cumulative charge;
+                // never rewrite a payment or a historical ledger row.
+                long otherAssessed = previouslyAssessed
+                        - Math.max(0L, existing.getAmount() == null ? 0L : existing.getAmount().longValue());
+                long targetForActiveFine = amount - otherAssessed;
+                int previousAmount = existing.getAmount() == null ? 0 : existing.getAmount();
+                if (targetForActiveFine > previousAmount) {
+                    int updatedAmount = Math.toIntExact(targetForActiveFine);
+                    int delta = updatedAmount - previousAmount;
+                    existing.setAmount(updatedAmount);
+                    int paid = existing.getPaidAmount() == null ? 0 : existing.getPaidAmount();
+                    existing.setStatus(paid > 0 ? FineStatus.PARTIALLY_PAID : FineStatus.OUTSTANDING);
+                    existing.setPaidAt(null);
+                    Fine saved = fineRepository.save(existing);
+                    fineLedgerService.append(saved, "CHARGE", delta,
+                            Math.max(0, updatedAmount - paid),
+                            "Additional automatic overdue accrual", "SYSTEM", null);
+                    count++;
+                }
+            } else if (amount > previouslyAssessed) {
+                // If a previous fine was fully paid or waived while the book remains
+                // overdue, create a new fine only for the new days' increment. This keeps
+                // old paid/waived records immutable and lets accrual resume after them.
+                int incrementalAmount = Math.toIntExact(amount - previouslyAssessed);
                 Fine fine = Fine.builder()
                         .person(loan.getPerson())
                         .loan(loan)
-                        .amount((int) amount)
+                        .amount(incrementalAmount)
                         .paidAmount(0)
                         .currency(appSettingService.getValueOrDefault("fines.currency", "IRR"))
                         .status(FineStatus.OUTSTANDING)
@@ -77,17 +105,9 @@ public class OverdueFineService {
                         .createdAt(java.time.Instant.now())
                         .build();
                 Fine saved = fineRepository.save(fine);
-                fineLedgerService.append(saved, "CHARGE", (int) amount, (int) amount,
+                fineLedgerService.append(saved, "CHARGE", incrementalAmount, incrementalAmount,
                         "Automatic overdue accrual", "SYSTEM", null);
                 count++;
-            } else if (existing != null && (existing.getAmount() == null || existing.getAmount() < amount)) {
-                int previousAmount = existing.getAmount() == null ? 0 : existing.getAmount();
-                int delta = (int) amount - previousAmount;
-                existing.setAmount((int) amount);
-                Fine saved = fineRepository.save(existing);
-                fineLedgerService.append(saved, "CHARGE", delta,
-                        Math.max(0, (int) amount - (saved.getPaidAmount() == null ? 0 : saved.getPaidAmount())),
-                        "Additional automatic overdue accrual", "SYSTEM", null);
             }
         }
         return count;
