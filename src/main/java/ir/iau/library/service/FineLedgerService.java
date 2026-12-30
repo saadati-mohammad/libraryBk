@@ -66,6 +66,13 @@ public class FineLedgerService {
     }
 
     @Transactional(readOnly = true)
+    public FineLedgerEntryDto getEntry(Long entryId) {
+        FineLedgerEntry entry = repo.findById(entryId)
+                .orElseThrow(() -> new EntityNotFoundException("Ledger entry not found"));
+        return FineLedgerEntryDto.from(entry);
+    }
+
+    @Transactional(readOnly = true)
     public List<FineLedgerEntryDto> forFine(Long fineId) {
         if (!fines.existsById(fineId)) throw new EntityNotFoundException("Fine not found");
         return repo.findByFineIdOrderByCreatedAtAsc(fineId).stream()
