@@ -38,6 +38,7 @@ import java.util.UUID;
 public class ExcelImportController {
     private static final Duration PREVIEW_TTL = Duration.ofMinutes(15);
     private static final int MAX_ACTIVE_PREVIEWS_PER_OWNER = 5;
+    private static final long MAX_EXCEL_BYTES = 10L * 1024 * 1024;
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final ExcelImportService excelImportService;
@@ -48,6 +49,7 @@ public class ExcelImportController {
     @Transactional
     public ResponseEntity<Map<String, Object>> previewBooks(@RequestPart("file") MultipartFile file,
                                                              Authentication authentication) throws IOException {
+        validateExcelUpload(file);
         BookImportResult result = excelImportService.previewBooksFromExcel(file);
         Map<String, Object> response = bookResult(result, true);
         response.put("preview", true);
@@ -67,6 +69,7 @@ public class ExcelImportController {
     @Transactional
     public ResponseEntity<Map<String, Object>> previewPersons(@RequestPart("file") MultipartFile file,
                                                                Authentication authentication) throws IOException {
+        validateExcelUpload(file);
         PersonImportResult result = excelImportService.previewPersonsFromExcel(file);
         Map<String, Object> response = personResult(result, true);
         response.put("preview", true);
@@ -80,6 +83,21 @@ public class ExcelImportController {
     public ResponseEntity<Map<String, Object>> commitPersons(
             @Valid @RequestBody CommitImportPreviewRequest request, Authentication authentication) {
         return ResponseEntity.ok(commitPreview(request.previewToken(), "PERSONS", authentication.getName()));
+    }
+
+    private static void validateExcelUpload(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An Excel file is required");
+        }
+        if (file.getSize() > MAX_EXCEL_BYTES) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                    "Excel files are limited to 10 MiB");
+        }
+        String filename = file.getOriginalFilename();
+        if (filename == null || !filename.toLowerCase(java.util.Locale.ROOT).endsWith(".xlsx")) {
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    "Only .xlsx files are supported");
+        }
     }
 
     private String createPreview(String type, MultipartFile file, String owner) throws IOException {
