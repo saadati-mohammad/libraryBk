@@ -36,4 +36,11 @@ public class FineLedgerEntry {
 
     @Column(name = "reverses_entry_id")
     private Long reversesEntryId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payment_id")
+    private Payment payment;
+
+    @Column(name = "source_key", length = 120, unique = true)
+    private String sourceKey;
 }

@@ -41,6 +41,15 @@ public class Payment {
     @Column(name = "created_by", length = 254)
     private String createdBy;
 
+    @Column(name = "reversed_at")
+    private Instant reversedAt;
+
+    @Column(name = "reversed_by", length = 254)
+    private String reversedBy;
+
+    @Column(name = "reversal_reason", length = 500)
+    private String reversalReason;
+
     @Version
     private Long version;
 }
