@@ -1,5 +1,10 @@
-
 package ir.iau.library.repository;
+
 import ir.iau.library.entity.MigrationImportJob;
 import org.springframework.data.jpa.repository.JpaRepository;
-public interface MigrationImportJobRepository extends JpaRepository<MigrationImportJob, Long> {}
+
+import java.util.List;
+
+public interface MigrationImportJobRepository extends JpaRepository<MigrationImportJob, Long> {
+    List<MigrationImportJob> findTop100ByOrderByCreatedAtDesc();
+}
