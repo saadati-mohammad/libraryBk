@@ -70,7 +70,7 @@ public class MemberAccountService {
 
     public void cancelReservation(String username, Long reservationId) {
         Person person = member(username).getPerson();
-        reservationService.cancelReservationForPerson(reservationId, person.getId());
+        reservationService.cancelReservationForPerson(reservationId, person.getId(), username);
     }
 
     public MemberReservationDto reservation(String username, Long reservationId) {
