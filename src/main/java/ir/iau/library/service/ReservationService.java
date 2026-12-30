@@ -126,12 +126,16 @@ public class ReservationService {
     }
 
     public Reservation cancelReservation(Long reservationId) {
+        return cancelReservation(reservationId, "system");
+    }
+
+    public Reservation cancelReservation(Long reservationId, String actor) {
         Reservation reservation = lockForMutation(reservationId);
         requireActive(reservation);
         reservation.setStatus(ReservationStatus.CANCELLED);
         Reservation saved = reservationRepository.save(reservation);
         reindexQueue(saved.getBook());
-        recordReservationChange(saved, "RESERVATION_CANCELLED", null);
+        recordReservationChange(saved, "RESERVATION_CANCELLED", actor, null);
         notifyReservationEvent(saved, "RESERVATION_CANCELLED", "رزرو لغو شد",
                 "رزرو کتاب «" + (saved.getBook() != null ? saved.getBook().getTitle() : "") + "» لغو شد.");
         return saved;
@@ -139,6 +143,10 @@ public class ReservationService {
 
     /** Member-scoped cancellation; locks Person -> Book -> Reservation before checking ownership. */
     public Reservation cancelReservationForPerson(Long reservationId, Long personId) {
+        return cancelReservationForPerson(reservationId, personId, "member");
+    }
+
+    public Reservation cancelReservationForPerson(Long reservationId, Long personId, String actor) {
         Reservation reservation = lockForMutation(reservationId);
         if (!reservation.getPerson().getId().equals(personId)) {
             throw new AccessDeniedException("Reservation belongs to another member");
@@ -147,7 +155,7 @@ public class ReservationService {
         reservation.setStatus(ReservationStatus.CANCELLED);
         Reservation saved = reservationRepository.save(reservation);
         reindexQueue(saved.getBook());
-        recordReservationChange(saved, "RESERVATION_CANCELLED_BY_MEMBER", Map.of("personId", personId));
+        recordReservationChange(saved, "RESERVATION_CANCELLED_BY_MEMBER", actor, Map.of("personId", personId));
         notifyReservationEvent(saved, "RESERVATION_CANCELLED", "رزرو لغو شد",
                 "رزرو کتاب «" + (saved.getBook() != null ? saved.getBook().getTitle() : "") + "» لغو شد.");
         return saved;
@@ -162,7 +170,7 @@ public class ReservationService {
         reservation.setSuspendedUntil(until);
         Reservation saved = reservationRepository.save(reservation);
         reindexQueue(saved.getBook());
-        recordReservationChange(saved, "RESERVATION_SUSPENDED", Map.of("until", until.toString()));
+        recordReservationChange(saved, "RESERVATION_SUSPENDED", actor, Map.of("until", until.toString()));
         return saved;
     }
 
@@ -172,7 +180,7 @@ public class ReservationService {
         reservation.setSuspendedUntil(null);
         Reservation saved = reservationRepository.save(reservation);
         reindexQueue(saved.getBook());
-        recordReservationChange(saved, "RESERVATION_RESUMED", Map.of());
+        recordReservationChange(saved, "RESERVATION_RESUMED", actor, Map.of());
         return saved;
     }
 
@@ -193,7 +201,7 @@ public class ReservationService {
         Map<String, Object> detail = new java.util.HashMap<>();
         detail.put("pickupLocation", safeLocation);
         detail.put("pickupExpiryDate", pickupExpiryDate == null ? "" : pickupExpiryDate.toString());
-        recordReservationChange(saved, "RESERVATION_PICKUP_DETAILS_UPDATED", detail);
+        recordReservationChange(saved, "RESERVATION_PICKUP_DETAILS_UPDATED", actor, detail);
         return saved;
     }
 
@@ -220,12 +228,14 @@ public class ReservationService {
         }
     }
 
-    private void recordReservationChange(Reservation reservation, String action, Map<String, Object> detail) {
+    private void recordReservationChange(Reservation reservation, String action, String actor,
+                                         Map<String, Object> detail) {
         Map<String, Object> values = detail == null ? new java.util.HashMap<>() : new java.util.HashMap<>(detail);
         values.put("bookId", reservation.getBook().getId());
         values.put("personId", reservation.getPerson().getId());
         values.put("queuePosition", reservation.getQueuePosition());
-        auditEventService.recordSafe("reservation-service", action, "Reservation",
+        String auditActor = actor == null || actor.isBlank() ? "system" : actor;
+        auditEventService.record(auditActor, action, "Reservation",
                 String.valueOf(reservation.getId()), values);
     }
 
