@@ -1,11 +1,17 @@
-
 package ir.iau.library.controller;
 
+import ir.iau.library.dto.ApiResponse;
+import ir.iau.library.dto.InviteStaffRequest;
 import ir.iau.library.service.StaffInvitationService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
-import java.util.Map;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/admin/staff-invitations")
@@ -14,15 +20,10 @@ public class StaffInvitationController {
     private final StaffInvitationService service;
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public Map<String,Object> invite(@RequestBody Map<String,String> body) {
-        var inv = service.invite(body.get("email"), body.getOrDefault("role","LIBRARIAN"));
-        return Map.of("id", inv.getId(), "email", inv.getEmail(), "role", inv.getRole(), "token", inv.getToken(), "expiresAt", inv.getExpiresAt().toString());
-    }
-
-    @PostMapping("/accept")
-    public Map<String,Object> accept(@RequestBody Map<String,String> body) {
-        var inv = service.accept(body.get("token"));
-        return Map.of("accepted", true, "email", inv.getEmail(), "role", inv.getRole());
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> invite(@Valid @RequestBody InviteStaffRequest request) {
+        String message = service.invite(request);
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(ApiResponse.success(null, message));
     }
 }
