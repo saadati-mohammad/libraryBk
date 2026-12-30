@@ -11,8 +11,9 @@ public class EmailVerificationToken {
     private Long id;
     @Column(nullable=false, length=254)
     private String email;
-    @Column(nullable=false, unique=true, length=120)
-    private String token;
+    // Store only a one-way digest; the raw verification capability is emailed once.
+    @Column(name="token", nullable=false, unique=true, length=120)
+    private String tokenHash;
     @Column(name="expires_at", nullable=false)
     private Instant expiresAt;
     @Column(name="used_at")
