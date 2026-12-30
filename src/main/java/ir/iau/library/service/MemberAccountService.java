@@ -73,6 +73,15 @@ public class MemberAccountService {
         reservationService.cancelReservationForPerson(reservationId, person.getId());
     }
 
+    public MemberReservationDto reservation(String username, Long reservationId) {
+        Person person = member(username).getPerson();
+        ir.iau.library.entity.Reservation reservation = reservationService.get(reservationId);
+        if (reservation.getPerson() == null || !person.getId().equals(reservation.getPerson().getId())) {
+            throw new AccessDeniedException("Reservation does not belong to the authenticated member");
+        }
+        return MemberReservationDto.from(reservation);
+    }
+
     public MemberLoanDto loan(String username, Long loanId) {
         Person person = member(username).getPerson();
         ir.iau.library.entity.BookLoan loan = loans.findById(loanId)

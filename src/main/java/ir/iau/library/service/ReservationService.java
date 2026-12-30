@@ -153,6 +153,12 @@ public class ReservationService {
         return saved;
     }
 
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    public Reservation get(Long reservationId) {
+        return reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new EntityNotFoundException("Reservation not found"));
+    }
+
     public List<Reservation> getActiveReservations() {
         return reservationRepository.findByStatusOrderByReservationDateAscIdAsc(ReservationStatus.ACTIVE);
     }

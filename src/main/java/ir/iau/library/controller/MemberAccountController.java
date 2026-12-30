@@ -61,16 +61,77 @@ public class MemberAccountController {
     }
 
     @PostMapping("/reservations")
+    @Transactional
     public ResponseEntity<MemberReservationDto> reserve(Principal principal,
-            @Valid @RequestBody CreateMemberReservationDto request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(accountService.reserve(AccessControl.requireUsername(principal), request.bookId()));
+            @Valid @RequestBody CreateMemberReservationDto request,
+            @RequestHeader(name = "Idempotency-Key") String rawKey) {
+        String username = AccessControl.requireUsername(principal);
+        String key = requireKey(rawKey);
+        String scope = "member:reservation:create:" + actorScope(username);
+        String fingerprint = idempotencyService.fingerprint("member-reserve", username, String.valueOf(request.bookId()));
+        var existing = idempotencyService.find(scope, key);
+        if (existing.isPresent()) {
+            IdempotencyRecord record = existing.get();
+            assertReplayMatches(record, fingerprint);
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(accountService.reservation(username, parseId(record)));
+        }
+        IdempotencyRecord reservationKey = idempotencyService.reserve(scope, key, fingerprint);
+        MemberReservationDto created = accountService.reserve(username, request.bookId());
+        idempotencyService.complete(reservationKey, HttpStatus.CREATED.value(), String.valueOf(created.id()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @DeleteMapping("/reservations/{id}")
-    public ResponseEntity<Void> cancelReservation(Principal principal, @PathVariable Long id) {
-        accountService.cancelReservation(AccessControl.requireUsername(principal), id);
-        return ResponseEntity.noContent().build();
+    @Transactional
+    public ResponseEntity<MemberReservationDto> cancelReservation(Principal principal,
+            @PathVariable Long id,
+            @RequestHeader(name = "Idempotency-Key") String rawKey) {
+        String username = AccessControl.requireUsername(principal);
+        String key = requireKey(rawKey);
+        String scope = "member:reservation:cancel:" + id + ":" + actorScope(username);
+        String fingerprint = idempotencyService.fingerprint("member-reservation-cancel", username, String.valueOf(id));
+        var existing = idempotencyService.find(scope, key);
+        if (existing.isPresent()) {
+            IdempotencyRecord record = existing.get();
+            assertReplayMatches(record, fingerprint);
+            return ResponseEntity.ok(accountService.reservation(username, parseId(record)));
+        }
+        IdempotencyRecord reservationKey = idempotencyService.reserve(scope, key, fingerprint);
+        accountService.cancelReservation(username, id);
+        MemberReservationDto cancelled = accountService.reservation(username, id);
+        idempotencyService.complete(reservationKey, HttpStatus.OK.value(), String.valueOf(id));
+        return ResponseEntity.ok(cancelled);
+    }
+
+    private static String requireKey(String rawKey) {
+        String key = rawKey == null ? "" : rawKey.trim();
+        if (key.isBlank() || key.length() > 120) {
+            throw new IllegalArgumentException("Idempotency-Key must contain 1 to 120 characters");
+        }
+        return key;
+    }
+
+    private static String actorScope(String username) {
+        return UUID.nameUUIDFromBytes(username.getBytes(StandardCharsets.UTF_8)).toString();
+    }
+
+    private static void assertReplayMatches(IdempotencyRecord record, String fingerprint) {
+        if (record.getRequestFingerprint() == null || !fingerprint.equals(record.getRequestFingerprint())
+                || record.getStatusCode() == null || record.getStatusCode() == 0
+                || "PENDING".equals(record.getResponseBody())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The previous member reservation request cannot be safely replayed");
+        }
+    }
+
+    private static Long parseId(IdempotencyRecord record) {
+        try {
+            return Long.parseLong(record.getResponseBody());
+        } catch (RuntimeException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "The stored idempotency response cannot be replayed", e);
+        }
     }
 
     @PostMapping("/loans/{id}/renew")
