@@ -61,6 +61,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         return !"/api/auth/login".equals(path) && !"/api/auth/forgot-password".equals(path)
                 && !"/api/auth/reset-password".equals(path) && !"/api/auth/register".equals(path)
                 && !path.matches("/api/auth/email-verification/(issue|request|verify)")
+                && !"/api/auth/staff-invitations/accept".equals(path)
                 && !path.matches("/api/device-inputs/\\d+/heartbeat")
                 && !path.matches("/api/phone-scanner/sessions/[0-9a-fA-F-]{36}/scans");
     }
@@ -72,11 +73,14 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         boolean login = "/api/auth/login".equals(path);
         boolean registration = "/api/auth/register".equals(path);
         boolean emailVerification = path.startsWith("/api/auth/email-verification/");
+        boolean staffInvitation = "/api/auth/staff-invitations/accept".equals(path);
         boolean device = path.startsWith("/api/device-inputs/") || path.startsWith("/api/phone-scanner/sessions/");
         Duration window = login ? loginWindow : registration ? safeRegistrationWindow()
-                : emailVerification ? safeEmailVerificationWindow() : device ? deviceWindow : resetWindow;
+                : emailVerification ? safeEmailVerificationWindow() : staffInvitation ? safeEmailVerificationWindow()
+                : device ? deviceWindow : resetWindow;
         int limit = login ? loginLimit : registration ? Math.max(1, registrationLimit)
-                : emailVerification ? Math.max(1, emailVerificationLimit) : device ? deviceLimit : resetLimit;
+                : emailVerification ? Math.max(1, emailVerificationLimit)
+                : staffInvitation ? Math.max(1, emailVerificationLimit) : device ? deviceLimit : resetLimit;
         String scope = path.startsWith("/api/device-inputs/") ? "/api/device-inputs/*/heartbeat"
                 : path.startsWith("/api/phone-scanner/sessions/") ? "/api/phone-scanner/sessions/*/scans"
                 : path;
