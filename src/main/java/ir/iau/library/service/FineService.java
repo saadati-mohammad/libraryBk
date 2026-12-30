@@ -108,7 +108,7 @@ public class FineService {
             throw new IllegalArgumentException("Payment amount exceeds outstanding balance (" + outstanding + ")");
         }
 
-        payments.save(Payment.builder()
+        Payment payment = payments.save(Payment.builder()
                 .person(fine.getPerson())
                 .fine(fine)
                 .amount(paymentAmount)
@@ -130,8 +130,8 @@ public class FineService {
             fine.setPaidAt(null);
         }
         Fine saved = fines.save(fine);
-        fineLedgerService.append(saved, "PAYMENT", -paymentAmount,
-                Math.max(0, total - newPaid), note, actor, null);
+        fineLedgerService.appendPayment(saved, payment, -paymentAmount,
+                Math.max(0, total - newPaid), note, actor);
         return FineDto.from(saved);
     }
 
