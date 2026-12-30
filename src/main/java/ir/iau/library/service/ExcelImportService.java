@@ -101,7 +101,7 @@ public class ExcelImportService {
                 Row row = rowIterator.next();
 
                 // اگر ردیف خالی بود، از آن عبور کن
-                if (isRowEmpty(row)) {
+                if (isRowEmpty(row, dataFormatter)) {
                     continue;
                 }
                 totalRows++;
@@ -335,7 +335,7 @@ public class ExcelImportService {
     /**
      * بررسی می‌کند که آیا یک ردیف کاملاً خالی است یا خیر.
      */
-    private boolean isRowEmpty(Row row) {
+    private boolean isRowEmpty(Row row, DataFormatter formatter) {
         if (row == null) {
             return true;
         }
@@ -344,7 +344,7 @@ public class ExcelImportService {
         }
         for (int cellNum = row.getFirstCellNum(); cellNum < row.getLastCellNum(); cellNum++) {
             Cell cell = row.getCell(cellNum);
-            if (cell != null && cell.getCellType() != CellType.BLANK && !getCellValueAsString(cell, new DataFormatter()).isEmpty()) {
+            if (cell != null && cell.getCellType() != CellType.BLANK && !getCellValueAsString(cell, formatter).isEmpty()) {
                 return false;
             }
         }
@@ -389,7 +389,7 @@ public class ExcelImportService {
             validateRowCount(sheet);
             for (int index = 1; index <= sheet.getLastRowNum(); index++) {
                 Row row = sheet.getRow(index);
-                if (row == null || isRowEmpty(row)) continue;
+                if (row == null || isRowEmpty(row, formatter)) continue;
                 totalRows++;
                 int displayRow = index + 1;
                 PersonFilterDto dto = new PersonFilterDto();

@@ -37,6 +37,7 @@ import java.util.UUID;
 @Slf4j
 public class ExcelImportController {
     private static final Duration PREVIEW_TTL = Duration.ofMinutes(15);
+    private static final int MAX_ACTIVE_PREVIEWS_PER_OWNER = 5;
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final ExcelImportService excelImportService;
@@ -50,7 +51,7 @@ public class ExcelImportController {
         BookImportResult result = excelImportService.previewBooksFromExcel(file);
         Map<String, Object> response = bookResult(result, true);
         response.put("preview", true);
-        response.put("previewToken", createPreview("BOOKS", file, authentication.getName(), response));
+        response.put("previewToken", createPreview("BOOKS", file, authentication.getName()));
         response.put("expiresAt", Instant.now().plus(PREVIEW_TTL).toString());
         return ResponseEntity.ok(response);
     }
@@ -69,7 +70,7 @@ public class ExcelImportController {
         PersonImportResult result = excelImportService.previewPersonsFromExcel(file);
         Map<String, Object> response = personResult(result, true);
         response.put("preview", true);
-        response.put("previewToken", createPreview("PERSONS", file, authentication.getName(), response));
+        response.put("previewToken", createPreview("PERSONS", file, authentication.getName()));
         response.put("expiresAt", Instant.now().plus(PREVIEW_TTL).toString());
         return ResponseEntity.ok(response);
     }
@@ -81,10 +82,16 @@ public class ExcelImportController {
         return ResponseEntity.ok(commitPreview(request.previewToken(), "PERSONS", authentication.getName()));
     }
 
-    private String createPreview(String type, MultipartFile file, String owner,
-                                 Map<String, Object> previewResponse) throws IOException {
-        byte[] content = file.getBytes();
+    private String createPreview(String type, MultipartFile file, String owner) throws IOException {
         Instant now = Instant.now();
+        previewRepository.deleteExpired(now);
+        long activePreviews = previewRepository.countByCreatedByAndStatusAndExpiresAtAfter(
+                owner, "PREVIEWED", now);
+        if (activePreviews >= MAX_ACTIVE_PREVIEWS_PER_OWNER) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                    "Too many active previews. Commit or wait for an existing preview to expire.");
+        }
+        byte[] content = file.getBytes();
         ExcelImportPreview preview = ExcelImportPreview.builder()
                 .previewToken(UUID.randomUUID().toString())
                 .importType(type)
@@ -190,6 +197,12 @@ public class ExcelImportController {
         response.put("message", preview ? "Preview is ready; no data has been changed."
                 : "Persons imported; duplicate and invalid rows were skipped.");
         return response;
+    }
+
+    @ExceptionHandler(IOException.class)
+    public ResponseEntity<Map<String, String>> unreadableWorkbook(IOException exception) {
+        log.warn("Excel workbook could not be read: {}", exception.getMessage());
+        return ResponseEntity.badRequest().body(Map.of("message", "فایل اکسل قابل خواندن نیست یا ساختار آن معتبر نیست."));
     }
 
     private static String safeFileName(String fileName) {

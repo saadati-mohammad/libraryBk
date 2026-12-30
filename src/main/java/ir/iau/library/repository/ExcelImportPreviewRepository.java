@@ -18,6 +18,8 @@ public interface ExcelImportPreviewRepository extends JpaRepository<ExcelImportP
     Optional<ExcelImportPreview> findForOwnerForUpdate(@Param("token") String token,
                                                        @Param("owner") String owner);
 
+    long countByCreatedByAndStatusAndExpiresAtAfter(String createdBy, String status, Instant now);
+
     @Modifying
     @Query("delete from ExcelImportPreview preview where preview.expiresAt < :before")
     int deleteExpired(@Param("before") Instant before);
