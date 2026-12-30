@@ -69,15 +69,15 @@ public class EmailVerificationService {
 
         try {
             sender.send(prepared.message());
-        } catch (RuntimeException deliveryFailure) {
+        } catch (RuntimeException ignoredDeliveryFailure) {
             try {
                 transactionTemplate.executeWithoutResult(status -> tokens.deleteById(prepared.tokenId()));
             } catch (RuntimeException cleanupFailure) {
                 // The raw capability is never logged. A later cleanup job removes the row.
             }
+            // Do not propagate provider exceptions: they may retain the failed mail body and raw token.
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Email verification could not be delivered. Check the mail provider configuration.",
-                    deliveryFailure);
+                    "Email verification could not be delivered. Check the mail provider configuration.");
         }
 
         try {
