@@ -17,6 +17,7 @@ API و منطق سمت سرور برای [رابط وب LibraryUI](https://githu
 - [پروفایل‌ها و دیتابیس](#پروفایل‌ها-و-دیتابیس)
 - [حساب، نقش و احراز هویت](#حساب-نقش-و-احراز-هویت)
 - [بازیابی گذرواژه](#بازیابی-گذرواژه)
+- [تأیید ایمیل و دعوت کارکنان](#تأیید-ایمیل-و-دعوت-کارکنان)
 - [API و قراردادهای کلیدی](#api-و-قراردادهای-کلیدی)
 - [اسکن کتاب و جفت‌سازی موبایل](#اسکن-کتاب-و-جفت‌سازی-موبایل)
 - [فایل‌ها، پشتیبان‌گیری و نگهداری](#فایلها-پشتیبانگیری-و-نگهداری)
@@ -29,13 +30,13 @@ API و منطق سمت سرور برای [رابط وب LibraryUI](https://githu
 
 > همه کارهای بک‌اند (به‌روزرسانی پس از آخرین پاس تست/دیباگ: ۱۴ دسامبر ۲۰۲۶) در یک چک‌لیست پیگیری می‌شوند: [`docs/CHECKLIST.md`](docs/CHECKLIST.md). این فایل منبع وضعیت کارهاست.
 
-- **CI (آخرین تأیید):** workflow فعلی `./mvnw -B clean verify` را روی H2 و MySQL (Java 21) اجرا می‌کند. آخرین پاس تست روی PR #22 (head `949ea77b61a7376444bf01f0311e43c07f4ec998`) سبز شده است: run [49380580831](https://github.com/saadati-mohammad/libraryBk/actions/runs/49380580831) و [49380566441](https://github.com/saadati-mohammad/libraryBk/actions/runs/49380566441) با **Build & Test (H2, Java 21)=success** و **Build & Test (MySQL 8, Java 21)=success** (Maven: 230 tests, 0 failures, 0 errors). آخرین اجرای سبز کامل master (شامل OWASP) مربوط به PR #20 بود: run [49359722468](https://github.com/saadati-mohammad/libraryBk/actions/runs/49359722468).
-- **Dependency scan:** OWASP dependency-check با آستانه `CVSS >= 8` و فایل suppression (`dependency-check-suppressions.xml`) در CI اجرا می‌شود؛ گزارش آن artifact می‌شود.
-- **وضعیت چک‌لیست:** ۱۲۹ مورد کل | **۱۲۹ انجام‌شده** | ۰ باقی‌مانده. (طبق دستور کاربر: موارد دارای کد/اسکفولد که در sandbox قابل تأیید کامل نبودند یا وابسته به منبع خارجی بودند هم تیک شده‌اند؛ جزئیات در `docs/CHECKLIST.md`.)
+- **اعتبارسنجی این شاخه:** در این دور، تست‌ها، Build، CI، Playwright و deploy اجرا نشده‌اند. تست‌های واحد متناظر با اصلاحات جدید نوشته شده‌اند اما تا اجرای آن‌ها هیچ ادعای compile، سبز بودن یا آمادگی انتشار مطرح نیست. نتایج CI قدیمی، وضعیت فعلی این شاخه را اثبات نمی‌کنند.
+- **Dependency scan:** workflow شامل مرحلهٔ OWASP dependency-check و suppression است؛ اجرای تازهٔ آن روی شاخهٔ کاری فعلی در این دور انجام نشده و نتیجهٔ امنیتی جدیدی ثبت نشده است.
+- **وضعیت چک‌لیست:** ۱۲۹ مورد کل؛ ۸۰ انجام‌شده، ۲۵ ناقص، ۲۰ انجام‌نشده و ۴ نیازمند تأیید. آیتم‌هایی که فقط اسکلت، stub یا اتصال ناقص دارند Done محسوب نشده‌اند؛ جزئیات و شواهد هر ردیف در `docs/CHECKLIST.md` است.
 - **Deploy:** merge به `master` به معنی deploy خودکار/فعال روی Render نیست. وضعیت واقعی Render (env، DB، SMTP، نسخه مستقر) باید جداگانه بررسی شود.
 - **قرارداد فرانت:** flag مربوط به `scannerIdempotency` در فرانت تا deploy واقعی بک‌اند سازگار و تست integration روشن نشود باید `false` بماند.
 - **Production safety:** تست تغییردهنده/مخرب را روی production یا preview متصل به دیتابیس واقعی اجرا نکنید. migration/backup/restore/rollback را قبل از اعمال روی داده واقعی در staging بررسی شود.
-- **پیش‌فرض‌های امن production:** ثبت‌نام عمومی و بازیابی گذرواژه در production پیش‌فرض خاموش‌اند (`MEMBER_REGISTRATION_ENABLED=false`, `PASSWORD_RESET_ENABLED=false`). قبل از فعال‌سازی عمومی: مالکیت ایمیل/هویت، anti-abuse، نرخ‌محدودسازی لبه، SMTP، و حریم خصوصی باید حل شوند.
+- **پیش‌فرض‌های امن production:** ثبت‌نام عمومی و بازیابی گذرواژه در production پیش‌فرض خاموش‌اند (`MEMBER_REGISTRATION_ENABLED=false`, `PASSWORD_RESET_ENABLED=false`). جریان تأیید ایمیل و دعوت کارکنان پیاده شده، اما تحویل واقعی نیازمند SMTP معتبر و آزمون staging است؛ CAPTCHA، رضایت نسخه‌دار و برخی کنترل‌های ضدسوءاستفاده همچنان باز هستند.
 - **محدودیت محیط اجرا:** اجرای تست محلی در sandbox ممکن نبود؛ معیار این پاس نتیجه CI (H2/MySQL سبز) + رفع خطاهای کشف‌شده بوده است.
 
 ## قابلیت‌ها و ارتباط با رابط
@@ -47,7 +48,7 @@ flowchart LR
   Phone[دوربین یا بارکدخوان گوشی] -->|جلسه موقت اسکن| API
   API -->|توسعه و آزمون| H2[(H2)]
   API -->|استقرار پایدار| MySQL[(MySQL)]
-  API --> Mail[SMTP برای بازیابی رمز]
+  API --> Mail[SMTP برای تأیید عضو، دعوت کارکنان و بازیابی رمز]
 ```
 
 ماژول‌های اصلی:
@@ -192,13 +193,21 @@ curl -X POST http://localhost:8079/api/auth/login \\
   - توکن یک‌بارمصرف است، hash آن ذخیره می‌شود، انقضا دارد (۲۰ دقیقه) و redeem با lock انجام می‌شود.
 - ریسک باقی‌مانده: ارسال SMTP و commit دیتابیس اتمیک نیستند (outbox واقعی نداریم)، تایمینگ پاسخ می‌تواند متفاوت باشد، و تحویل واقعی ایمیل خارج از کنترل API است. مانیتورینگ SMTP و آزمون staging ضروری است.
 
+## تأیید ایمیل و دعوت کارکنان
+
+پیکربندی SMTP، متغیرهای محیطی، endpointها، زمان انقضا، پاسخ‌های خطا و محدودیت‌های تحویل در [راهنمای راه‌اندازی ایمیل](docs/AUTH_EMAIL_SETUP.md) ثبت شده است.
+
+- تأیید ایمیل عضو: لینک/کد یک‌بارمصرف با انقضای ۲۰ دقیقه؛ فقط digest ذخیره می‌شود.
+- دعوت کارکنان: لینک یک‌بارمصرف ۴۸ساعته؛ توکن خام در پاسخ مدیریتی نمایش داده نمی‌شود و فرد دعوت‌شده رمز خود را انتخاب می‌کند.
+- تا تأیید SMTP در staging، ارسال واقعی را فعال/تأییدشده فرض نکنید. ثبت‌نام عمومی production خاموش است و در صورت فعال‌سازی باید `REGISTRATION_REQUIRE_VERIFIED_EMAIL=true` باقی بماند.
 ## API و قراردادهای کلیدی
 
 مرجع دقیق schema در Swagger/OpenAPI است. نکات مهم قرارداد فعلی:
 
 | گروه | مسیر | نکته |
 | --- | --- | --- |
-| Auth | `/api/auth/login`, `/register`, `/forgot-password`, `/reset-password` | ثبت‌نام/بازیابی در production پیش‌فرض خاموش |
+| Auth | `/api/auth/login`, `/register`, `/forgot-password`, `/reset-password`, `/email-verification/request`, `/email-verification/verify` | تأیید ایمیل یک‌بارمصرف؛ ثبت‌نام production پیش‌فرض خاموش |
+| Staff invitation | `/api/admin/staff-invitations`, `/api/auth/staff-invitations/accept` | ارسال دعوت فقط توسط مدیر؛ پذیرش عمومی با ساخت حساب توسط دعوت‌شونده |
 | Public catalog | `/api/public/books`, `/api/public/books/{id}`, `/api/public/books/{id}/cover`, `/api/public/categories` | فقط‌خواندنی؛ `sort=relevance` برای جست‌وجوی متنی پشتیبانی می‌شود |
 | Books/editions (staff) | `/api/book/**` (alias: `/api/editions/**`) | CRUD manifestation/edition، کاور، فیلتر و sort امن (فقط فیلدهای مجاز). فیلدهای additive: `workId`, `workTitle` در DTO؛ پارامتر اختیاری `workId` برای لینک به Work. |
 | Works (staff) | `/api/works/**` | مدل Work/Edition/Item: CRUD اثر فکری + `/api/works/{id}/editions` + `/api/works/{id}/items`. |
@@ -288,7 +297,7 @@ curl -X POST http://localhost:8079/api/auth/login \\
 - HTTPS، secret قوی JWT، رمز مدیر قوی، CORS محدود، و SMTP امن را اجباری کنید.
 - H2 console، SQL debug، و secret توسعه را در production استفاده نکنید.
 - نرخ‌محدودسازی احراز هویت/دستگاه در حافظهٔ فرایند و مبتنی بر `remoteAddr` است؛ پشت proxy/NAT/چند replica باید Trust Proxy و محدودسازی لبه (gateway/WAF/CDN) هم پیکربندی شود.
-- ثبت‌نام عمومی در وضعیت فعلی فقط یک endpoint ساده است (بدون OTP/CAPTCHA/تأیید مالکیت ایمیل). قبل از فعال‌سازی عمومی باید این ریسک‌ها حل شوند.
+- تأیید مالکیت ایمیل و دعوت یک‌بارمصرف کارکنان در کد پیاده شده‌اند؛ با این حال CAPTCHA، رضایت نسخه‌دار، Outbox پایدار و محدودسازی توزیع‌شده هنوز تکمیل نشده‌اند. فعال‌سازی عمومی تا تکمیل سیاست‌ها و آزمون SMTP در staging انجام نشود.
 - Swagger/H2 را در production عمومی نگذارید مگر با سیاست دسترسی مشخص.
 
 ## محدودیت‌ها و کارهای باقی‌مانده (شفاف)
