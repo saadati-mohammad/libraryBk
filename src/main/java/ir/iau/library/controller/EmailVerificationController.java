@@ -1,33 +1,33 @@
 package ir.iau.library.controller;
 
-import org.springframework.http.HttpStatus;
+import ir.iau.library.dto.ApiResponse;
+import ir.iau.library.dto.ForgotPasswordRequest;
+import ir.iau.library.dto.VerifyEmailRequest;
+import ir.iau.library.service.EmailVerificationService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Map;
-
-/**
- * Email verification must issue a one-time token through a configured mail channel.
- * Returning the raw token in an API response would expose the proof to the caller/client
- * and is not an acceptable production verification flow.
- */
 @RestController
 @RequestMapping("/api/auth/email-verification")
+@RequiredArgsConstructor
 public class EmailVerificationController {
+    private final EmailVerificationService service;
 
-    @PostMapping("/issue")
-    public ResponseEntity<Map<String, String>> issue() {
-        return unavailable();
+    /** Public request endpoint; always returns a generic response for non-enumeration. */
+    @PostMapping({"/issue", "/request"})
+    public ResponseEntity<ApiResponse<Void>> request(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.accepted().body(ApiResponse.success(null, service.request(request.email())));
     }
 
+    /** The raw verification capability is accepted once and is never returned by the API. */
     @PostMapping("/verify")
-    public ResponseEntity<Map<String, String>> verify() {
-        return unavailable();
-    }
-
-    private ResponseEntity<Map<String, String>> unavailable() {
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(Map.of(
-                "code", "EMAIL_VERIFICATION_DELIVERY_NOT_IMPLEMENTED",
-                "message", "Email verification is disabled until one-time tokens are delivered through a configured mail provider."));
+    public ResponseEntity<ApiResponse<Void>> verify(@Valid @RequestBody VerifyEmailRequest request) {
+        service.verify(request.token());
+        return ResponseEntity.ok(ApiResponse.success(null, "نشانی ایمیل با موفقیت تأیید شد."));
     }
 }
