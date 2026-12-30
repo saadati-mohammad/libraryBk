@@ -2,7 +2,6 @@ package ir.iau.library.service;
 
 import ir.iau.library.entity.EmailVerificationToken;
 import ir.iau.library.repository.EmailVerificationTokenRepository;
-import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,6 +43,9 @@ public class EmailVerificationService {
     @Value("${spring.mail.from:}")
     private String fromAddress;
 
+    @Value("${spring.mail.host:}")
+    private String mailHost;
+
     public String request(String requestedEmail) {
         if (!registrationEnabled) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -54,7 +56,8 @@ public class EmailVerificationService {
         // response is returned for every address, preventing account enumeration.
         JavaMailSender sender = mailSenders.getIfAvailable();
         if (sender == null || publicUrl == null || publicUrl.isBlank()
-                || fromAddress == null || fromAddress.isBlank()) {
+                || fromAddress == null || fromAddress.isBlank()
+                || mailHost == null || mailHost.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Email verification delivery is not configured");
         }
@@ -72,7 +75,9 @@ public class EmailVerificationService {
             } catch (RuntimeException cleanupFailure) {
                 // The raw capability is never logged. A later cleanup job removes the row.
             }
-            return GENERIC_RESPONSE;
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Email verification could not be delivered. Check the mail provider configuration.",
+                    deliveryFailure);
         }
 
         try {
