@@ -107,7 +107,7 @@ public class PasswordResetService {
         // Old unused tokens are removed only after successful delivery.
         reset = tokens.save(reset);
 
-        String link = publicUrl.replaceAll("/+$", "") + "/reset-password?token="
+        String link = publicUrl.replaceAll("/+$", "") + "/reset-password#token="
                 + java.net.URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
