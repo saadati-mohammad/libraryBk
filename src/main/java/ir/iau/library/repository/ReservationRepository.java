@@ -35,6 +35,17 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
     /** Active queue for a book, oldest-first (queue order). */
     @EntityGraph(attributePaths = {"person", "book"})
+    @Query("""
+            select r from Reservation r
+            where r.book = :book and r.status = :status
+              and (r.suspendedUntil is null or r.suspendedUntil <= :today)
+            order by r.reservationDate asc, r.id asc
+            """)
+    List<Reservation> findQueueByBook(@Param("book") Book book,
+                                      @Param("status") ReservationStatus status,
+                                      @Param("today") LocalDate today);
+
+    @EntityGraph(attributePaths = {"person", "book"})
     List<Reservation> findByBookAndStatusOrderByReservationDateAscIdAsc(Book book, ReservationStatus status);
 
     long countByPersonIdAndStatus(Long personId, ReservationStatus status);

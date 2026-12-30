@@ -31,6 +31,7 @@ public class ReservationService {
     private final BookRepository bookRepository;
     private final BookLoanService bookLoanService;
     private final AppSettingService appSettingService;
+    private final AuditEventService auditEventService;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private NotificationService notificationService;
     @org.springframework.beans.factory.annotation.Autowired
@@ -125,32 +126,107 @@ public class ReservationService {
     }
 
     public Reservation cancelReservation(Long reservationId) {
-        Reservation reservation = reservationRepository.findByIdForUpdate(reservationId)
-                .orElseThrow(() -> new EntityNotFoundException("Reservation not found"));
-        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
-            throw new IllegalStateException("Only an active reservation can be cancelled.");
-        }
+        Reservation reservation = lockForMutation(reservationId);
+        requireActive(reservation);
         reservation.setStatus(ReservationStatus.CANCELLED);
         Reservation saved = reservationRepository.save(reservation);
         reindexQueue(saved.getBook());
-        notifyReservationEvent(saved, "RESERVATION_CANCELLED", "رزرو لغو شد", "رزرو کتاب «" + (saved.getBook() != null ? saved.getBook().getTitle() : "") + "» لغو شد.");
+        recordReservationChange(saved, "RESERVATION_CANCELLED", null);
+        notifyReservationEvent(saved, "RESERVATION_CANCELLED", "رزرو لغو شد",
+                "رزرو کتاب «" + (saved.getBook() != null ? saved.getBook().getTitle() : "") + "» لغو شد.");
         return saved;
     }
 
-    /** Member-scoped cancellation; ownership is checked after locking the row. */
+    /** Member-scoped cancellation; locks Person -> Book -> Reservation before checking ownership. */
     public Reservation cancelReservationForPerson(Long reservationId, Long personId) {
-        Reservation reservation = reservationRepository.findByIdForUpdate(reservationId)
-                .orElseThrow(() -> new EntityNotFoundException("Reservation not found"));
+        Reservation reservation = lockForMutation(reservationId);
         if (!reservation.getPerson().getId().equals(personId)) {
             throw new AccessDeniedException("Reservation belongs to another member");
         }
-        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
-            throw new IllegalStateException("Only an active reservation can be cancelled.");
-        }
+        requireActive(reservation);
         reservation.setStatus(ReservationStatus.CANCELLED);
         Reservation saved = reservationRepository.save(reservation);
-        notifyReservationEvent(saved, "RESERVATION_CANCELLED", "رزرو لغو شد", "رزرو کتاب «" + (saved.getBook() != null ? saved.getBook().getTitle() : "") + "» لغو شد.");
+        reindexQueue(saved.getBook());
+        recordReservationChange(saved, "RESERVATION_CANCELLED_BY_MEMBER", Map.of("personId", personId));
+        notifyReservationEvent(saved, "RESERVATION_CANCELLED", "رزرو لغو شد",
+                "رزرو کتاب «" + (saved.getBook() != null ? saved.getBook().getTitle() : "") + "» لغو شد.");
         return saved;
+    }
+
+    public Reservation suspendReservation(Long reservationId, LocalDate until, String actor) {
+        if (until == null || !until.isAfter(LocalDate.now(clock))) {
+            throw new IllegalArgumentException("Suspension date must be after today");
+        }
+        Reservation reservation = lockForMutation(reservationId);
+        requireActive(reservation);
+        reservation.setSuspendedUntil(until);
+        Reservation saved = reservationRepository.save(reservation);
+        reindexQueue(saved.getBook());
+        recordReservationChange(saved, "RESERVATION_SUSPENDED", Map.of("until", until.toString()));
+        return saved;
+    }
+
+    public Reservation resumeReservation(Long reservationId, String actor) {
+        Reservation reservation = lockForMutation(reservationId);
+        requireActive(reservation);
+        reservation.setSuspendedUntil(null);
+        Reservation saved = reservationRepository.save(reservation);
+        reindexQueue(saved.getBook());
+        recordReservationChange(saved, "RESERVATION_RESUMED", Map.of());
+        return saved;
+    }
+
+    public Reservation updatePickupDetails(Long reservationId, String location,
+                                           LocalDate pickupExpiryDate, String actor) {
+        String safeLocation = location == null ? "" : location.trim();
+        if (safeLocation.isEmpty() || safeLocation.length() > 200) {
+            throw new IllegalArgumentException("A pickup location of 1 to 200 characters is required");
+        }
+        if (pickupExpiryDate != null && pickupExpiryDate.isBefore(LocalDate.now(clock))) {
+            throw new IllegalArgumentException("Pickup expiry date cannot be in the past");
+        }
+        Reservation reservation = lockForMutation(reservationId);
+        requireActive(reservation);
+        reservation.setPickupLocation(safeLocation);
+        reservation.setPickupExpiryDate(pickupExpiryDate);
+        Reservation saved = reservationRepository.save(reservation);
+        Map<String, Object> detail = new java.util.HashMap<>();
+        detail.put("pickupLocation", safeLocation);
+        detail.put("pickupExpiryDate", pickupExpiryDate == null ? "" : pickupExpiryDate.toString());
+        recordReservationChange(saved, "RESERVATION_PICKUP_DETAILS_UPDATED", detail);
+        return saved;
+    }
+
+    private Reservation lockForMutation(Long reservationId) {
+        Reservation reference = reservationRepository.findById(reservationId)
+                .orElseThrow(() -> new EntityNotFoundException("Reservation not found"));
+        Long personId = reference.getPerson().getId();
+        Long bookId = reference.getBook().getId();
+        personRepository.findByIdForUpdate(personId)
+                .orElseThrow(() -> new EntityNotFoundException("Person not found"));
+        bookRepository.findByIdForUpdate(bookId)
+                .orElseThrow(() -> new EntityNotFoundException("Book not found"));
+        Reservation locked = reservationRepository.findByIdForUpdate(reservationId)
+                .orElseThrow(() -> new EntityNotFoundException("Reservation not found"));
+        if (!personId.equals(locked.getPerson().getId()) || !bookId.equals(locked.getBook().getId())) {
+            throw new IllegalStateException("Reservation links changed; reload before continuing");
+        }
+        return locked;
+    }
+
+    private static void requireActive(Reservation reservation) {
+        if (reservation.getStatus() != ReservationStatus.ACTIVE) {
+            throw new IllegalStateException("Only an active reservation can be changed");
+        }
+    }
+
+    private void recordReservationChange(Reservation reservation, String action, Map<String, Object> detail) {
+        Map<String, Object> values = detail == null ? new java.util.HashMap<>() : new java.util.HashMap<>(detail);
+        values.put("bookId", reservation.getBook().getId());
+        values.put("personId", reservation.getPerson().getId());
+        values.put("queuePosition", reservation.getQueuePosition());
+        auditEventService.recordSafe("reservation-service", action, "Reservation",
+                String.valueOf(reservation.getId()), values);
     }
 
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
@@ -180,14 +256,22 @@ public class ReservationService {
     /** Keeps queue positions contiguous after every membership change. Caller holds the book lock on create/fulfil. */
     private void reindexQueue(Book book) {
         if (book == null || book.getId() == null) return;
-        List<Reservation> active = reservationRepository.findByBookAndStatusOrderByReservationDateAscIdAsc(
-                book, ReservationStatus.ACTIVE);
+        LocalDate today = LocalDate.now(clock);
+        List<Reservation> active = reservationRepository.findQueueByBook(book, ReservationStatus.ACTIVE, today);
         for (int index = 0; index < active.size(); index++) {
             Reservation row = active.get(index);
             int position = index + 1;
             if (!java.util.Objects.equals(row.getQueuePosition(), position)) {
                 row.setQueuePosition(position);
                 reservationRepository.save(row);
+            }
+        }
+        for (Reservation suspended : reservationRepository.findByBookAndStatusOrderByReservationDateAscIdAsc(
+                book, ReservationStatus.ACTIVE)) {
+            if (suspended.getSuspendedUntil() != null && suspended.getSuspendedUntil().isAfter(today)
+                    && suspended.getQueuePosition() != null) {
+                suspended.setQueuePosition(null);
+                reservationRepository.save(suspended);
             }
         }
     }
