@@ -138,6 +138,8 @@ public class ExcelImportController {
             String resultJson = objectMapper.writeValueAsString(result);
             preview.setStatus("COMMITTED");
             preview.setCommittedAt(Instant.now());
+            // Preserve a bounded replay window for clients that lost the commit response.
+            preview.setExpiresAt(Instant.now().plus(Duration.ofHours(24)));
             preview.setResultJson(resultJson);
             preview.setFileContent(new byte[0]);
             previewRepository.save(preview);
