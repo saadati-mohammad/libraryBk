@@ -81,6 +81,29 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
+    void throttlesEmailVerificationSeparatelyFromPasswordRecovery() throws Exception {
+        var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(),
+                10, Duration.ofHours(1), 10, Duration.ofHours(1), 10, Duration.ofMinutes(1));
+        ReflectionTestUtils.setField(filter, "emailVerificationLimit", 1);
+        ReflectionTestUtils.setField(filter, "emailVerificationWindow", Duration.ofHours(1));
+        AtomicInteger passed = new AtomicInteger();
+        FilterChain chain = (request, response) -> passed.incrementAndGet();
+
+        filter.doFilter(request("/api/auth/email-verification/request"), new MockHttpServletResponse(), chain);
+        var blockedResponse = new MockHttpServletResponse();
+        filter.doFilter(request("/api/auth/email-verification/request"), blockedResponse, chain);
+
+        assertThat(passed).hasValue(1);
+        assertThat(blockedResponse.getStatus()).isEqualTo(429);
+        assertThat(blockedResponse.getHeader("Retry-After")).isNotBlank();
+
+        // Separate endpoint scopes do not exhaust password-reset redemption.
+        var resetResponse = new MockHttpServletResponse();
+        filter.doFilter(request("/api/auth/reset-password"), resetResponse, chain);
+        assertThat(resetResponse.getStatus()).isNotEqualTo(429);
+    }
+
+    @Test
     void throttlesRegistrationSeparatelyWithOwnLimit() throws Exception {
         var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(), 10, Duration.ofHours(1), 10, Duration.ofHours(1), 10, Duration.ofMinutes(1));
         ReflectionTestUtils.setField(filter, "registrationLimit", 1);
