@@ -42,6 +42,12 @@ public class BookLoanService {
     private static final int DEFAULT_MAX_RENEWALS = 2;
     private static final int DEFAULT_MAX_ACTIVE_LOANS = 5;
 
+    public BookLoanDto get(Long loanId) {
+        BookLoan loan = loanRepository.findById(loanId)
+                .orElseThrow(() -> new EntityNotFoundException("Loan not found"));
+        return convertToDto(loan);
+    }
+
     public BookLoanDto createLoan(CreateLoanRequestDto request) {
         return createLoan(request, null);
     }

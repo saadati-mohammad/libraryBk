@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -59,19 +60,27 @@ public class FineController {
         }
         String actorScope = UUID.nameUUIDFromBytes(authentication.getName().getBytes(StandardCharsets.UTF_8)).toString();
         String scope = "fine:pay:" + id + ":" + actorScope;
+        PayFineRequest body = request == null
+                ? new PayFineRequest(null, null, null, null) : request;
+        String fingerprint = idempotencyService.fingerprint(
+                "pay", String.valueOf(id), String.valueOf(body.amount()),
+                body.method(), body.referenceCode(), body.note());
         var existing = idempotencyService.find(scope, key);
         if (existing.isPresent()) {
             IdempotencyRecord record = existing.get();
+            if (record.getRequestFingerprint() == null || !fingerprint.equals(record.getRequestFingerprint())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "This idempotency key was already used with a different or legacy payment request");
+            }
             if (record.getStatusCode() == null || record.getStatusCode() == 0
                     || "PENDING".equals(record.getResponseBody())) {
-                throw new IllegalStateException("A payment request with this key is still pending; reload the fine before continuing");
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "The original payment request is still pending; reconcile it before continuing");
             }
             return service.get(id);
         }
 
-        IdempotencyRecord reservation = idempotencyService.reserve(scope, key);
-        PayFineRequest body = request == null
-                ? new PayFineRequest(null, null, null, null) : request;
+        IdempotencyRecord reservation = idempotencyService.reserve(scope, key, fingerprint);
         FineDto paid = service.pay(id, authentication.getName(), body.amount(), body.method(),
                 body.referenceCode(), body.note());
         idempotencyService.complete(reservation, HttpStatus.OK.value(), String.valueOf(id));

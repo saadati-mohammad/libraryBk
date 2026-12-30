@@ -14,6 +14,8 @@ public class IdempotencyRecord {
     private String scope;
     @Column(name = "idempotency_key", nullable = false, length = 120)
     private String key;
+    @Column(name = "request_fingerprint", length = 64)
+    private String requestFingerprint;
     @Column(name = "response_body", length = 4000)
     private String responseBody;
     @Column(name = "status_code")
