@@ -107,8 +107,8 @@ class AuthRateLimitFilterTest {
     void throttlesPublicStaffInvitationAcceptance() throws Exception {
         var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(),
                 10, Duration.ofHours(1), 10, Duration.ofHours(1), 10, Duration.ofMinutes(1));
-        ReflectionTestUtils.setField(filter, "emailVerificationLimit", 1);
-        ReflectionTestUtils.setField(filter, "emailVerificationWindow", Duration.ofHours(1));
+        ReflectionTestUtils.setField(filter, "staffInvitationLimit", 1);
+        ReflectionTestUtils.setField(filter, "staffInvitationWindow", Duration.ofHours(1));
         AtomicInteger passed = new AtomicInteger();
         FilterChain chain = (request, response) -> passed.incrementAndGet();
 
