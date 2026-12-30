@@ -47,9 +47,11 @@ public class LocalStorageService implements StorageService {
         Path relativeFolder = safeRelativePath(folder);
         Path requestedDirectory = base.resolve(relativeFolder).normalize();
         requireWithinRoot(base, requestedDirectory, "Storage folder escapes the configured root");
+        rejectSymbolicLinkComponents(base, requestedDirectory);
         Files.createDirectories(requestedDirectory);
+        // Re-check after creation to reject a concurrently introduced symlink.
+        rejectSymbolicLinkComponents(base, requestedDirectory);
 
-        // Resolve symlinked directories before creating a file inside them.
         Path directory = requestedDirectory.toRealPath();
         requireWithinRoot(base, directory, "Storage folder resolves outside the configured root");
 
@@ -145,6 +147,16 @@ public class LocalStorageService implements StorageService {
             return relative;
         } catch (InvalidPathException invalidPath) {
             throw new IOException("Invalid storage folder", invalidPath);
+        }
+    }
+
+    private static void rejectSymbolicLinkComponents(Path root, Path candidate) throws IOException {
+        Path current = root;
+        for (Path component : root.relativize(candidate)) {
+            current = current.resolve(component);
+            if (Files.isSymbolicLink(current)) {
+                throw new IOException("Storage path must not contain symbolic links");
+            }
         }
     }
 
