@@ -2,15 +2,19 @@ package ir.iau.library.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import ir.iau.library.dto.AuditEventDto;
 import ir.iau.library.entity.AuditEvent;
 import ir.iau.library.repository.AuditEventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Map;
 
@@ -46,12 +50,12 @@ public class AuditEventService {
     private static String sha256(String value) {
         try {
             java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
-            byte[] digest = md.digest(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            byte[] digest = md.digest(value.getBytes(StandardCharsets.UTF_8));
             StringBuilder sb = new StringBuilder();
             for (byte b : digest) sb.append(String.format("%02x", b));
             return sb.toString();
         } catch (Exception e) {
-            return null;
+            throw new IllegalStateException("SHA-256 is unavailable", e);
         }
     }
 
@@ -65,11 +69,57 @@ public class AuditEventService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AuditEvent> list(String entityType, int page, int size) {
-        var pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 100));
-        if (entityType == null || entityType.isBlank()) {
-            return repository.findAllByOrderByCreatedAtDesc(pageable);
+    public Page<AuditEventDto> list(String entityType, String action, String actor,
+                                    Instant fromTime, Instant toTime, int page, int size) {
+        validateRange(fromTime, toTime);
+        var pageable = PageRequest.of(Math.max(0, page),
+                Math.min(Math.max(1, size), 100),
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        return repository.search(normalize(entityType), normalize(action), normalize(actor),
+                fromTime, toTime, pageable).map(AuditEventDto::from);
+    }
+
+    @Transactional(readOnly = true)
+    public byte[] exportCsv(String entityType, String action, String actor,
+                            Instant fromTime, Instant toTime) {
+        validateRange(fromTime, toTime);
+        // CSV export is intentionally bounded to prevent an unbounded admin download.
+        var page = repository.search(normalize(entityType), normalize(action), normalize(actor),
+                fromTime, toTime, PageRequest.of(0, 5000,
+                        Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
+        StringBuilder csv = new StringBuilder("\uFEFF");
+        csv.append("id,createdAt,actorUsername,action,entityType,entityId\r\n");
+        for (AuditEvent event : page.getContent()) {
+            csv.append(cell(event.getId())).append(',')
+                    .append(cell(event.getCreatedAt())).append(',')
+                    .append(cell(event.getActorUsername())).append(',')
+                    .append(cell(event.getAction())).append(',')
+                    .append(cell(event.getEntityType())).append(',')
+                    .append(cell(event.getEntityId())).append("\r\n");
         }
-        return repository.findByEntityTypeOrderByCreatedAtDesc(entityType.trim(), pageable);
+        if (page.hasNext()) {
+            csv.append("\r\n").append(cell("TRUNCATED"))
+                    .append(',').append(cell("Export is limited to 5000 newest matching rows"))
+                    .append("\r\n");
+        }
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private static String normalize(String value) {
+        if (value == null || value.isBlank()) return null;
+        return value.trim();
+    }
+
+    private static void validateRange(Instant fromTime, Instant toTime) {
+        if (fromTime != null && toTime != null && fromTime.isAfter(toTime)) {
+            throw new IllegalArgumentException("fromTime must be before or equal to toTime");
+        }
+    }
+
+    private static String cell(Object value) {
+        String text = value == null ? "" : String.valueOf(value);
+        // Prevent spreadsheet formula injection in exported audit data.
+        if (!text.isEmpty() && "=+-@".indexOf(text.charAt(0)) >= 0) text = "'" + text;
+        return "\"" + text.replace("\"", "\"\"") + "\"";
     }
 }
