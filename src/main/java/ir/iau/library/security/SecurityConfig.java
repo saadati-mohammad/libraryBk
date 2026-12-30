@@ -129,6 +129,9 @@ public class SecurityConfig {
                         // Due-date corrections and legacy status overrides are privileged, audited operations.
                         .requestMatchers(HttpMethod.POST, "/api/loan/*/due-date").hasRole("ADMIN")
                         .requestMatchers("/api/sync/**").hasRole("ADMIN")
+                        // Backfill mutates legacy financial history and is restricted to administrators.
+                        .requestMatchers(HttpMethod.POST, "/api/fines/ledger/backfill").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/fines/ledger/backfill/preview").hasAnyRole("ADMIN", "LIBRARIAN")
                         .requestMatchers("/api/book/**", "/api/editions/**", "/api/person/**", "/api/persons/**", "/api/loan/**",
                                 "/api/reservations/**", "/api/dashboard/**", "/api/excel-import/**",
                                 "/api/fines/**", "/api/book-items/**", "/api/items/**", "/api/works/**", "/api/reports/**", "/api/search/**",

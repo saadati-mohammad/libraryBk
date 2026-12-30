@@ -13,18 +13,17 @@ public record FineLedgerEntryDto(
         Instant createdAt,
         String createdBy,
         Long reversesEntryId,
-        Long paymentId) {
+        Long paymentId,
+        Long reversedByEntryId) {
 
     public static FineLedgerEntryDto from(FineLedgerEntry entry) {
+        return from(entry, null);
+    }
+
+    public static FineLedgerEntryDto from(FineLedgerEntry entry, Long reversedByEntryId) {
         return new FineLedgerEntryDto(
-                entry.getId(),
-                entry.getEntryType(),
-                entry.getAmount(),
-                entry.getBalanceAfter(),
-                entry.getNote(),
-                entry.getCreatedAt(),
-                entry.getCreatedBy(),
-                entry.getReversesEntryId(),
-                entry.getPayment() == null ? null : entry.getPayment().getId());
+                entry.getId(), entry.getEntryType(), entry.getAmount(), entry.getBalanceAfter(),
+                entry.getNote(), entry.getCreatedAt(), entry.getCreatedBy(), entry.getReversesEntryId(),
+                entry.getPayment() == null ? null : entry.getPayment().getId(), reversedByEntryId);
     }
 }

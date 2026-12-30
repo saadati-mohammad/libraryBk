@@ -75,8 +75,13 @@ public class FineLedgerService {
     @Transactional(readOnly = true)
     public List<FineLedgerEntryDto> forFine(Long fineId) {
         if (!fines.existsById(fineId)) throw new EntityNotFoundException("Fine not found");
-        return repo.findByFineIdOrderByCreatedAtAsc(fineId).stream()
-                .map(FineLedgerEntryDto::from)
+        List<FineLedgerEntry> entries = repo.findByFineIdOrderByCreatedAtAsc(fineId);
+        Map<Long, Long> reversedBy = entries.stream()
+                .filter(entry -> entry.getReversesEntryId() != null)
+                .collect(java.util.stream.Collectors.toMap(
+                        FineLedgerEntry::getReversesEntryId, FineLedgerEntry::getId));
+        return entries.stream()
+                .map(entry -> FineLedgerEntryDto.from(entry, reversedBy.get(entry.getId())))
                 .toList();
     }
 
