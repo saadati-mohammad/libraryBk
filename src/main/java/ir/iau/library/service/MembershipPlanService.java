@@ -35,6 +35,11 @@ public class MembershipPlanService {
 
     @Transactional
     public MembershipPlan create(MembershipPlan plan) {
+        return create(plan, "system");
+    }
+
+    @Transactional
+    public MembershipPlan create(MembershipPlan plan, String actor) {
         if (plan.getCode() == null || plan.getCode().isBlank()) throw new IllegalArgumentException("code is required");
         if (repository.existsByCodeIgnoreCase(plan.getCode().trim())) throw new IllegalStateException("Plan code already exists");
         plan.setId(null);
@@ -48,12 +53,21 @@ public class MembershipPlanService {
         plan.setCreatedAt(Instant.now());
         validate(plan);
         plan.setUpdatedAt(plan.getCreatedAt());
-        return repository.save(plan);
+        MembershipPlan saved = repository.save(plan);
+        auditEventService.record(actor, "MEMBERSHIP_PLAN_CREATED", "MembershipPlan",
+                String.valueOf(saved.getId()), planAudit(saved));
+        return saved;
     }
 
     @Transactional
     public MembershipPlan update(Long id, MembershipPlan patch) {
+        return update(id, patch, "system");
+    }
+
+    @Transactional
+    public MembershipPlan update(Long id, MembershipPlan patch, String actor) {
         MembershipPlan plan = get(id);
+        Map<String, Object> before = planAudit(plan);
         if (patch.getName() != null && !patch.getName().isBlank()) plan.setName(patch.getName().trim());
         if (patch.getDescription() != null) plan.setDescription(patch.getDescription());
         if (patch.getLoanDays() != null) plan.setLoanDays(patch.getLoanDays());
@@ -64,16 +78,43 @@ public class MembershipPlanService {
         if (patch.getActive() != null) plan.setActive(patch.getActive());
         validate(plan);
         plan.setUpdatedAt(Instant.now());
-        return repository.save(plan);
+        MembershipPlan saved = repository.save(plan);
+        Map<String, Object> detail = new HashMap<>();
+        detail.put("before", before);
+        detail.put("after", planAudit(saved));
+        auditEventService.record(actor, "MEMBERSHIP_PLAN_UPDATED", "MembershipPlan",
+                String.valueOf(id), detail);
+        return saved;
     }
 
     @Transactional
     public void delete(Long id) {
-        MembershipPlan plan = get(id);
+        delete(id, "system");
+    }
+
+    @Transactional
+    public void delete(Long id, String actor) {
+        MembershipPlan plan = repository.findById(id).orElse(null);
+        if (plan == null) return;
         if (people.existsByMembershipPlan_Id(id)) {
             throw new IllegalStateException("This plan is assigned to members; reassign them before deleting it");
         }
+        auditEventService.record(actor, "MEMBERSHIP_PLAN_DELETED", "MembershipPlan",
+                String.valueOf(id), planAudit(plan));
         repository.delete(plan);
+    }
+
+    private static Map<String, Object> planAudit(MembershipPlan plan) {
+        Map<String, Object> values = new HashMap<>();
+        values.put("code", plan.getCode());
+        values.put("name", plan.getName());
+        values.put("loanDays", plan.getLoanDays());
+        values.put("maxLoans", plan.getMaxLoans());
+        values.put("maxRenewals", plan.getMaxRenewals());
+        values.put("maxReservations", plan.getMaxReservations());
+        values.put("finePerDay", plan.getFinePerDay());
+        values.put("active", plan.getActive());
+        return values;
     }
 
     @Transactional
