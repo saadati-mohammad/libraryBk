@@ -32,6 +32,10 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
     private int registrationLimit = 10;
     @Value("${app.security.rate-limit.registration.window:PT1H}")
     private Duration registrationWindow = Duration.ofHours(1);
+    @Value("${app.security.rate-limit.email-verification.limit:10}")
+    private int emailVerificationLimit = 10;
+    @Value("${app.security.rate-limit.email-verification.window:PT1H}")
+    private Duration emailVerificationWindow = Duration.ofHours(1);
     private final ConcurrentHashMap<String, Window> windows = new ConcurrentHashMap<>();
 
     public AuthRateLimitFilter(ObjectMapper mapper,
@@ -56,6 +60,7 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         return !"/api/auth/login".equals(path) && !"/api/auth/forgot-password".equals(path)
                 && !"/api/auth/reset-password".equals(path) && !"/api/auth/register".equals(path)
+                && !path.matches("/api/auth/email-verification/(issue|request|verify)")
                 && !path.matches("/api/device-inputs/\\d+/heartbeat")
                 && !path.matches("/api/phone-scanner/sessions/[0-9a-fA-F-]{36}/scans");
     }
@@ -66,9 +71,12 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
         String path = request.getRequestURI();
         boolean login = "/api/auth/login".equals(path);
         boolean registration = "/api/auth/register".equals(path);
+        boolean emailVerification = path.startsWith("/api/auth/email-verification/");
         boolean device = path.startsWith("/api/device-inputs/") || path.startsWith("/api/phone-scanner/sessions/");
-        Duration window = login ? loginWindow : registration ? safeRegistrationWindow() : device ? deviceWindow : resetWindow;
-        int limit = login ? loginLimit : registration ? Math.max(1, registrationLimit) : device ? deviceLimit : resetLimit;
+        Duration window = login ? loginWindow : registration ? safeRegistrationWindow()
+                : emailVerification ? safeEmailVerificationWindow() : device ? deviceWindow : resetWindow;
+        int limit = login ? loginLimit : registration ? Math.max(1, registrationLimit)
+                : emailVerification ? Math.max(1, emailVerificationLimit) : device ? deviceLimit : resetLimit;
         String scope = path.startsWith("/api/device-inputs/") ? "/api/device-inputs/*/heartbeat"
                 : path.startsWith("/api/phone-scanner/sessions/") ? "/api/phone-scanner/sessions/*/scans"
                 : path;
@@ -103,12 +111,18 @@ public class AuthRateLimitFilter extends OncePerRequestFilter {
                 ? Duration.ofHours(1) : registrationWindow;
     }
 
+    private Duration safeEmailVerificationWindow() {
+        return emailVerificationWindow == null || emailVerificationWindow.isNegative() || emailVerificationWindow.isZero()
+                ? Duration.ofHours(1) : emailVerificationWindow;
+    }
+
     private void prune(long now) {
         windows.forEach((key, bucket) -> {
             synchronized (bucket) {
                 Duration longestWindow = loginWindow.compareTo(resetWindow) >= 0 ? loginWindow : resetWindow;
                 if (deviceWindow.compareTo(longestWindow) > 0) longestWindow = deviceWindow;
                 if (safeRegistrationWindow().compareTo(longestWindow) > 0) longestWindow = safeRegistrationWindow();
+                if (safeEmailVerificationWindow().compareTo(longestWindow) > 0) longestWindow = safeEmailVerificationWindow();
                 if (bucket.events.isEmpty() || now - bucket.events.peekLast() > longestWindow.toMillis()) {
                     windows.remove(key, bucket);
                 }
