@@ -59,8 +59,10 @@ public class FileService {
      */
     @Transactional
     public ApiResponse<FileAttachmentDto> uploadFile(MultipartFile file, Long messageId) {
+        Path createdFile = null;
         try {
-            log.info("Starting file upload: {}", file.getOriginalFilename());
+            // Do not put an untrusted client filename into application logs.
+            log.info("Starting file upload");
 
             // اعتبارسنجی فایل
             String validationError = validateFile(file);
@@ -79,18 +81,22 @@ public class FileService {
                 return ApiResponse.error("Active message not found");
             }
 
-            // ایجاد دایرکتوری آپلود
-            Path uploadPath = Paths.get(uploadDir);
-            if (!Files.exists(uploadPath)) {
-                Files.createDirectories(uploadPath);
+            // Use the canonical root and create a new file without following/replacing a
+            // pre-existing path. The generated filename is unique and server-controlled.
+            Path configuredRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+            Files.createDirectories(configuredRoot);
+            Path uploadPath = configuredRoot.toRealPath();
+
+            String uniqueFileName = generateUniqueFileName(file.getOriginalFilename());
+            Path targetLocation = uploadPath.resolve(uniqueFileName).normalize();
+            if (!targetLocation.startsWith(uploadPath)) {
+                return ApiResponse.error("Invalid storage target");
             }
 
-            // تولید نام فایل یکتا
-            String uniqueFileName = generateUniqueFileName(file.getOriginalFilename());
-            Path targetLocation = uploadPath.resolve(uniqueFileName);
-
-            // کپی فایل
-            Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
+            try (var input = file.getInputStream()) {
+                Files.copy(input, targetLocation);
+            }
+            createdFile = targetLocation;
 
             // ایجاد رکورد در پایگاه داده
             FileAttachment.FileAttachmentBuilder fileBuilder = FileAttachment.builder()
@@ -107,13 +113,16 @@ public class FileService {
             FileAttachment savedFile = fileAttachmentRepository.save(fileBuilder.build());
             FileAttachmentDto fileDto = messageMapper.toDto(savedFile);
 
-            log.info("File uploaded successfully: {} -> {}", file.getOriginalFilename(), uniqueFileName);
+            log.info("File uploaded successfully: {}", uniqueFileName);
+            createdFile = null; // Database row now owns the stored file.
             return ApiResponse.success(fileDto, "File uploaded successfully");
 
         } catch (IOException e) {
+            deleteCreatedFileQuietly(createdFile);
             log.error("Error uploading file: {}", e.getMessage(), e);
-            return ApiResponse.error("Failed to upload file: " + e.getMessage());
+            return ApiResponse.error("Failed to upload file");
         } catch (Exception e) {
+            deleteCreatedFileQuietly(createdFile);
             log.error("Unexpected error uploading file: {}", e.getMessage(), e);
             return ApiResponse.error("Unexpected error occurred while uploading file");
         }
@@ -283,9 +292,34 @@ public class FileService {
         if (storedPath == null || storedPath.isBlank()) {
             return null;
         }
-        Path uploadRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
-        Path filePath = Paths.get(storedPath).toAbsolutePath().normalize();
-        return filePath.startsWith(uploadRoot) ? filePath : null;
+        try {
+            Path configuredRoot = Paths.get(uploadDir).toAbsolutePath().normalize();
+            if (!Files.isDirectory(configuredRoot)) return null;
+            Path realRoot = configuredRoot.toRealPath();
+            Path candidate = Paths.get(storedPath).toAbsolutePath().normalize();
+            if (!candidate.startsWith(configuredRoot)
+                    || Files.isSymbolicLink(candidate)
+                    || !Files.exists(candidate, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                return null;
+            }
+
+            // Resolve every symbolic-link component before serving or deleting bytes.
+            Path realFile = candidate.toRealPath();
+            return realFile.startsWith(realRoot)
+                    && Files.isRegularFile(realFile, java.nio.file.LinkOption.NOFOLLOW_LINKS)
+                    ? realFile : null;
+        } catch (IOException | java.nio.file.InvalidPathException invalidPath) {
+            return null;
+        }
+    }
+
+    private static void deleteCreatedFileQuietly(Path path) {
+        if (path == null) return;
+        try {
+            Files.deleteIfExists(path);
+        } catch (IOException cleanupFailure) {
+            log.warn("Could not remove incomplete uploaded file after persistence failure");
+        }
     }
 
     /**
