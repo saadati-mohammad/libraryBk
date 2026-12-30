@@ -112,7 +112,7 @@ public class StaffInvitationService {
                 .build();
         invitation = invitations.save(invitation);
 
-        String link = publicUrl.replaceAll("/+$", "") + "/accept-invitation?token="
+        String link = publicUrl.replaceAll("/+$", "") + "/accept-invitation#token="
                 + java.net.URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(fromAddress);
