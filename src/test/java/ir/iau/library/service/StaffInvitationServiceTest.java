@@ -108,6 +108,28 @@ class StaffInvitationServiceTest {
     }
 
     @Test
+    void failedInvitationDeliveryDeletesTheUndeliveredCapability() {
+        when(invitations.findTopByEmailIgnoreCaseAndCreatedAtAfterOrderByCreatedAtDesc(
+                eq("new.staff@example.test"), any(Instant.class))).thenReturn(Optional.empty());
+        when(invitations.save(any(StaffInvitation.class))).thenAnswer(invocation -> {
+            StaffInvitation invitation = invocation.getArgument(0);
+            invitation.setId(43L);
+            return invitation;
+        });
+        doThrow(new org.springframework.mail.MailSendException("SMTP unavailable"))
+                .when(mailSender).send(any(SimpleMailMessage.class));
+
+        assertThatThrownBy(() -> service.invite(new InviteStaffRequest(
+                "new.staff@example.test", StaffRole.LIBRARIAN)))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(error -> assertThat(((ResponseStatusException) error).getStatusCode())
+                        .isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+
+        verify(invitations).deleteById(43L);
+        verify(invitations, never()).deleteByEmailIgnoreCaseAndAcceptedAtIsNullAndIdNot(anyString(), any());
+    }
+
+    @Test
     void acceptCreatesStaffAccountAndConsumesInvitationInSameFlow() throws Exception {
         String rawToken = "staff-invitation-capability-token-123456";
         String digest = sha256(rawToken);
