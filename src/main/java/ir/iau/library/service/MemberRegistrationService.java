@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Locale;
 
@@ -48,13 +49,12 @@ public class MemberRegistrationService {
                 || accounts.existsByUsernameIgnoreCase(email)) {
             throw new IllegalStateException("امکان ثبت‌نام با اطلاعات واردشده وجود ندارد. اگر قبلاً حساب ساخته‌اید، از ورود یا بازیابی رمز استفاده کنید.");
         }
-        if (requireVerifiedEmail) {
-            boolean verified = emailVerificationTokenRepository.findAll().stream()
-                    .anyMatch(t -> t.getEmail() != null && t.getEmail().equalsIgnoreCase(email)
-                            && t.getUsedAt() != null && t.getExpiresAt().isAfter(java.time.Instant.now().minusSeconds(3600)));
-            if (!verified) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Email verification is required before registration");
-            }
+        Instant now = Instant.now();
+        if (requireVerifiedEmail
+                && !emailVerificationTokenRepository.existsByEmailIgnoreCaseAndUsedAtAfterAndExpiresAtAfter(
+                        email, now.minusSeconds(20 * 60), now)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Email verification is required before registration");
         }
         Person person = Person.builder()
                 .firstName(request.firstName().strip())
@@ -73,6 +73,9 @@ public class MemberRegistrationService {
         account.setPasswordHash(passwordEncoder.encode(request.password()));
         account.setPerson(person);
         accounts.save(account);
+        // Consume all verification proofs only after account creation succeeds;
+        // the surrounding transaction keeps registration and token consumption atomic.
+        emailVerificationTokenRepository.deleteByEmailIgnoreCase(email);
         return MemberProfileDto.from(person);
     }
 }
