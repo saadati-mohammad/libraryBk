@@ -104,6 +104,24 @@ class AuthRateLimitFilterTest {
     }
 
     @Test
+    void throttlesPublicStaffInvitationAcceptance() throws Exception {
+        var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(),
+                10, Duration.ofHours(1), 10, Duration.ofHours(1), 10, Duration.ofMinutes(1));
+        ReflectionTestUtils.setField(filter, "emailVerificationLimit", 1);
+        ReflectionTestUtils.setField(filter, "emailVerificationWindow", Duration.ofHours(1));
+        AtomicInteger passed = new AtomicInteger();
+        FilterChain chain = (request, response) -> passed.incrementAndGet();
+
+        filter.doFilter(request("/api/auth/staff-invitations/accept"), new MockHttpServletResponse(), chain);
+        var blockedResponse = new MockHttpServletResponse();
+        filter.doFilter(request("/api/auth/staff-invitations/accept"), blockedResponse, chain);
+
+        assertThat(passed).hasValue(1);
+        assertThat(blockedResponse.getStatus()).isEqualTo(429);
+        assertThat(blockedResponse.getHeader("Retry-After")).isNotBlank();
+    }
+
+    @Test
     void throttlesRegistrationSeparatelyWithOwnLimit() throws Exception {
         var filter = new AuthRateLimitFilter(JsonMapper.builder().findAndAddModules().build(), 10, Duration.ofHours(1), 10, Duration.ofHours(1), 10, Duration.ofMinutes(1));
         ReflectionTestUtils.setField(filter, "registrationLimit", 1);
