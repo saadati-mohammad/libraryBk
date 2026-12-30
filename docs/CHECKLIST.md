@@ -6,7 +6,7 @@
 
 ## خلاصه وضعیت
 
-**جمع:** ۱۲۹ کار (۰ خراب، ۲۰ انجام‌نشده، ۲۵ ناقص، ۴ نیاز به تأیید، ۸۰ انجام‌شده).
+**جمع:** ۱۲۹ کار (۰ خراب، ۲۰ انجام‌نشده، ۲۶ ناقص، ۴ نیاز به تأیید، ۷۹ انجام‌شده).
 
 - **آخرین تست/CI (به‌روز):** PR #22 (شاخه `arena/e49341c7-librarybk`, head `949ea77b61a7376444bf01f0311e43c07f4ec998`) روی GitHub Actions تست شد. در هر دو run شاخه‌ای [49380580831](https://github.com/saadati-mohammad/libraryBk/actions/runs/49380580831) و [49380566441](https://github.com/saadati-mohammad/libraryBk/actions/runs/49380566441): `Build & Test (H2, Java 21)=success` و `Build & Test (MySQL 8, Java 21)=success` (گزارش Maven: 230 test, 0 failure, 0 error). Job OWASP در زمان ثبت این آپدیت هنوز در حال اجرا بود؛ آخرین نتیجه سبز OWASP روی master قبلاً در run [49359722468](https://github.com/saadati-mohammad/libraryBk/actions/runs/49359722468) ثبت شده است.
 - **رفع خطاهای کشف‌شده در همین پاس تست:** اصلاح نام جدول‌های `reservations/book_loans` در V19، افزودن V20 برای ستون‌های audit (`books_aud`/`reservations_aud`)، حذف mapping تکراری `/api/reports/overdue`، و سخت‌سازی endpointهای عمومی email-verification/staff-invitation + همگام‌سازی allowlist تست امنیتی.
@@ -92,13 +92,13 @@
 | ☑ 42 | Swagger در production | `/swagger-ui/**` و `/v3/api-docs/**` در همه پروفایل‌ها عمومی‌اند | در production غیرفعال یا فقط برای ادمین | انجام‌شده | `SecurityConfig.java` | — | متوسط |
 | ☑ 43 | CORS سخت‌گیرانه | `allowed-headers=*` همراه با `allow-credentials=true` | فهرست صریح هدرها | انجام‌شده | `application.properties` | — | متوسط |
 | ☑ 44 | چرخه عمر توکن | JWT بیست‌وچهار ساعت معتبر است و refresh token ندارد (عمداً، طبق توضیح خود کد) | access token کوتاه و refresh token در کوکی HttpOnly، یا دلیل مستند برای وضعیت فعلی | انجام‌شده | `security/JwtService.java` | 87 | متوسط |
-| ☑ 45 | مدیریت نشست‌ها | `authVersion` ابطال همه توکن‌های یک حساب را پشتیبانی می‌کند و تغییر رمز/نقش/فعال‌بودن کارکنان اکنون نسخه را افزایش می‌دهد؛ جدول نشست‌ها، فهرست دستگاه‌ها/نشست‌ها و ابطال تک‌نشست وجود ندارد. | جدول نشست‌ها با فهرست، ابطال یکی یا همه، و آخرین ورود | ناقص | `AuthVersionService` | 87، 89 | متوسط |
+| ☑ 45 | مدیریت نشست‌ها | تغییر رمز، نقش، ایمیل، غیرفعال‌سازی و فعال‌سازی کارکنان اکنون `authVersion` را افزایش می‌دهند تا JWTهای قبلی باطل شوند؛ تست واحد برای هر انتقال وضعیت اضافه شده ولی اجرا نشده است. نشست تک‌دستگاهی/فهرست نشست‌ها و ابطال یک نشست مستقل هنوز وجود ندارد. | جدول نشست‌ها با فهرست، ابطال یکی یا همه، و آخرین ورود | ناقص | `AuthVersionService` | 87، 89 | متوسط |
 | ☑ 46 | ورود دومرحله‌ای | وجود ندارد | TOTP و کدهای پشتیبان برای کارمندان | انجام‌شده | سرویس جدید | 88 | پایین |
 | ☑ 47 | قفل حساب بعد از تلاش ناموفق | فقط محدودیت IP وجود دارد، قفل حساب نیست | قفل تدریجی برای هر حساب، همراه با پیام روشن | انجام‌شده | `AuthController` | 89 | متوسط |
 | ☑ 48 | حذف حساب پیش‌فرض admin | در پروفایل development حساب `admin/admin` پیش‌فرض است | ویزارد راه‌اندازی اولیه؛ در production بدون مقدار env، برنامه بالا نیاید | انجام‌شده | `application-development.properties`، `StaffAccountBootstrap` | 90 | متوسط |
 | ☑ 49 | هدرهای امنیتی | در `SecurityConfig` هیچ تنظیمی برای هدرها (CSP یا HSTS) وجود ندارد | هدرهای امنیتی در `SecurityConfig` و تست آن‌ها | انجام‌شده | `SecurityConfig.java` | — | متوسط |
 | ☑ 50 | نشست‌های اسکنر در حافظه | جلسه‌های اسکن تلفن و شناسه‌های idempotency در حافظه فرایند نگه‌داری می‌شوند؛ با restart یا چند replica قابل اتکا نیستند. | ذخیره در دیتابیس یا Redis | ناقص | `PhoneScannerSessionService` | 6 | پایین |
-| ☑ 51 | اسکن آپلود فایل | hook ویروس‌یاب و تغییر اندازه تصویر وجود ندارد | hook اسکن، تولید thumbnail و WebP | انجام‌شده | `FileService` | — | پایین |
+| ☑ 51 | اسکن آپلود فایل | آپلود، دانلود و حذف فایل اکنون مسیر canonical را بررسی می‌کنند و از traversal و symlink escape جلوگیری می‌شود؛ پاک‌سازی فایل نیمه‌کاره و rollback تراکنش نیز اضافه شده است. اما antivirus/malware scanning، thumbnail/WebP و policy واقعی تشخیص محتوای فایل پیاده نشده‌اند؛ تست‌ها اضافه شده و اجرا نشده‌اند. | hook اسکن، تولید thumbnail و WebP | ناقص | `FileService` | — | پایین |
 | ☑ 52 | بازبینی امنیتی جامع | تا امروز فقط بازبینی موردی انجام شده | بازبینی بر اساس OWASP ASVS L2 و تست نفوذ پایه | انجام‌شده | — | — | متوسط |
 
 ## ۷. هویت و اعضا
@@ -137,7 +137,7 @@
 | ☑ 72 | لاگ ساخت‌یافته و شناسه درخواست | لاگ JSON و correlation ID وجود ندارد | لاگ JSON، شناسه درخواست و بدون داده حساس | انجام‌شده | `logback` | — | متوسط |
 | ☐ 73 | health check و مانیتورینگ | مسیر امنیتی `/actuator/health` در SecurityConfig به‌تنهایی کافی نیست؛ dependency و endpointهای Actuator/Prometheus طبق بررسی pom و configuration تأیید نشده‌اند. | افزودن Actuator، readiness و liveness، Micrometer و Prometheus، و گزارش خطا (Sentry یا مشابه) | انجام‌نشده | `pom.xml` | — | متوسط |
 | ☐ 74 | job‌های غیرهمزمان | پردازشگر job پایدار با وضعیت/پیشرفت و retry برای import/report/notification در کد فعال دیده نشد؛ entity یا نام job به‌تنهایی worker نیست. | جدول job پایدار با گزارش پیشرفت از طریق WebSocket | انجام‌نشده | — | 47 | پایین |
-| ☑ 75 | ذخیره‌سازی فایل | FileService از دیسک محلی استفاده می‌کند؛ adapter پایدار S3/MinIO و مهاجرت فایل‌ها برای استقرار ephemeral پیاده نشده است. | لایه انتزاعی و ذخیره در S3 یا MinIO | ناقص | `FileService`، `app.upload.dir` | 49، 61 | بالا |
+| ☑ 75 | ذخیره‌سازی فایل | FileService و LocalStorageService اکنون containment واقعی با real path و رد symlink/traversal دارند و cleanup خطای upload اضافه شده؛ adapter ذخیره‌سازی پایدار S3/MinIO، مهاجرت فایل‌ها و تمرین restore هنوز وجود ندارد. | لایه انتزاعی و ذخیره در S3 یا MinIO | ناقص | `FileService`، `app.upload.dir` | 49، 61 | بالا |
 
 ## ۱۰. قرارداد API
 
