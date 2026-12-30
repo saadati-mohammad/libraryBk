@@ -13,6 +13,14 @@ import java.util.Optional;
 
 public interface BookItemRepository extends JpaRepository<BookItem, Long> {
     List<BookItem> findByBookIdOrderByIdAsc(Long bookId);
+
+    @Query("""
+            select item from BookItem item
+            where item.active = true
+              and (:locationCode is null or item.locationCode = :locationCode)
+            order by item.id asc
+            """)
+    List<BookItem> findActiveForInventorySnapshot(@Param("locationCode") String locationCode);
     Optional<BookItem> findByBarcode(String barcode);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
