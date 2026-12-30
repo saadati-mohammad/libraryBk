@@ -19,6 +19,7 @@ public interface FineRepository extends JpaRepository<Fine, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<Fine> findByLoanIdOrderByCreatedAtDesc(Long loanId);
     Page<Fine> findByStatus(FineStatus status, Pageable pageable);
+    Page<Fine> findByStatusIn(Collection<FineStatus> statuses, Pageable pageable);
     Page<Fine> findAllByOrderByCreatedAtDesc(Pageable pageable);
     boolean existsByLoanIdAndStatus(Long loanId, FineStatus status);
     long countByStatus(FineStatus status);

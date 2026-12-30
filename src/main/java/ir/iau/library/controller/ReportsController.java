@@ -94,15 +94,13 @@ public class ReportsController {
     }
 
     @GetMapping("/fines/outstanding")
-    public List<FineDto> outstandingFines(@RequestParam(defaultValue = "0") int page,
-                                          @RequestParam(defaultValue = "50") int size) {
-        var pageable = PageRequest.of(Math.max(0, page), Math.min(Math.max(1, size), 200), Sort.by(Sort.Direction.DESC, "createdAt"));
-        // show both OUTSTANDING and PARTIALLY_PAID
-        List<FineDto> outstanding = fines.findByStatus(FineStatus.OUTSTANDING, pageable).map(FineDto::from).getContent();
-        List<FineDto> partial = fines.findByStatus(FineStatus.PARTIALLY_PAID, pageable).map(FineDto::from).getContent();
-        java.util.ArrayList<FineDto> merged = new java.util.ArrayList<>(outstanding.size() + partial.size());
-        merged.addAll(outstanding);
-        merged.addAll(partial);
-        return merged;
+    public org.springframework.data.domain.Page<FineDto> outstandingFines(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        var pageable = PageRequest.of(Math.max(0, page),
+                Math.min(Math.max(1, size), 200),
+                Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
+        return fines.findByStatusIn(List.of(FineStatus.OUTSTANDING, FineStatus.PARTIALLY_PAID), pageable)
+                .map(FineDto::from);
     }
 }
