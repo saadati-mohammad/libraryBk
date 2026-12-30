@@ -1,5 +1,7 @@
 package ir.iau.library.controller;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import ir.iau.library.dto.CreateInventorySessionRequest;
 import ir.iau.library.dto.ScanInventoryBarcodeRequest;
 import ir.iau.library.entity.*;
@@ -31,6 +33,7 @@ public class InventoryController {
     private final BookItemRepository bookItemRepository;
     private final AuditEventService auditEventService;
     private final IdempotencyService idempotencyService;
+    private final ObjectMapper objectMapper;
 
     @GetMapping("/sessions")
     @Transactional(readOnly = true)
@@ -174,9 +177,17 @@ public class InventoryController {
         session.setStatus("CLOSED");
         session.setClosedAt(Instant.now());
         InventorySession saved = sessionRepo.save(session);
-        Map<String, Object> report = reconciliationCounts(saved.getId());
+        Map<String, Object> frozenReport = report(saved.getId());
+        try {
+            saved.setReportJson(objectMapper.writeValueAsString(frozenReport));
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException("Inventory reconciliation report could not be frozen", e);
+        }
+        sessionRepo.save(saved);
+        Map<String, Object> audit = reconciliationCounts(saved.getId());
+        audit.put("reportFrozen", true);
         auditEventService.record(authentication.getName(), "INVENTORY_SESSION_CLOSED",
-                "InventorySession", String.valueOf(saved.getId()), report);
+                "InventorySession", String.valueOf(saved.getId()), audit);
         return saved;
     }
 
@@ -185,6 +196,14 @@ public class InventoryController {
     public Map<String, Object> report(@PathVariable Long id) {
         InventorySession session = sessionRepo.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Inventory session not found"));
+        if ("CLOSED".equals(session.getStatus()) && session.getReportJson() != null
+                && !session.getReportJson().isBlank()) {
+            try {
+                return objectMapper.readValue(session.getReportJson(), new TypeReference<Map<String, Object>>() {});
+            } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+                throw new IllegalStateException("Stored inventory report is corrupt", e);
+            }
+        }
         List<InventorySnapshotItem> expected = snapshotRepo.findBySessionIdOrderByBarcodeAsc(id);
         List<InventoryScan> scans = scanRepo.findBySessionIdOrderByScannedAtAsc(id);
 
