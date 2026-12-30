@@ -96,16 +96,28 @@ class StaffAccountServiceTest {
     }
 
     @Test
-    void displayNameAndEmailOnlyChangesDoNotInvalidateSessions() {
+    void displayNameOnlyChangeDoesNotInvalidateSessions() {
+        StaffAccount account = account(StaffRole.LIBRARIAN, true, 11L);
+        stubAccount(account);
+
+        service.update(7L, new UpdateStaffAccountRequest(
+                "New Display Name", "operator@example.test", StaffRole.LIBRARIAN, null), "admin");
+
+        assertThat(account.getAuthVersion()).isEqualTo(11L);
+        assertThat(account.getDisplayName()).isEqualTo("New Display Name");
+    }
+
+    @Test
+    void emailChangeInvalidatesPreviouslyIssuedTokens() {
         StaffAccount account = account(StaffRole.LIBRARIAN, true, 11L);
         when(staffAccounts.findById(7L)).thenReturn(Optional.of(account));
         when(staffAccounts.findByEmailIgnoreCase("new@example.test")).thenReturn(Optional.empty());
         when(memberAccounts.findByPersonEmailIgnoreCase("new@example.test")).thenReturn(Optional.empty());
 
         service.update(7L, new UpdateStaffAccountRequest(
-                "New Display Name", "new@example.test", StaffRole.LIBRARIAN, null), "admin");
+                "Operator", "new@example.test", StaffRole.LIBRARIAN, null), "admin");
 
-        assertThat(account.getAuthVersion()).isEqualTo(11L);
-        assertThat(account.getDisplayName()).isEqualTo("New Display Name");
+        assertThat(account.getEmail()).isEqualTo("new@example.test");
+        assertThat(account.getAuthVersion()).isEqualTo(12L);
     }
 }
